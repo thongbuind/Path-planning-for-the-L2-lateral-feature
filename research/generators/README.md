@@ -22,7 +22,7 @@ research/generators/
   bench/quick.py         quick bench (L1)
   <tên>/                 một generator lab
   mlp/                   luồng C: sinh dữ liệu, teacher, huấn luyện, xuất weights, data card; mã C đặc trưng dùng chung
-  dashboard/             build.py sinh index.html (10 trang A4 ngang, giá trị tuyệt đối từng thuật toán, không so với mốc) từ các lần chạy --record
+  dashboard/             build.py sinh index.html (30 trang 16:9 như PDF: tổng quan bảy thuật toán bằng biểu đồ 2D, rồi bốn phần Quintic, QP, Quintic + Driver model, QP + MLP; mỗi chấm là một lượt test, đọc từ results.json của lần chạy --record; phần sau có hàng xám của phần trước)
 ```
 
 ## Thêm một generator
