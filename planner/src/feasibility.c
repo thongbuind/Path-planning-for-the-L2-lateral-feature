@@ -70,9 +70,27 @@ static void curvature_interval(double kappa_ref, double v, double limit, bool ne
     }
 }
 
+static void apply_support_floor(double ay, double speed, double *lo, double *hi)
+{
+    const double kappa = pp_clamp(ay / (speed * speed), *lo, *hi);
+    if (ay > 0.0) {
+        *lo = kappa;
+    } else if (ay < 0.0) {
+        *hi = kappa;
+    }
+}
+
 bool pp_feasibility_limit(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
                           const pp_ref_samples_t *ref, const pp_function_limits_t *limits,
                           const pp_vehicle_config_t *vehicle)
+{
+    return pp_feasibility_limit_candidate(points, ref, limits, vehicle, 0.0, NULL);
+}
+
+bool pp_feasibility_limit_candidate(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
+                          const pp_ref_samples_t *ref, const pp_function_limits_t *limits,
+                          const pp_vehicle_config_t *vehicle, double cruise_speed,
+                          const double support[PP_TRAJECTORY_POINTS])
 {
     const double dt = PP_GRID_STEP_S;
     const double wheelbase = (double)vehicle->wheelbase;
@@ -90,6 +108,9 @@ bool pp_feasibility_limit(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
         double lo;
         double hi;
         curvature_interval(ref->kappa[0], v0, limit0, ref->in_view[0], limits, &lo, &hi);
+        if (support != NULL) {
+            apply_support_floor(support[0], v0, &lo, &hi);
+        }
         kappa[0] = pp_clamp(wanted0, lo, hi);
         if (fabs(kappa[0] - wanted0) > PP_CHANGED_KAPPA) {
             points[0].curvature = (float)kappa[0];
@@ -109,7 +130,19 @@ bool pp_feasibility_limit(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
         double hi;
         const bool near_and_observed = ref->in_view[k] && (points[k].time_from_start <= 1.0F);
         curvature_interval(ref->kappa[k], v, limit, near_and_observed, limits, &lo, &hi);
+        if (support != NULL) {
+            apply_support_floor(support[k], v, &lo, &hi);
+        }
         double c = pp_clamp(wanted, lo, hi);
+
+        /* A braking forecast can be withdrawn at the next cycle. Keep a curvature
+         * reserve for continued travel at the current speed, within the support
+         * interval required by the observed turn. Use the reported speed for all
+         * output fields and for the jerk and steering-rate checks below. */
+        if (cruise_speed > v) {
+            const double cruise_limit = PP_LIMIT_SCALE * limits->ay_max / (cruise_speed * cruise_speed);
+            c = pp_clamp(pp_clamp(c, -cruise_limit, cruise_limit), lo, hi);
+        }
 
         /* Jerk mỗi bước chặt hơn trung bình 0,5 s của PP-SWR-003. Chừa biên khi xuất float32
          * (PP-PR-040). */

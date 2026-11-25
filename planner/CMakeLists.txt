@@ -142,6 +142,10 @@ set(PP_CORE_SOURCES
     src/pp_core.c
     ${PP_GENERATED_DIR}/pp_calibration.c)
 set(PP_LCC_UNITS src/offset.c src/follow.c src/generators/qp.c src/generators/t7_common.c ${PP_T7_SOURCES})
+if(PP_T7_NAME STREQUAL "quintic_duration")
+    list(APPEND PP_LCC_UNITS src/curve_preview.c src/lane_history.c)
+    set(PP_PREVIEW_TEST test_quintic_preview)
+endif()
 set(PP_LKAELK_UNITS src/selection.c src/intervention.c)
 set(PP_PRIVATE_INCLUDES ${PP_INTERFACES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src ${PP_GENERATED_DIR}
     ${PP_T7_INCLUDE_DIRS})
@@ -178,7 +182,7 @@ if(PP_BUILD_TESTS)
     foreach(name test_math test_latency test_reference_line test_curvature test_quintic test_output
                  test_stitching test_feasibility test_qp test_offset test_follow test_selection
                  test_intervention test_input_check test_version test_lcc_step test_lkaelk_step
-                 test_t7_contract)
+                 test_t7_contract ${PP_PREVIEW_TEST})
         set(PP_TEST_PLANNER "")
         if(name STREQUAL "test_lcc_step" OR name STREQUAL "test_version")
             list(APPEND PP_TEST_PLANNER src/pp_lcc.c)

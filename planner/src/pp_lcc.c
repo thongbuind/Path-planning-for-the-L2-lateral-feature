@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "feasibility.h"
+#include "curve_preview.h"
+#include "lane_history.h"
 #include "follow.h"
 #include "generators/pp_t7.h"
 #include "offset.h"
@@ -21,6 +23,12 @@
 typedef struct {
     pp_core_state_t core;  /* Core phải là trường đầu để pp_core_init ép con trỏ state về đúng kiểu. */
     pp_t7_ws_t t7;
+#ifdef PP_T7_QUINTIC_DURATION
+    pp_width_history_t width_history;
+    pp_curve_preview_t preview;
+    pp_lane_history_t lane_history;
+    pp_lane_yaw_t yaw_memory;
+#endif
 #ifdef PP_T7_TELEMETRY
     pp_t7_telemetry_t t7_telemetry;
 #endif
@@ -192,7 +200,19 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
         pp_trajectory_point_t generated[PP_TRAJECTORY_POINTS];
         (void)memcpy(generated, out->points, sizeof(generated));
 #endif
+#ifdef PP_T7_QUINTIC_DURATION
+        double assistance[PP_TRAJECTORY_POINTS] = {0};
+        if (s->preview.ready && s->preview.distance_m >= f->camera_ref.view_end && goal->requested
+            && !goal->start_from_car && !follow && !ref->coasting && !ref->inferred) {
+            pp_curve_preview_support(&s->preview, &speed, &out->samples, assistance);
+        }
+        const double cruise_speed = (core->limit_flag.reached && goal->requested
+                                     && !goal->hold_now && !follow) ? speed.v[0] : 0.0;
+        (void)pp_feasibility_limit_candidate(out->points, &out->samples, &candidate_limits,
+                                             &core->vehicle, cruise_speed, assistance);
+#else
         (void)pp_feasibility_limit(out->points, &out->samples, &candidate_limits, &core->vehicle);
+#endif
 #ifdef PP_T7_TELEMETRY
         pp_t7_report(&s->t7, &s->t7_telemetry);
         s->t7_telemetry.t10_change_m = 0.0;
@@ -227,13 +247,38 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     pp_frame_t f;
     (void)memset(out, 0, sizeof(*out));
     out->ay_limit = PP_LCC_LIMITS.ay_max;
+#ifdef PP_T7_QUINTIC_DURATION
+    pp_lane_model_t corrected_lane;
+    pp_usable_inputs_t corrected = *in;
+    if (in->lane_model && in->speed && in->speed->direction == PP_DIRECTION_FORWARD) {
+        corrected_lane = *in->lane_model;
+        pp_lane_history_correct(&s->lane_history, &corrected_lane, ego_motion, context, s->core.cal);
+        corrected.lane_model = &corrected_lane;
+    } else {
+        s->lane_history.valid = false;
+    }
+    in = &corrected;
+#endif
     pp_core_frame(&s->core, in, t0_us, ego_motion, context, &f);
 #ifdef PP_T7_TELEMETRY
     (void)memset(&s->t7_telemetry, 0, sizeof(s->t7_telemetry));
     s->t7_telemetry.residual = NAN;
     s->t7_telemetry.slack = NAN;
 #endif
+#ifdef PP_T7_QUINTIC_DURATION
+    pp_lane_correct_stitch_heading(&s->yaw_memory, &f, t0_us,
+                                  f.lane_ok ? in->lane_model->header.stamp_us : 0U, s->core.cal);
+    if (f.forward && f.lane_ok && f.moved && f.lane.lane_change == PP_SIDE_NONE) {
+        pp_curve_preview_update(&s->preview, &f.camera_ref, in->lane_model->header.stamp_us,
+                                f.since_last.dx, s->core.cal);
+    } else {
+        s->preview.ready = false;
+    }
+#endif
     if (!f.forward) {
+#ifdef PP_T7_QUINTIC_DURATION
+        s->width_history.valid = false;
+#endif
         pp_t7_reset(&s->t7);
         pp_offset_reset(&s->offset);
         pp_follow_reset(&s->follow);
@@ -306,6 +351,14 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
             ok = build_path(s, in, &f, &f.ref, false, &goal, out);
         }
     }
+#ifdef PP_T7_QUINTIC_DURATION
+    const double min_width = (double)s->core.vehicle.vehicle_width + 2.0 * (double)cal->free_space_min;
+    const bool narrow = pp_measured_lane_narrow(&s->width_history, f.lane_ok ? in->lane_model : NULL,
+                                             t0_us, min_width);
+    if (ok && !follow) {
+        out->ref.lane_too_narrow = out->ref.lane_too_narrow || narrow;
+    }
+#endif
     pp_follow_commit(&s->follow, follow, in->lead_target, fin.ds);
     out->path_valid = ok;
     if (ok) {

@@ -225,10 +225,31 @@ static void test_ay_need_max_within_view(void)
     PP_CHECK(need > 3.0 && need <= 625.0 / 200.0 + 1e-9);
 }
 
+static void test_braking_reserve(double sign)
+{
+    pp_trajectory_point_t pts[PP_TRAJECTORY_POINTS];
+    const pp_ref_samples_t ref = ref_samples(0.0);
+    double support[PP_TRAJECTORY_POINTS] = {0};
+    path(pts, 20.0, 0.0, 0.01 * sign);
+    for (unsigned k = 0; k < PP_TRAJECTORY_POINTS; ++k) {
+        pts[k].longitudinal_velocity_mps = (float)(25.0 - fmin(5.0, 0.5 * k));
+    }
+    support[20] = 2.4 * sign;
+    PP_CHECK(pp_feasibility_limit_candidate(pts, &ref, &HWA, &VP0, 25.0, support));
+    PP_CHECK_NEAR(pts[15].curvature, sign * HWA.ay_max / 625.0, 1e-7);
+    PP_CHECK_NEAR(pts[20].curvature, sign * (HWA.ay_max / 625.0 + 0.5 / 400.0), 1e-7);
+    pp_path_check_t check;
+    pp_feasibility_check(pts, &ref, &check);
+    PP_CHECK(check.ay_max <= HWA.ay_max);
+    PP_CHECK(check.jerk_max <= HWA.jerk_max);
+}
+
 int main(void)
 {
     test_ay_need_max_within_view();
     test_check();
+    test_braking_reserve(1.0);
+    test_braking_reserve(-1.0);
     test_curve_support(1.0);
     test_curve_support(-1.0);
     test_cut_to_aysmax_and_integrate_again();
