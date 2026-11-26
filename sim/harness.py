@@ -505,8 +505,15 @@ class Harness:
             self.log.lane_index_changes.append((now_us, self.camera.lane_index))
         faulted = self.lane_faults.apply(msg)
         sent = self._camera_stamp(faulted)
-        if any(before.status != LineStatus.LOST and before.c0 != after.c0
-               for before, after in zip((*msg.lines, *msg.road_edges), (*faulted.lines, *faulted.road_edges))):
+        def changed(pair):
+            original, modified = pair
+            return original.status != LineStatus.LOST and original.c0 != modified.c0
+
+        edge_changed = [side for side, pair in zip(("left", "right"), zip(msg.road_edges, faulted.road_edges))
+                        if changed(pair)]
+        for side in edge_changed:
+            self.log.fault_frames.setdefault(f"road_edge_{side}", []).append(sent.header.stamp_us)
+        if edge_changed or any(map(changed, zip(msg.lines, faulted.lines))):
             self.log.fault_frames.setdefault("lane_model", []).append(sent.header.stamp_us)
         self._observed_view[sent.header.stamp_us] = _lane_view_end(msg)
         for stamp in [t for t in self._observed_view if t < sent.header.stamp_us - 1_000_000]:

@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S28" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S28.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="departure_v_lat_mps">
+        <DistributionRange stepWidth="0.05">
+          <Range lowerLimit="0.35" upperLimit="0.45" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="steer_start_s">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="1.9" upperLimit="2.2" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="curvature_scale">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="0.8" upperLimit="1.2" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

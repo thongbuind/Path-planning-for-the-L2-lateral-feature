@@ -38,3 +38,11 @@ def test_case_scope_uses_the_real_host():
     injected = {"id": "z", "family": "G01", "host": "S1c", "anchor": None,
                 "scope_keys": [["S1", "c"], ["S1", "c", "F01", "c"]]}
     assert "PP-SWR-051" in matrix.case_scope(injected)
+
+
+def test_mentor_cases_include_the_new_qualification_criteria():
+    for run in (["S4b", "b"], ["S6", "a"], ["S21", "b"], ["S20", "d", "F24", "b"]):
+        assert {"PP-SWR-032", "PP-SWR-090"} <= matrix.scope(matrix.SCOPE, run)
+    assert "PP-SWR-071" in matrix.scope(matrix.SCOPE, ["S2", "a"])
+    assert "PP-SWR-066" in matrix.scope(matrix.SCOPE, ["S3b", "a"])
+    assert "PP-SWR-171" in matrix.scope(matrix.SCOPE, ["S22", "b", "F25", "b"])

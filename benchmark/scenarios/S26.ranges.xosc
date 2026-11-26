@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S26" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S26.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="speed_mps">
+        <DistributionRange stepWidth="1.0">
+          <Range lowerLimit="18.0" upperLimit="20.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="traffic_s_m">
+        <DistributionRange stepWidth="2.0">
+          <Range lowerLimit="118.0" upperLimit="126.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="merge_start_s">
+        <DistributionRange stepWidth="0.5">
+          <Range lowerLimit="4.0" upperLimit="5.5" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="merge_duration_s">
+        <DistributionRange stepWidth="0.5">
+          <Range lowerLimit="3.5" upperLimit="4.5" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

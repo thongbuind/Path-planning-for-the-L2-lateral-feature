@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S25" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S25.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Xe máy vượt ego từ phía sau trên dải bên phải" />
+            <ParameterAssignment parameterRef="traffic_s_m" value="88.0" />
+            <ParameterAssignment parameterRef="traffic_speed_mps" value="20.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="LCC vượt xe máy trong cua R = 500 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S25c.xodr" />
+            <ParameterAssignment parameterRef="traffic_s_m" value="123.0" />
+            <ParameterAssignment parameterRef="traffic_speed_mps" value="13.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Hành lang hỗn hợp không có xe máy, đối chứng với S25a" />
+            <ParameterAssignment parameterRef="traffic_present" value="false" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

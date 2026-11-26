@@ -118,6 +118,12 @@
       "anchors": [
         "a"
       ]
+    },
+    "F24_road_edge": {
+      "fault": "F24",
+      "hosts": [["S20", "d", "elk_active"]],
+      "offsets_s": [0.2],
+      "anchors": ["b"]
     }
   }
 }

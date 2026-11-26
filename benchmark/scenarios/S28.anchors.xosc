@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S28" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S28.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="LKA trôi vào trong cua thứ nhất và đi qua điểm đổi chiều cong" />
+            <ParameterAssignment parameterRef="departure_side" value="left" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="ELK vạch liền, trôi ra ngoài cua thứ nhất và đi qua điểm đổi chiều cong" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S28c.xodr" />
+            <ParameterAssignment parameterRef="lka_enabled" value="false" />
+            <ParameterAssignment parameterRef="elk_enabled" value="true" />
+            <ParameterAssignment parameterRef="expect_intervention" value="ELK" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="ELK vạch liền, trôi vào trong cua thứ nhất và đi qua điểm đổi chiều cong" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S28c.xodr" />
+            <ParameterAssignment parameterRef="lka_enabled" value="false" />
+            <ParameterAssignment parameterRef="elk_enabled" value="true" />
+            <ParameterAssignment parameterRef="expect_intervention" value="ELK" />
+            <ParameterAssignment parameterRef="departure_side" value="left" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

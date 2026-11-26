@@ -181,3 +181,6 @@ Nhãn: P planner, E bên chấm, L giới hạn đã biết.
 | PP-PR-093 | Điều kiện kết thúc đo góc thân xe: không thể thoả ở cua gắt, LKA kéo dài, PP-SWR-094 trượt ở S12 d | Đã sửa, xác nhận ở d5d960a (PP-SWR-094) | PP-SWR-032, 090, 094 | [report](problems/PP-PR-093-end-condition-heading-in-curves.md) |
 | PP-PR-094 | LCC không bật lại khi mất hai vạch làn mình kèm tầm ngắn: điều kiện tầm nhìn chỉ đọc L1, R1 | Đã sửa simulator; ca tái hiện chưa chạy chính thức | PP-SWR-147, 051 | [report](problems/PP-PR-094-view-gate-blocks-inferred-lcc.md) |
 | PP-PR-095 | G01 S4c: PP-SWR-094 vượt 3 mm sau khi tăng `T_end_margin` | Đổi `T_end_margin` 0,25 s; ca seed 2 còn 0,1015 m, do tâm làn khi còn một vạch | PP-SWR-094; P4 | [report](problems/PP-PR-095-g01-s4c-reversal-after-end-margin.md) |
+| PP-PR-096 | S3b b: đỉnh lệch tâm vượt 0,02 m khi phía đối diện có xe | Mở | PP-SWR-065 | [report](problems/PP-PR-096-s3bb-opposite-car-offset-peak.md) |
+| PP-PR-097 | S27a: bên chấm báo trễ vào FOLLOW sau khi đổi xe dẫn | Mở | PP-SWR-170 | [report](problems/PP-PR-097-s27a-follow-entry-after-lead-handover.md) |
+| PP-PR-098 | S28a và S28c: báo COMPLETED trước khi đủ thời gian ổn định sau điểm đổi chiều cong | Mở | PP-SWR-090 | [report](problems/PP-PR-098-s28-completed-after-curvature-reversal.md) |

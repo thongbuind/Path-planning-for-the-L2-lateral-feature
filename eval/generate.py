@@ -243,7 +243,8 @@ def _injected_cases(suite, cases, runs):
                 for offset in suite.get('event_offsets_s', [0.0]):
                     jobs.append((fsid, fvariant, (host_sid, host_variant), [(fsid, fvariant)],
                                  event, float(offset), {}, f'{host_sid}{host_variant}@{event}+{float(offset):g}'))
-    for fsid, group in suite.get('fault_event_groups', {}).items():
+    for group_id, group in suite.get('fault_event_groups', {}).items():
+        fsid = group.get('fault', group_id)
         for host_sid, host_variant, event in group['hosts']:
             for fvariant in group.get('anchors', openx.anchors(BENCHMARK / 'faults' / f'{fsid}.xosc')):
                 for offset in group['offsets_s']:

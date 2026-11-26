@@ -120,6 +120,16 @@ static void test_end_condition_needs_the_car_near_the_centre(void)
     PP_CHECK(pp_intervention_settled(&ref, &ego, &old, 20.0, 0.0, 0.0, &VP0, &pp_calibration));
     PP_CHECK(!pp_intervention_settled(&ref, &ego, &old, 20.0, (double)pp_calibration.v_lat_end + 0.02,
                                       0.0, &VP0, &pp_calibration));
+    const double d_end = (double)pp_calibration.d_end;
+    const double v_lat_end = (double)pp_calibration.v_lat_end;
+    ego.d = d_end;
+    PP_CHECK(pp_intervention_settled(&ref, &ego, &old, 20.0, v_lat_end, 0.0, &VP0, &pp_calibration));
+    ego.d = -d_end;
+    PP_CHECK(pp_intervention_settled(&ref, &ego, &old, 20.0, -v_lat_end, 0.0, &VP0, &pp_calibration));
+    ego.d = -d_end - 0.001;
+    PP_CHECK(!pp_intervention_settled(&ref, &ego, &old, 20.0, -v_lat_end, 0.0, &VP0, &pp_calibration));
+    ego.d = d_end - 0.001;
+    PP_CHECK(!pp_intervention_settled(&ref, &ego, &old, 20.0, v_lat_end + 0.001, 0.0, &VP0, &pp_calibration));
     ego.heading = (double)pp_calibration.heading_end * 2.0;
     PP_CHECK(!pp_intervention_settled(&ref, &ego, &old, 20.0, 0.0, 0.0, &VP0, &pp_calibration));
     /* Thân xe lệch nhưng xe đi song song làn, như trong cua ổn định: đạt. */

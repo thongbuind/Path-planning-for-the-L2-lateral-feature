@@ -115,6 +115,22 @@ def test_f24_requires_a_changed_frame_seen_during_active_intervention():
     assert result.info["fault_exposure_s"] == pytest.approx(frame.t0_us * 1e-6)
 
 
+def test_f24_road_edge_requires_changed_edge_on_the_intervention_side():
+    log = _log(expect="ELK", requested=ELK, active=ELK, reason=ElkReason.ROAD_EDGE)
+    log.scenario = replace(log.scenario, name="F24-b-S20e_at_elk_activep0.2")
+    frame = log.cycles[3]
+    frame.input_times = {"lane_model": (1, 2, True)}
+    log.fault_frames = {"lane_model": [1], "road_edge_right": [1]}
+    result = evaluate(log)
+    assert not _criteria(result, 93)
+    assert any(i["kind"] == "not_judged" and i["text"].startswith("F24") for i in result.issues)
+
+    log.fault_frames["road_edge_left"] = [1]
+    result = evaluate(log)
+    assert _criteria(result, 93)[0].passed
+    assert result.info["fault_exposure_s"] == pytest.approx(frame.t0_us * 1e-6)
+
+
 @pytest.mark.parametrize("requested, step", [(NONE, "thiếu REQUEST"), (LKA, "thiếu path")])
 def test_expected_intervention_cannot_pass_if_activation_is_missing(requested, step):
     result = evaluate(_log(requested=requested, active=NONE))
@@ -159,6 +175,27 @@ def test_reports_duration_completion_dwell_and_path_limits():
     assert not _criteria(too_much_added, 112)[0].passed
     assert _criteria(too_much_added, 112)[0].value == pytest.approx(1.6)
     assert too_much_added.info["lka_vehicle_r79"]["ay_vehicle_r79_max"] == 0
+
+
+@pytest.mark.parametrize(("d", "v_lat", "settled"), [
+    (0.099, 0.149, True), (0.100, 0.150, True), (0.101, 0.149, False),
+    (0.099, 0.151, False), (-0.100, -0.150, True),
+])
+def test_completion_requires_both_inclusive_centre_and_lane_velocity_limits(d, v_lat, settled):
+    log = _log(offset=lambda t: d)
+    log.rear_v_y[:] = [v_lat] * len(log.rear_v_y)
+    result = evaluate(log)
+    assert _criteria(result, 90)[0].passed == settled
+    assert bool(_criteria(result, 32)) == settled
+
+
+def test_dlc_reversal_counts_an_approach_to_a_new_global_minimum():
+    # The car first moves from 4 cm to 22 cm clear of the marking, then returns to it.
+    samples = {BEGIN: .76, BEGIN + 1_000: .58, BEGIN + 2_000: .8}
+    log = _log(offset=lambda t: samples.get(t, .8 if t > BEGIN else .76))
+    reversal = _criteria(evaluate(log), 94)[0]
+    assert reversal.value == pytest.approx(.22)
+    assert not reversal.passed
 
 
 def test_opposite_dlc_includes_handover():

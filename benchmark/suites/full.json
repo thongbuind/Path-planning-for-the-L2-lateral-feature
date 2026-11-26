@@ -28,7 +28,11 @@
     "S20",
     "S21",
     "S22",
-    "S23"
+    "S23",
+    "S25",
+    "S26",
+    "S27",
+    "S28"
   ],
   "faults": [
     "F01",
@@ -186,6 +190,18 @@
         0.0,
         0.2
       ]
+    },
+    "F24_road_edge": {
+      "fault": "F24",
+      "hosts": [["S20", "d", "elk_active"], ["S20", "e", "elk_active"]],
+      "offsets_s": [0.2],
+      "anchors": ["b", "d"]
+    },
+    "F25_follow_limit": {
+      "fault": "F25",
+      "hosts": [["S22", "b", "lcc_follow"]],
+      "offsets_s": [1.65],
+      "anchors": ["b"]
     }
   }
 }

@@ -244,6 +244,47 @@ def test_anchors_override_the_default_drift_direction_and_target_speed():
     assert same_speed.speed_mps == same_speed.traffic[0].speed == 20.0
 
 
+@pytest.mark.parametrize("sid, variant", [
+    ("S25", "a"), ("S25", "c"), ("S26", "a"), ("S26", "b"),
+    ("S27", "a"), ("S27", "b"), ("S27", "c"), ("S27", "d"),
+    ("S28", "a"), ("S28", "c"),
+])
+def test_full_extension_round_trip(tmp_path, sid, variant):
+    source = BENCHMARK / "scenarios" / f"{sid}.xosc"
+    out = tmp_path / source.name
+    openx.concrete(source, out, openx.anchors(source)[variant])
+    openx.validate(out)
+    openx.validate(out.with_suffix(".xodr"))
+    scenario = openx.load_scenario(out)
+    assert scenario == loader.load(sid, variant)
+    if sid in ("S25", "S26"):
+        geometry = scenario.road_layout.geometry
+        assert geometry.bounds(0) == geometry.bounds(320) == (-1.75, 1.75)
+        entry = geometry.section_at(0)
+        (other,) = scenario.traffic
+        if sid == "S25":
+            assert entry.extent(0) == (-2.75, 1.75)
+            assert other.kind == "MOTORCYCLE"
+            assert -2.75 <= other.d - other.width / 2 < other.d + other.width / 2 <= -1.75
+        else:
+            adjacent = 1 if other.d > 0 else -2
+            lo, hi = entry.bounds(adjacent, 265.0)
+            assert hi - lo == pytest.approx(1.75)
+            assert [lane.id for lane in geometry.section_at(320).lanes] == [geometry.ego_id]
+            assert other.lateral_motion.target_offset_m == 0
+    elif sid == "S27":
+        lead, *rest = scenario.traffic
+        assert scenario.lane_faults[0].kind == "lose_line"
+        assert bool(lead.lateral_motion) == (variant != "d")
+        expected = {"a": ["CAR"], "b": ["MOTORCYCLE"], "c": [], "d": ["CAR"]}
+        assert [other.kind for other in rest] == expected[variant]
+    else:
+        first, transition, *_ = scenario.segments
+        assert transition.kind == "clothoid"
+        assert first.curvature_end == pytest.approx(-transition.curvature_end)
+        assert scenario.notes["expect_intervention"] == ("LKA" if variant == "a" else "ELK")
+
+
 @pytest.mark.parametrize("sid, variant", [("S4", "d"), ("S6", "d"), ("S7", "a"), ("S8", "late")])
 def test_intervention_round_trip_includes_driver_and_traffic(tmp_path, sid, variant):
     source = BENCHMARK / "scenarios" / f"{sid}.xosc"
@@ -337,10 +378,18 @@ def test_scope_of_new_qualification_runs():
         assert {c['planner_only'] for c in standalone} == {'lcc', 'lkaelk'}
         assert all((c['family'], c['anchor']) == ('S9', 'a') for c in standalone)
         assert {c['host'].split('@')[0] for c in f24} == (
-            {'S20a'} if name == 'smoke' else {'S4a', 'S5a', 'S6a', 'S20a'})
-        assert {c['host'] for c in f25} == {'S22a'}
+            {'S20a', 'S20d'} if name == 'smoke' else {'S4a', 'S5a', 'S6a', 'S20a', 'S20d', 'S20e'})
+        curved_edges = {(c['host'], c['anchor']) for c in f24 if c['host'].startswith(('S20d', 'S20e'))}
+        assert curved_edges == ({('S20d@elk_active+0.2', 'b')} if name == 'smoke' else {
+            (f'S20{host}@elk_active+0.2', level) for host in ('d', 'e') for level in ('b', 'd')
+        })
         if name == 'smoke':
-            assert len(f24) == len(f25) == 1
+            assert len(f24) == len(f25) + 1 == 2
+            assert {c['host'] for c in f25} == {'S22a'}
+        else:
+            assert {(c['host'], c['anchor']) for c in f25 if c['host'] != 'S22a'} == {
+                ('S22b@lcc_follow+1.65', 'b')
+            }
 
 
 def test_f21_preserves_geometry_needed_by_its_fault_anchors():
