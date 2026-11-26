@@ -21,7 +21,7 @@ parameters:
   heading_end:      {value: 0.5, unit: deg, min: 0, source: "Software Requirements Specification 7; PP-SWR-032, 090"}
   ay_add_end:       {value: 0.2, unit: m/s^2, min: 0, source: "Software Requirements Specification 7; PP-SWR-032, 090"}
   T_end_hold:       {value: 0.5, unit: s, min: 0, source: "Software Requirements Specification 7; PP-SWR-032, 090"}
-  T_end_margin:     {value: 0.3, unit: s, min: 0, max: 0.4, source: "PP-SWR-032, 090; difference between the estimate and the true state; sweep P4"}
+  T_end_margin:     {value: 0.25, unit: s, min: 0, max: 0.4, source: "PP-SWR-032, 090; difference between the estimate and the true state; sweep P4"}
   T_lka:            {value: 1.25, unit: s, gt: 0, source: "PP-TS-026 V4; limits of PP-SWR-110, 112, 114"}
   T_elk:            {value: 0.75, unit: s, gt: 0, source: "PP-TS-026 V4; limits of PP-SWR-111, 113, 115"}
   T_return:         {value: 4.0, unit: s, gt: 0, source: "PP-TS-026 V4; PP-SWR-094"}
@@ -83,6 +83,7 @@ parameters:
   # T12 bám xe trước (Software Detailed Design 5.1; PP-SWR-170 to 177).
   follow_lat_max:   {value: 1.0, unit: m, gt: 0, source: "PP-SWR-170; mentor (tunable)"}
   follow_vlat_max:  {value: 0.6, unit: m/s, gt: 0, source: "PP-SWR-170; mentor (tunable)"}
+  follow_dist_margin: {value: 0.5, unit: m, min: 0, max: 2, source: "PP-SWR-171, 172 (M5); error of the distance integrated from ego-motion; PP-PR-091"}
   # Trail of the lead centre: trail_n * trail_spacing must cover 50 m (checked in init).
   trail_n:          {value: 128, unit: "-", min: 16, max: 256, source: "Software Detailed Design 15; T12"}
   trail_spacing:    {value: 0.5, unit: m, gt: 0, source: "Software Detailed Design 15; T12"}

@@ -163,7 +163,8 @@ bool pp_follow_candidate(const pp_follow_state_t *st, const pp_follow_input_t *i
     }
     if ((in->v >= PP_FOLLOW_SPEED_MAX_MPS)
         || (fabs((double)in->steering->steering_wheel_angle_rad) >= PP_FOLLOW_WHEEL_ANGLE_MAX_RAD)
-        || (st->loss_m >= PP_FOLLOW_DISTANCE_MAX_M) || (st->active && (lead->id != st->id))) {
+        || (st->loss_m + in->ds >= PP_FOLLOW_DISTANCE_MAX_M - (double)cal->follow_dist_margin)
+        || (st->active && (lead->id != st->id))) {
         return false;
     }
     double xl = (double)lead->x;

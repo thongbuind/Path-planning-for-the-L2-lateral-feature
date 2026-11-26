@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SAD` |
-| Phiên bản | 1.17 |
+| Phiên bản | 1.18 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -360,7 +360,7 @@ Một bộ calibration cho mọi xe. Giá trị khởi đầu là điểm xuất
 | `heading_end` | ° | 0,5 | 0,3–1,0 | ≥ 0 | PP-SWR-032, 090 |
 | `ay_add_end` | m/s² | 0,2 | 0,1–0,3 | ≥ 0 | PP-SWR-032, 090 |
 | `T_end_hold` | s | 0,5 | 0,3–1,0 | ≥ 0 | PP-SWR-032, 090 |
-| `T_end_margin` | s | 0,3 | 0–0,3 | 0–0,4 | PP-SWR-032, 090 |
+| `T_end_margin` | s | 0,25 | 0–0,3 | 0–0,4 | PP-SWR-032, 090 |
 | `T_lka` | s | 1,25 | 1,0–2,5 | > 0 | Pha chặn đà của LKA. PP-SWR-110, 112, 114. Target 081, 087 |
 | `T_elk` | s | 0,75 | 0,5–2,0 | > 0 | Pha chặn đà của ELK. PP-SWR-111, 113, 115. Target 082 |
 | `T_return` | s | 4,0 | 3,0–5,0 | > 0 | Pha về tâm của LKA, ELK. PP-SWR-085, 094. Target 081, 082 |
@@ -456,3 +456,4 @@ T = 2 s vượt jerk 5 m/s³; T = 4 s đưa xe ra gần vạch hơn (còn 0,10�
 | 1.15 | 2026-11-23 | Mục 11: `T_return_object` 1,5 s, thêm `d_return_object` 0,2 m. Lý do: PP-TS-030 V2 |
 | 1.16 | 2026-11-23 | Mục 7: T7 của LCC là generator theo contract chung, chọn qua `PP_T7`. Lý do: PP-TS-031 GĐ 1 |
 | 1.17 | 2026-11-26 | Mục 11: `T_end_margin` từ 0,1 lên 0,3 s theo lần quét P4: ít lần báo COMPLETED sớm hơn |
+| 1.18 | 2026-11-26 | Mục 11: `T_end_margin` 0,25 s, quét lại trên bộ chỉnh có ca ghép (PP-PR-095): không báo sớm như 0,3 s, báo muộn ít hơn |

@@ -165,6 +165,13 @@ static void test_keep_conditions_while_following(void)
     in = run(&r, 5U, 40U);
     PP_CHECK_NEAR(r.st.loss_m, 0.0, 1e-12);
     PP_CHECK(candidate(&r, &in, &ref));
+    /* Không chạy FOLLOW ở chu kỳ sẽ chạm 30 m trừ khoảng dự phòng. */
+    const double limit = PP_FOLLOW_DISTANCE_MAX_M - (double)pp_calibration.follow_dist_margin;
+    r.st.loss_m = limit - (1.5 * in.ds);
+    PP_CHECK(candidate(&r, &in, &ref));
+    r.st.loss_m = limit - (0.5 * in.ds);
+    PP_CHECK(!candidate(&r, &in, &ref));
+    r.st.loss_m = 0.0;
     /* Chu kỳ vào lại cũng tính vào M5, còn follow_distance bắt đầu từ 0. */
     pp_follow_commit(&r.st, true, &r.lead, 0.3);
     PP_CHECK_NEAR(r.st.loss_m, 0.3, 1e-12);

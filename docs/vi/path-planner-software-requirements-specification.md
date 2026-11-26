@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SRS` |
-| Phiên bản | 1.29 |
+| Phiên bản | 1.30 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -158,6 +158,7 @@ Chỉ liệt kê tham số mà requirement trỏ tới. Danh mục đầy đủ,
 | `offset_truck` | Độ dời tâm khi tránh một xe lớn | 0–0,10 m | mentor (10 cm) |
 | `follow_lat_max` | Lệch ngang lớn nhất giữa xe mình và xe trước để vào bám xe | > 0 m | mentor (tunable) |
 | `follow_vlat_max` | Tốc độ ngang lớn nhất của xe trước để vào bám xe | > 0 m/s | mentor (tunable) |
+| `follow_dist_margin` | Khoảng dự phòng dưới 30 m của M5 cho sai số quãng đường tính từ ego-motion | 0–2 m | nhóm tự thống nhất |
 | `T_end_hold` | Thời gian điều kiện kết thúc phải giữ liên tục trước khi báo COMPLETED | ≥ 0 s | — |
 | `T_end_margin` | Thời gian planner giữ thêm vì điều kiện được tính trên ước lượng | 0–0,4 s, tức nhỏ hơn 0,5 s của PP-SWR-032 | nhóm tự thống nhất |
 | `T_return`, `T_return_object` | Thời lượng đưa xe về tâm làn sau khi đã chặn đà trôi; bản thứ hai cho ELK vì xe làn bên | > 0 s | nhóm tự thống nhất (PP-TS-026) |
@@ -441,3 +442,4 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 | 1.27 | 2026-11-23 | PP-SWR-130 bỏ qualifier FAULT, chỉ giữ lỗi truyền thông (counter, CRC) và message pub/sub `valid = false`; PP-SWR-142 thêm qualifier FAULT và F16 (b). Lý do: PP-PR-036; qualifier FAULT là cảm biến tự báo hỏng, khác lỗi truyền thông mà E2E bảo vệ, và phản ứng ngay an toàn hơn chờ hết timeout. Ảnh hưởng: PP-SWR-130, 142; Software Qualification Test Specification 6 (F16); `sim/faults/channel.py`. PP-SWR-063: thêm S19 (f), làn hẹp dần trong lúc LCC lái; S19 (b) giờ bị từ chối vào LCC theo ADAS Function Specification mục 7 (PP-PR-003) |
 | 1.28 | 2026-11-23 | Thêm performance target PP-SWR-068 (a_y lớn nhất của xe), 069 (jerk ngang lớn nhất của xe), 070 (DLC nhỏ nhất của xe). Lý do: so sánh kỹ thuật sinh path cần chỉ số đo trên chuyển động thật của xe; giá trị đỉnh trên path bị giới hạn khả thi kẹp nên không phân biệt được kỹ thuật; khoảng cách tới biên làn là đại lượng an toàn trực tiếp, lệch khỏi tâm làn (PP-SWR-050) chỉ là đại lượng thay thế (PP-TS-031). Không đổi requirement. Ảnh hưởng: Software Qualification Test Specification 8.2, 9.1, 9.2; bên chấm |
 | 1.29 | 2026-11-26 | Điều kiện kết thúc đo góc hướng chuyển động của tâm trục sau thay cho góc thân xe. Lý do: PP-TS-032; ở cua gắt góc trượt làm điều kiện cũ không thể thoả (PP-PR-093). M5: 30 m tính cho cả một lần mất vạch làn mình. Lý do: PP-TS-033, PP-PR-091. Ảnh hưởng: PP-SWR-032, 084, 090, 094, 170 đến 173; Software Detailed Design T9, T12; planner; bên chấm |
+| 1.30 | 2026-11-26 | Mục 7: thêm `follow_dist_margin`. Lý do: PP-PR-091; quãng theo ego-motion thấp hơn quãng thật làm xe đi quá 30 m. Ảnh hưởng: PP-SWR-171, 172; planner |

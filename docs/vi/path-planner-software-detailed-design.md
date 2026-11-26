@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SDD` |
-| Phiên bản | 1.36 |
+| Phiên bản | 1.37 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -69,7 +69,7 @@ Mọi unit chạy trong một lần gọi `pp_*_step`, mỗi chu kỳ 25 ms, the
 | T9 | Chọn LKA hoặc ELK, pha, hành lang, báo COMPLETED | FunctionRequests, cờ hợp lệ, VehicleStateEstimate | `active_function`, pha, hành lang | Pha của từng chức năng, hành lang can thiệp, bộ đếm `T_end_hold` | `d_end`, `v_lat_end`, `heading_end`, `ay_add_end`, `T_end_hold`, `T_end_margin`, `corridor_tol`, `corridor_tau`, `corridor_toward` | Mỗi chu kỳ, chỉ LKA/ELK planner |
 | T10 | Kiểm và cắt a_y, jerk, góc và tốc độ lái; cờ giới hạn; LateralLimits | Path, VehicleConfig, reference line của camera | Path cuối, `lateral_limit_reached`, LateralLimits | Cờ giới hạn có trễ và bộ đếm xác nhận | `epsilon_ay`, `ay_margin_hwa`, `delta_ay`, `T_flag` | Mỗi chu kỳ; bước 2 chạy hai lần ở LCC planner |
 | T11 | Đổi sang `base_link`, lấy mẫu 31 điểm, điền header | Path cuối, trạng thái của planner | Trajectory, LccStatus hoặc InterventionStatus, LateralLimits | Counter của từng output | — | Mỗi chu kỳ |
-| T12 | Lưu vết xe trước, dựng reference line ảo | LeadTarget, LongitudinalPlan, ego-motion | Reference line ảo, `lcc_mode = FOLLOW` | Vết xe trước, tâm làn gốc | `trail_n`, `trail_spacing`, `trail_fit_max`, `exist_min`, `follow_lat_max`, `follow_vlat_max` | Mỗi chu kỳ, chỉ LCC planner |
+| T12 | Lưu vết xe trước, dựng reference line ảo | LeadTarget, LongitudinalPlan, ego-motion | Reference line ảo, `lcc_mode = FOLLOW` | Vết xe trước, tâm làn gốc | `trail_n`, `trail_spacing`, `trail_fit_max`, `exist_min`, `follow_lat_max`, `follow_vlat_max`, `follow_dist_margin` | Mỗi chu kỳ, chỉ LCC planner |
 
 Hai loại tham số:
 
@@ -131,7 +131,7 @@ Chỉ LCC planner. Điều kiện vào và duy trì ở Software Requirements Sp
 | 3 | Đại lượng điều kiện: V3 = \|d_lead − d_ego\|. V4 = thành phần theo pháp tuyến tâm làn gốc của vận tốc xe trước, lấy từ `vx_rel`, `vy_rel` cộng vận tốc xe mình. M1 = lệch lớn nhất của path tới tâm làn gốc trên đoạn 0–1 s (định nghĩa Lệch ngang của path), so với min(0,8 m, s − `dlc_offset_min`), s = (w_mem − `vehicle_width`) / 2. M3, M4 từ `ESC_Speed`, `SAS_Steering`. M5 = quãng đường tích phân từ ego-motion kể từ lúc vào |
 | 4 | Reference line ảo: parabol y(x) khớp bình phương tối thiểu qua các điểm của bộ đệm và vị trí xe trước hiện tại, thêm điểm neo ở xe mình (đầu đường) và các điểm neo dọc `heading` của xe trước, phía sau nó, với trọng số bằng nửa số điểm của vết cộng 5: nhiễu của vết không thành hướng tại xe trước, nơi đường tiếp tục theo cung tròn. Không dùng bậc 3 vì hệ số c3 chỉ khuếch đại nhiễu thành độ cong tại xe trước. Sai số khớp RMS > `trail_fit_max` thì không có path bám (M2 sai); không dùng sai số lớn nhất vì một điểm nhiễu của vết tốt đã làm hỏng (nhiễu vị trí xe trước ở 30 m cỡ 0,25 m). Bề rộng làn = w_mem |
 | 5 | Path: quintic về d = 0 trên reference line ảo trong `T_hwa` (kỹ thuật A), qua T4, T10 với giới hạn của LCC. `view_end` = x của xe trước, nên `observed_horizon_s` là thời điểm path tới xe trước. T5 không chạy; độ cong lấy từ phép khớp |
-| 6 | Một điều kiện M sai: rời mode, về LANE nếu L1, R1 đủ tin trở lại, không thì COAST (T2 bước 5). T4 nối path. Quãng của M5 cộng dồn qua mọi phiên FOLLOW và chỉ đặt lại khi L1, R1 đủ tin; `follow_distance` vẫn tính từ lúc vào phiên |
+| 6 | Một điều kiện M sai: rời mode, về LANE nếu L1, R1 đủ tin trở lại, không thì COAST (T2 bước 5). T4 nối path. Quãng của M5 cộng dồn qua mọi phiên FOLLOW và chỉ đặt lại khi L1, R1 đủ tin; không chạy FOLLOW ở chu kỳ mà quãng đã đi cộng quãng chu kỳ đó đạt 30 m trừ `follow_dist_margin`; `follow_distance` vẫn tính từ lúc vào phiên |
 | 7 | Báo `lcc_mode` và `follow_distance` trong LccStatus theo chế độ đã dựng path của chu kỳ đó (PP-SWR-177) |
 
 ## 6. T3 Reference shaping {#dd-t3}
@@ -303,6 +303,7 @@ Bổ sung cho Software Architectural Design mục 11; cùng cách quét (Softwar
 | `trail_n` | điểm | 128 | 100–256 | T12 |
 | `trail_spacing` | m | 0,5 | 0,25–1,0 | T12 |
 | `trail_fit_max` | m | 0,4 | 0,3–0,6 | T12; RMS của phép khớp |
+| `follow_dist_margin` | m | 0,5 | 0–2 | T12; dự phòng dưới 30 m của M5 |
 | `exist_min` | — | 0,5 | 0,3–0,8 | T12; dưới ngưỡng này LeadTarget coi như không có xe trước |
 | `corridor_tol` | m | 0,15 | 0,1–0,3 | T9 bước 7; lệch biên nguy hiểm tới ngưỡng này vẫn là cùng một biên |
 | `corridor_tau` | s | 0,5 | 0,25–1,0 | T9 bước 7; lọc nhiễu lane model trong lúc can thiệp |
@@ -352,3 +353,4 @@ Giới hạn của T12: `trail_n`·`trail_spacing` ≥ 50 m, bằng khoảng cá
 | 1.34 | 2026-11-24 | T7 C: ρ thích nghi cách nhau ⌈`qp_iters`/6⌉ vòng, có vòng cuối (trước đây cố định 25 vòng, bỏ vòng cuối, nên ρ không đổi khi `qp_iters` ≤ 25). Kỹ thuật A không đổi. Lý do: PP-TS-031 luồng A |
 | 1.35 | 2026-11-24 | T7 C: vòng cuối chỉ lưu ρ, không phân rã KKT (chu kỳ sau luôn phân rã lại); tối đa 6 lần phân rã mỗi chu kỳ. Nghiệm không đổi |
 | 1.36 | 2026-11-26 | T9 bước 3: điều kiện góc đo theo hướng chuyển động (PP-TS-032). T12 bước 3: M1 tính trên 0–1 s (PP-PR-074); bước 6: quãng M5 cộng dồn (PP-TS-033). T7: đoạn về nhanh trong giới hạn jerk (PP-PR-084); giới hạn curve preview (PP-PR-087) |
+| 1.37 | 2026-11-26 | T12 bước 6 và mục 15: `follow_dist_margin` (PP-PR-091) |
