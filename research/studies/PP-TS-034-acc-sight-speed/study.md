@@ -55,4 +55,4 @@ A, tầm nhỏ hơn của hai, giữ ca ACC tắt và gắn nhãn, `t_view_hwa` 
 - Chọn: A; tầm nhỏ hơn của hai; ca ACC tắt giữ nguyên và gắn nhãn; `t_view_hwa` = 1,5 s; F22 b, c đổi tầm ngắn từ 30 m thành 40 m
 - Lý do: khối dọc không được chạy nhanh hơn mức dừng được trong đoạn nhìn thấy. Ca ACC tắt giữ làm phép thử tài xế đè tốc độ. F22 b, c giữ ý "tầm ngắn, LCC vẫn lái".
 - Đưa vào: Software Qualification Test Specification 4.7, 6; ADAS Function Specification mục 13; Simulation Handbook 9.3; `sim/`; `eval/`; `benchmark/faults/F22`
-- Hồi quy: chờ
+- Hồi quy: [20261126-1145-suite-regression-d5d960a](../../runs/20261126-1145-suite-regression-d5d960a/report.md)

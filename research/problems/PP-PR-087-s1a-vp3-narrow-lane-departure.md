@@ -36,3 +36,4 @@ Không ép thêm độ cong khi xe lệch vào trong cua quá `recenter_done` v�
 | Run ID | Kết quả |
 |---|---|
 | Lần chạy nháp 2026-11-26, cây làm việc chưa commit | DLC +0,15 m |
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | Ca lấy mẫu này chỉ có trong full, chưa xác nhận |

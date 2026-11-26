@@ -26,8 +26,8 @@ Chưa làm. Hướng xem: dung sai có trễ cho điều kiện kết thúc; c�
 | Run ID | Kết quả |
 |---|---|
 | 20261118-2030-suite-regression-e3158a5 | Còn trượt, mức MINOR |
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | Trong phạm vi: PP-SWR-032 trượt 22 lượt (F01 c 8, G01 6, S12 b 7, S4 d 1), PP-SWR-090 trượt 7 lượt |
 
 ## Quét P4 2026-11-26
 
 Lần quét nháp, seed 11 và 12. `T_end_margin` từ 0,1 lên 0,3 s: trên bộ chỉnh số lượt trượt giảm từ 8 xuống 7, báo sớm (PP-SWR-090) giảm từ 4 xuống 2, báo muộn (PP-SWR-032) tăng từ 2 lên 3. Trên bộ kiểm hai giá trị ngang nhau. Chọn 0,3 s vì ưu tiên an toàn.
-

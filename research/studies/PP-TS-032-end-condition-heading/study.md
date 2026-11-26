@@ -44,6 +44,6 @@ A.
 - Chọn: A
 - Lý do: điều kiện phải thoả được khi xe bám đúng làn. `heading_end` giữ nguyên giá trị.
 - Đưa vào: Software Requirements Specification mục 4 (1.29); Software Detailed Design mục T9; `planner/src/intervention.c`; `eval/metrics.py`
-- Hồi quy: chờ
+- Hồi quy: [20261126-1145-suite-regression-d5d960a](../../runs/20261126-1145-suite-regression-d5d960a/report.md)
 
 Lưu ý: quyết định được đưa ra sau khi đã thấy ca S12 d trượt. Căn cứ là phép phân tích góc trượt ở trên, không phải số ca đạt.

@@ -24,6 +24,7 @@ Giả thuyết, chưa xác nhận bằng trace: sau lỗi, điều kiện M1, M2
 | Run ID | Kết quả |
 |---|---|
 | 20261118-2030-suite-regression-e3158a5 | Còn trượt, mức MINOR |
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | F25 c, e đạt PP-SWR-170 ở 6/6 lượt; F25 d còn trượt 3 lượt (M2 dưới nhiễu ×3) |
 
 ## Phân tích 2026-11-26
 
@@ -35,4 +36,3 @@ Lần chạy nháp, đọc lý do từ chối trong planner:
 | F25 d | M2: sai số khớp vết 0,55 đến 0,93 m, trên `trail_fit_max` = 0,4 m |
 
 M1 dùng định nghĩa Lệch ngang của path của Software Requirements Specification, đo trên đoạn 0–1 s. Planner kiểm cả 3 s. Đã sửa về 0–1 s, giới hạn giữ nguyên.
-

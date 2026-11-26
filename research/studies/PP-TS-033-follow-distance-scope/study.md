@@ -44,4 +44,4 @@ A.
 - Chọn: A
 - Lý do: giới hạn 30 m là điều kiện của mentor cho một tình huống mất vạch.
 - Đưa vào: Software Requirements Specification mục 8.13, M5 (1.29); Software Detailed Design mục T12; `planner/src/follow.c`; `eval/metrics.py`
-- Hồi quy: chờ
+- Hồi quy: [20261126-1145-suite-regression-d5d960a](../../runs/20261126-1145-suite-regression-d5d960a/report.md)

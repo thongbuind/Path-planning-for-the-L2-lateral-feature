@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Đã sửa simulator 2026-11-26; chờ lần chạy chính thức |
+| Trạng thái | Đã sửa simulator; ca tái hiện chưa chạy chính thức |
 | Mở ngày | 2026-11-26 |
 | Requirement bị ảnh hưởng | PP-SWR-147, 051; khối Chức năng ADAS chạy thử |
 | Tái hiện | Ghép F21 a và F22 f trên S1a (phân tích live run 2026-11-26) |
@@ -26,3 +26,4 @@ Chưa xử lý: planner xoá offset của vạch ngoài sau khi xe sang làn kh�
 
 | Run ID | Kết quả |
 |---|---|
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | F22 đạt PP-SWR-051 ở 54/54 lượt, PP-SWR-017 ở 6/6. Ca ghép F21 a với F22 f không có trong bộ, chưa xác nhận |

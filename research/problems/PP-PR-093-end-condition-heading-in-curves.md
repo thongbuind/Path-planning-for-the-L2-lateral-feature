@@ -49,3 +49,4 @@ Quyết định A ở [PP-TS-032](../studies/PP-TS-032-end-condition-heading/stu
 | Run ID | Kết quả |
 |---|---|
 | Lần chạy nháp 2026-11-26, cây làm việc chưa commit | S12 d: PP-SWR-094 đạt. Khi can thiệp kết thúc được thì lộ PP-SWR-090: planner báo COMPLETED trước khi trạng thái thật thoả, do sai số ước lượng dưới mưa ([PP-PR-020](PP-PR-020-completion-mismatch-on-curves-and-edges.md), [PP-PR-073](PP-PR-073-completed-under-noise.md)) |
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | S12 d đạt PP-SWR-094 12/12. PP-SWR-090 còn báo sớm ở 5/12 lượt S12 d, ngoài phạm vi chấm của ca |

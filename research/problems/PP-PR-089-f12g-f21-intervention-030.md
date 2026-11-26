@@ -34,3 +34,4 @@ Sửa `eval/metrics.py` theo requirement, không theo hành vi planner:
 | Run ID | Kết quả |
 |---|---|
 | Lần chạy nháp 2026-11-26, cây làm việc chưa commit | 12 ca F12 g và F21 a, d lúc LKA, ELK không còn trượt |
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | F21 a, d đạt PP-SWR-030 và 147. Các ca ghép lên LKA, ELK chỉ có trong full, chưa xác nhận |
