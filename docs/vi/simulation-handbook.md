@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.0 |
+| Phiên bản | 1.1 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-19 |
+| Cập nhật | 2026-11-26 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -193,10 +193,10 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Cấp LongitudinalPlan và tốc độ dọc cho LCC planner, đóng vòng dọc |
-| Giả định | Chế độ OFF, CRUISE, FOLLOW, CURVE_LIMIT; lệnh gia tốc nhỏ nhất của ba luật; gia tốc từ −3,0 đến +1,5 m/s², jerk ≤ 2,5 m/s³; không có AEB; chấp hành trễ 0,1 s và khâu bậc một τ = 0,3 s |
-| Nguồn tham số | Cấu trúc và khoảng thời gian bám 1,8 s theo ISO 15622:2018 6.1, 6.2; hệ số và giới hạn: nhóm tự thống nhất |
+| Giả định | Chế độ OFF, CRUISE, FOLLOW, CURVE_LIMIT; lệnh gia tốc nhỏ nhất của ba luật; tốc độ đặt hiệu lực không vượt tốc độ theo tầm nhìn (Software Qualification Test Specification 4.7); gia tốc từ −3,0 đến +1,5 m/s², jerk ≤ 2,5 m/s³; không có AEB; chấp hành trễ 0,1 s và khâu bậc một τ = 0,3 s |
+| Nguồn tham số | Cấu trúc và khoảng thời gian bám 1,8 s theo ISO 15622:2018 6.1, 6.2; tốc độ theo tầm nhìn khớp mốc của UN R157; hệ số và giới hạn: nhóm tự thống nhất |
 | Miền dùng | Chạy dọc đường của kịch bản; xe mục tiêu cùng chiều |
-| Verification | `tests/sim/stand_ins/test_acc.py` (10 test) |
+| Verification | `tests/sim/stand_ins/test_acc.py` (18 test) |
 | Validation | Chưa validation: stand-in theo đặc tả, không có khối thật để đối chiếu |
 
 ### 9.4 Tài xế và Chức năng ADAS chạy thử {#hb-model-adas}
@@ -492,3 +492,4 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
 | 1.0 | 2026-11-19 | Bản đầu: bố cục theo UN R171 Annex 5 §4.1; chín model và trạng thái validation; criticality, tool confidence; verification, sensitivity; 64 yêu cầu nền tảng (gồm so sánh và campaign của workbench) |
+| 1.1 | 2026-11-26 | Mục 9.3: ACC chạy thử giới hạn tốc độ theo tầm nhìn (PP-TS-034) |

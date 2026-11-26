@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SDD` |
-| Phiên bản | 1.35 |
+| Phiên bản | 1.36 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-24 |
+| Cập nhật | 2026-11-26 |
 
 ## 1. Purpose and scope {#dd-scope}
 
@@ -128,10 +128,10 @@ Chỉ LCC planner. Điều kiện vào và duy trì ở Software Requirements Sp
 |---|---|
 | 1 | Bộ đệm vết: mảng cỡ cố định `trail_n` điểm, xếp từ cũ tới mới. Mỗi chu kỳ có LeadTarget hợp lệ, `existence_probability` ≥ `exist_min`, loại CAR hoặc TRUCK thì thêm tâm xe trước (x, y) khi cách điểm cuối ≥ `trail_spacing`; đầy thì bỏ điểm cũ nhất. Mỗi chu kỳ dời mọi điểm bằng ego-motion; bỏ điểm đã ở sau xe mình. Frame mất, không hợp lệ, sai loại xe, hoặc báo `id` khác mục tiêu ACC đang có vết thì bỏ qua, không xóa bộ đệm: một frame lỗi không làm mất vết. Xe được ghi đổi thật (`id` mới là mục tiêu ACC, hoặc chưa có mục tiêu ACC) thì xóa bộ đệm. Ghi cả lúc còn vạch, để lúc mất vạch đã có sẵn vết |
 | 2 | Tâm làn gốc: reference line của T2 ở lần cuối L1, R1 đủ tin, dời bằng ego-motion mỗi chu kỳ; ngoài đoạn đã quan sát thì ngoại suy theo độ cong cuối. Chiếu xe mình và xe trước lên tâm làn gốc: d_ego, d_lead |
-| 3 | Đại lượng điều kiện: V3 = \|d_lead − d_ego\|. V4 = thành phần theo pháp tuyến tâm làn gốc của vận tốc xe trước, lấy từ `vx_rel`, `vy_rel` cộng vận tốc xe mình. M1 = lệch lớn nhất của path tới tâm làn gốc trên 3 s, so với min(0,8 m, s − `dlc_offset_min`), s = (w_mem − `vehicle_width`) / 2. M3, M4 từ `ESC_Speed`, `SAS_Steering`. M5 = quãng đường tích phân từ ego-motion kể từ lúc vào |
+| 3 | Đại lượng điều kiện: V3 = \|d_lead − d_ego\|. V4 = thành phần theo pháp tuyến tâm làn gốc của vận tốc xe trước, lấy từ `vx_rel`, `vy_rel` cộng vận tốc xe mình. M1 = lệch lớn nhất của path tới tâm làn gốc trên đoạn 0–1 s (định nghĩa Lệch ngang của path), so với min(0,8 m, s − `dlc_offset_min`), s = (w_mem − `vehicle_width`) / 2. M3, M4 từ `ESC_Speed`, `SAS_Steering`. M5 = quãng đường tích phân từ ego-motion kể từ lúc vào |
 | 4 | Reference line ảo: parabol y(x) khớp bình phương tối thiểu qua các điểm của bộ đệm và vị trí xe trước hiện tại, thêm điểm neo ở xe mình (đầu đường) và các điểm neo dọc `heading` của xe trước, phía sau nó, với trọng số bằng nửa số điểm của vết cộng 5: nhiễu của vết không thành hướng tại xe trước, nơi đường tiếp tục theo cung tròn. Không dùng bậc 3 vì hệ số c3 chỉ khuếch đại nhiễu thành độ cong tại xe trước. Sai số khớp RMS > `trail_fit_max` thì không có path bám (M2 sai); không dùng sai số lớn nhất vì một điểm nhiễu của vết tốt đã làm hỏng (nhiễu vị trí xe trước ở 30 m cỡ 0,25 m). Bề rộng làn = w_mem |
 | 5 | Path: quintic về d = 0 trên reference line ảo trong `T_hwa` (kỹ thuật A), qua T4, T10 với giới hạn của LCC. `view_end` = x của xe trước, nên `observed_horizon_s` là thời điểm path tới xe trước. T5 không chạy; độ cong lấy từ phép khớp |
-| 6 | Một điều kiện M sai: rời mode, về LANE nếu L1, R1 đủ tin trở lại, không thì COAST (T2 bước 5). T4 nối path |
+| 6 | Một điều kiện M sai: rời mode, về LANE nếu L1, R1 đủ tin trở lại, không thì COAST (T2 bước 5). T4 nối path. Quãng của M5 cộng dồn qua mọi phiên FOLLOW và chỉ đặt lại khi L1, R1 đủ tin; `follow_distance` vẫn tính từ lúc vào phiên |
 | 7 | Báo `lcc_mode` và `follow_distance` trong LccStatus theo chế độ đã dựng path của chu kỳ đó (PP-SWR-177) |
 
 ## 6. T3 Reference shaping {#dd-t3}
@@ -193,6 +193,8 @@ LKA và ELK dùng kỹ thuật A trong cả hai bản build. Khi T9 chọn lần
 
 - Xét giới hạn a_y, a_y thêm vào và jerk theo PP-SWR-110 đến 115. Ứng viên thoả giới hạn là ứng viên T10 bước 2 không cắt; ứng viên bị cắt chỉ dùng khi không còn ứng viên nào khác. Trong số đó, ưu tiên ứng viên giảm phần lốp trước lấn qua hành lang. TLC thu hẹp khoảng cách dự kiến còn lại đến biên khi xe đang trôi ra. T10 kiểm path sau khi trộn với path cũ.
 - Xe đang trôi ra phía `side`: pha chặn đà là quintic từ trạng thái đo (d0, v0, a0) tới đỉnh d0 + 0,4·v0·T + 0,05·a0·T², kết thúc với vận tốc, gia tốc và jerk bằng 0; pha về tâm là quintic từ đỉnh về d = 0 trong `T_return`. Xe đã tự đi về phía tâm: chỉ một quintic về tâm trong `T_return` (PP-TS-026, PP-SWR-094). ELK vì xe ngược chiều hoặc đang vượt về tâm hai tốc độ (PP-TS-030): quintic nhanh trong `T_return_object` từ đỉnh tới `d_return_object` trước tâm, kết thúc với vận tốc 1,5·`d_return_object` / `T_return` hướng về tâm; rồi quintic chậm tới tâm trong `T_return`. Vận tốc, gia tốc liên tục ở điểm nối. Đoạn nhanh rời phía có xe sớm (PP-SWR-088), đoạn chậm không để xe vượt tâm (PP-SWR-094). Đoạn nhanh dựng bằng quintic đảo thời gian. Đỉnh đã gần tâm hơn `d_return_object` thì một quintic trong `T_return`. Ứng viên thời lượng áp cho pha chặn đà.
+- ELK vì xe làn bên: đoạn về nhanh dài `T_return_object`, kéo dài thêm theo bước `intervention_T_step` (không quá `T_return`) tới khi jerk của nó nằm trong giới hạn ELK, để bước chọn ứng viên không đẩy đoạn này ra ngoài 3 s của path (PP-PR-084).
+- LCC: curve preview không ép thêm độ cong khi xe lệch vào trong cua quá `recenter_done` và a_y cần tại xe không vượt aysmax (PP-PR-087).
 - Giữ hệ số quintic và mốc bắt đầu trong suốt lần can thiệp. Mỗi chu kỳ lấy mẫu theo thời gian đã qua, trên hành lang can thiệp của T9 (bước 7), không trên reference line của chu kỳ đó: biên nhảy không được kéo path theo. Sau thời lượng quintic, mẫu ngang giữ đích và vận tốc ngang bằng 0 cho tới khi T9 kết thúc hoặc hủy.
 - Với ELK mép đường, dựng reference line từ mép nguy hiểm và biên đối diện đủ tin. Khi biên đối diện mất, dùng lại bề rộng đã nhớ nếu mép còn MEASURED và vị trí khớp mép đã gắn với làn sau bù ego-motion. Vạch ngoài làn đo được ở cùng phía loại mép đó khỏi hành lang làn đang chạy (PP-SWR-047).
 
@@ -233,7 +235,7 @@ Chỉ LKA/ELK planner. Việc chọn giữa hai planner thuộc arbitrator của
 |---|---|
 | 1 | Kiểm timeout FunctionRequests theo thời gian nhận. Khi quá 75 ms, vô hiệu path ở cả InterventionStatus và Trajectory (PP-SWR-145) |
 | 2 | Khi state rời REQUEST, xóa pha và cờ chặn của chức năng đó. Khi vừa nhận ELK REQUEST, chặn yêu cầu nếu lốp trước đã qua vạch phía yêu cầu quá 0,3 m (PP-SWR-089) |
-| 3 | Lần can thiệp đang ACTIVE: tính điều kiện kết thúc từ DLC hai phía, lệch tâm, v_lat, góc lệch và trị tuyệt đối a_y thêm vào của path đang áp dụng tại t0, theo hành lang can thiệp (bước 7); ngưỡng `d_end`, `v_lat_end`, `heading_end`, `ay_add_end`. Đưa v_y về t0 bằng ngoại suy tuyến tính từ hai VehicleStateEstimate hợp lệ gần nhất. Đặt COMPLETED khi giữ liên tục `T_end_hold` + `T_end_margin`: điều kiện tính trên ước lượng nên giữ thêm để không báo trước trạng thái thật. Giữ pha tới khi state rời REQUEST (PP-SWR-032, 041, 090) |
+| 3 | Lần can thiệp đang ACTIVE: tính điều kiện kết thúc từ DLC hai phía, lệch tâm, v_lat, góc hướng chuyển động của tâm trục sau so với hành lang (góc thân xe cộng atan(v_y/v)) và trị tuyệt đối a_y thêm vào của path đang áp dụng tại t0, theo hành lang can thiệp (bước 7); ngưỡng `d_end`, `v_lat_end`, `heading_end`, `ay_add_end`. Đưa v_y về t0 bằng ngoại suy tuyến tính từ hai VehicleStateEstimate hợp lệ gần nhất. Đặt COMPLETED khi giữ liên tục `T_end_hold` + `T_end_margin`: điều kiện tính trên ước lượng nên giữ thêm để không báo trước trạng thái thật. Giữ pha tới khi state rời REQUEST (PP-SWR-032, 041, 090) |
 | 4 | Chọn ELK > LKA trong các REQUEST đủ điều kiện. LKA, ELK cần biên đủ tin theo PP-SWR-047. Lần mới của LKA, ELK vạch cần vạch làn mình phía `side` đủ tin, không bị T2 loại, trên reference line không coast và không suy ra (PP-SWR-092). Lần mới cần v_y hợp lệ. Lần đang chạy tiếp tục lấy mẫu quintic nếu chỉ mất v_y (PP-SWR-046). Hủy khi không còn đủ điều kiện. Không có mốc cắt thời lượng |
 | 5 | Khi hoàn tất hoặc hủy, chọn chức năng kế tiếp ngay trong cùng chu kỳ. Nếu không còn ứng viên, báo NONE và `Trajectory.header.valid = false` (PP-SWR-180). ELK mép đường vẫn xét hành lang theo biên trực tiếp ở tick nhận OFF. Trộn T4 theo PP-SWR-031, 036, 037 |
 | 6 | Khi path không hợp lệ, báo NONE. Chặn các REQUEST can thiệp đang giữ cho tới khi rời REQUEST rồi yêu cầu lại (PP-SWR-043, 045) |
@@ -349,3 +351,4 @@ Giới hạn của T12: `trail_n`·`trail_spacing` ≥ 50 m, bằng khoảng cá
 | 1.33 | 2026-11-23 | Mục 10: input của contract T7 thêm cờ FOLLOW, cờ bắt đầu tại xe và ObjectList; phần dùng chung `generators/t7_common.c`. Hành vi không đổi. Lý do: PP-TS-031 GĐ 2 |
 | 1.34 | 2026-11-24 | T7 C: ρ thích nghi cách nhau ⌈`qp_iters`/6⌉ vòng, có vòng cuối (trước đây cố định 25 vòng, bỏ vòng cuối, nên ρ không đổi khi `qp_iters` ≤ 25). Kỹ thuật A không đổi. Lý do: PP-TS-031 luồng A |
 | 1.35 | 2026-11-24 | T7 C: vòng cuối chỉ lưu ρ, không phân rã KKT (chu kỳ sau luôn phân rã lại); tối đa 6 lần phân rã mỗi chu kỳ. Nghiệm không đổi |
+| 1.36 | 2026-11-26 | T9 bước 3: điều kiện góc đo theo hướng chuyển động (PP-TS-032). T12 bước 3: M1 tính trên 0–1 s (PP-PR-074); bước 6: quãng M5 cộng dồn (PP-TS-033). T7: đoạn về nhanh trong giới hạn jerk (PP-PR-084); giới hạn curve preview (PP-PR-087) |

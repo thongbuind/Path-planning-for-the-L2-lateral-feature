@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-UTS` |
-| Phiên bản | 1.2 |
+| Phiên bản | 1.3 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-23 |
+| Cập nhật | 2026-11-26 |
 
 ## 1. Purpose and scope {#uts-scope}
 
@@ -154,6 +154,7 @@ Tất cả trong `test_reference_line`. T3 (giới hạn `ref_rate`) chưa có c
 | UT-T7-15 | `test_t7_contract: on_target_stays_on_target` | B | Xe đã ở offset mục tiêu → path giữ offset trong 1 mm | T7 contract |
 | UT-T7-16 | `test_t7_contract: reset_makes_output_depend_on_input_only` | S | Sau `pp_t7_reset`, kể cả trên vùng nhớ rác → cùng input cho path giống từng bit | T7 contract |
 | UT-T7-17 | `test_t7_contract: non_finite_start_fails_and_recovers` | F | Trạng thái đầu NaN → không có path; chu kỳ sau cho path như sau reset | T7 contract |
+| UT-T7-18 | `test_intervention: object_return_is_feasible_and_not_postponed` | N | ELK vì xe ngược chiều, xe đang trôi ra → đoạn về trong giới hạn jerk ở mọi chu kỳ, path không lấn thêm quá 0,1 m | T7; PP-SWR-088, 115 |
 
 ### 5.7 T8 Offset {#uts-t8}
 
@@ -176,7 +177,7 @@ Tất cả trong `test_reference_line`. T3 (giới hạn `ref_rate`) chưa có c
 | UT-T9-02 | `test_selection: late_request_needs_a_new_one_and_long_ones_go_on` | S | Yêu cầu tới sau COMPLETED → cần yêu cầu mới; yêu cầu dài tiếp tục | T9; PP-SWR-034, 035 |
 | UT-T9-03 | `test_selection: invalid_path_blocks_current_request` | F | Path không hợp lệ → chặn yêu cầu đang có | T9; PP-SWR-030 |
 | UT-T9-04 | `test_intervention: aligns_vehicle_state_with_completion_tick` | Num | VehicleStateEstimate cũ hơn t0 → ngoại suy về đúng tick | T9; PP-TS-012 |
-| UT-T9-05 | `test_intervention: end_condition_needs_the_car_near_the_centre` | B | Xe còn xa tâm hơn `d_end` → chưa kết thúc | T9; PP-SWR-084 |
+| UT-T9-05 | `test_intervention: end_condition_needs_the_car_near_the_centre` | B | Xe còn xa tâm hơn `d_end` → chưa kết thúc; thân xe lệch nhưng đi song song làn → đạt; cầu sau trượt ngang → chưa đạt | T9; PP-SWR-032, 084 |
 | UT-T9-06 | `test_intervention: corridor_holds_a_jump_away_and_takes_one_toward_the_car` | F | Biên nhảy ra xa → giữ hành lang; nhảy vào phía xe → nhận | T9; PP-SWR-093 |
 
 ### 5.9 T10 Feasibility và giới hạn {#uts-t10}
@@ -205,9 +206,9 @@ Tất cả trong `test_feasibility`.
 | UT-T12-01 | `all_conditions_met_follows_the_lead` | N | Mất vạch, xe trước đủ điều kiện → FOLLOW | T12; PP-SWR-170 |
 | UT-T12-02 | `each_entry_condition_blocks` | B | Thiếu từng điều kiện vào → không FOLLOW | T12; PP-SWR-171 |
 | UT-T12-03 | `no_follow_without_original_centre_or_trail` | I | Không có tâm làn gốc hoặc vết xe trước → không FOLLOW | T12 |
-| UT-T12-04 | `keep_conditions_while_following` | S | Đang FOLLOW, điều kiện duy trì sai → rời FOLLOW | T12; PP-SWR-172 |
+| UT-T12-04 | `keep_conditions_while_following` | S | Đang FOLLOW, điều kiện duy trì sai → rời FOLLOW; đủ 30 m thì không vào lại cho tới khi hai vạch đủ tin | T12; PP-SWR-171, 172 |
 | UT-T12-05 | `trail_survives_bad_frames_and_follows_the_acc_target` | F | Vài frame LeadTarget xấu → vết vẫn giữ, theo đúng mục tiêu ACC | T12 |
-| UT-T12-06 | `path_within_the_limit_of_the_original_centre` | B | Vết xe trước lệch xa → path giữ trong giới hạn so với tâm làn gốc | T12; PP-ASM-026 |
+| UT-T12-06 | `path_within_the_limit_of_the_original_centre` | B | Path lệch quá giới hạn trong 0–1 s → không bám; lệch ở phần xa hơn → vẫn bám | T12; PP-ASM-026 |
 
 ### 5.11 Hàm số học chung {#uts-math}
 
@@ -255,7 +256,7 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | T4 | 10 | N, B, I, Num | Ca F khi ego-motion không hợp lệ |
 | T5 | 5 | N, B, S, F, Num | — |
 | T6 | 1 | N | Ca B khi xe gần vạch; v_lat khi xe trôi |
-| T7 | 17 | Đủ sáu loại | — |
+| T7 | 18 | Đủ sáu loại | — |
 | T8 | 8 | N, B, I, S, F | — |
 | T9 | 6 | B, S, F, Num | Ca N cho một lần LKA trọn vẹn |
 | T10 | 12 | N, B, S, Num | Ca I cho VehicleConfig biên |
@@ -322,3 +323,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.0 | 2026-11-23 | Bản đầu: nguyên tắc, môi trường, 111 ca unit và 20 ca tích hợp unit truy về Software Detailed Design, bảng độ phủ theo unit |
 | 1.1 | 2026-11-23 | Mục 7: kết quả static analysis bằng clang analyzer và code coverage theo file, kiểm MISRA C:2012 bằng cppcheck |
 | 1.2 | 2026-11-23 | Mục 4, 5.6: bốn ca của T7 contract (UT-T7-14 đến 17), chạy cho từng generator. Lý do: PP-TS-031 GĐ 1 |
+| 1.3 | 2026-11-26 | UT-T7-18 mới (PP-PR-084); UT-T9-05 và UT-T12-04 mở rộng (PP-TS-032, 033); UT-T12-06 theo đoạn 0–1 s (PP-PR-074) |

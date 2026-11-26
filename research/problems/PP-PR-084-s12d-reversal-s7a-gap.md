@@ -19,11 +19,23 @@ Full 5e4f572 (S12 d chạy 10 seed):
 
 ## 2. Nguyên nhân
 
-Chưa phân tích.
+Phân tích 2026-11-26 bằng lần chạy nháp.
+
+**S7 a.** Lỗi ở bước chọn path can thiệp của planner.
+
+- Bước chọn chỉ chấm candidate trên 3 s của path. Đoạn về nhanh `T_return_object` = 1,5 s từ đỉnh vượt giới hạn jerk của ELK.
+- Mọi candidate để đoạn này lọt vào 3 s đều bị phạt. Candidate đầu tiên không bị phạt có thời lượng hãm 3,0 s, tức đẩy đoạn về ra ngoài tầm.
+- Xe đi thêm về phía xe ngược chiều: đỉnh lệch 1,35 m thay vì khoảng 1,15 m.
+
+**S12 d.** Gốc ở định nghĩa Điều kiện kết thúc, xem [PP-PR-093](PP-PR-093-end-condition-heading-in-curves.md).
 
 ## 3. Cách sửa
 
-Chưa làm.
+**S7 a.** Đoạn về nhanh được kéo dài theo bước `intervention_T_step` cho tới khi nằm trong giới hạn jerk, không quá `T_return` (`planner/src/intervention.c`). Thêm unit test trong `tests/planner/c/test_intervention.c`, trượt trên code cũ.
+
+Lưu ý khi đọc kết quả: xe rời phía xe ngược chiều sớm hơn nên khối ADAS chạy thử rút yêu cầu ELK trước khi hai xe ngang hàng. Khi đó PP-SWR-088 là không áp dụng. Khoảng hở đo trên cả lần chạy tăng từ 0,27 đến 0,29 m lên hơn 2 m ở hai ca đã đo; một phần do xe còn trôi sau khi bị rút.
+
+**S12 d.** Chưa làm; chờ quyết định ở PP-PR-093.
 
 ## 4. Xác nhận
 

@@ -41,6 +41,8 @@ Hệ quả khác nếu đúng: planner bỏ qua lane model hợp lệ gần 1 s 
 
 Chưa làm; nằm ở phía planner và đổi nghĩa một trường interface nên cần PP-ADR hoặc sửa SRS. Việc này thuộc đợt nâng cấp planner, ngoài đợt hoàn thiện nền tảng.
 
+2026-11-26: chưa sửa. Đổi cách T2 nhận frame khi một vạch biến mất đụng mọi xử lý lỗi vạch, cần trade study và hồi quy đầy đủ. Tiêu chí PP-SWR-177 của các ca này nằm ngoài phạm vi chấm.
+
 ## 4. Xác nhận
 
 | Run ID | Kết quả |

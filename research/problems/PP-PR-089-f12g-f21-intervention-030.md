@@ -1,8 +1,8 @@
-# PP-PR-089 F12 g, F21 a và d lúc LKA, ELK: trượt PP-SWR-030; chưa rõ lỗi ở planner hay bên chấm
+# PP-PR-089 F12 g, F21 a và d lúc LKA, ELK: bên chấm tính sai PP-SWR-030
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Mở |
+| Trạng thái | Đã sửa bên chấm; chờ lần chạy chính thức |
 | Mở ngày | 2026-11-26 |
 | Requirement bị ảnh hưởng | PP-SWR-030; liên quan 045, 145, 147 |
 | Tái hiện | [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md): seed 1, 12 lượt: `F12-g-S4a_at_lka_*`, `F12-g-S5a_at_elk_*` (4 lượt); `F21-a-*`, `F21-d-*` lúc LKA, ELK (8 lượt). Có từ [40cc22b](../runs/20261117-2048-suite-full-40cc22b/report.md); regression không chứa các ca này |
@@ -14,16 +14,23 @@
 
 ## 2. Nguyên nhân
 
-Chưa phân tích log. Hai giả thuyết nằm ở bên chấm, cần kiểm trước khi sửa planner:
+Bên chấm sai ở cả hai nhóm. Đã chạy lại từng ca và đọc trạng thái từng chu kỳ.
 
-- F12 g: phép kiểm trong `eval/metrics.py` tính mọi chu kỳ phase ACTIVE mà path không hợp lệ, và mọi REQUEST không có đoạn can thiệp. PP-SWR-145 lại đòi planner dừng khi FunctionRequests quá timeout, PP-SWR-045 cấm bắt đầu lại trước khi state rời REQUEST rồi quay lại. Cùng dạng với [PP-PR-053](PP-PR-053-eval-030-ignores-045.md).
-- F21: `expected_outcome = drive` của ca lỗi được dùng cho cả ca LKA, ELK. PP-ASM-027 chỉ nói LCC planner đi theo tâm làn suy ra khi mất hai vạch. Cần xác định SRS có đòi LKA, ELK tiếp tục can thiệp trong tình huống này không.
+| Nhóm | Quan sát | Requirement planner làm đúng | Bên chấm sai ở đâu |
+|---|---|---|---|
+| F12 g | LKA đang ACTIVE, FunctionRequests ngừng 1 s: planner ngắt LKA; sau khi có lại, state vẫn REQUEST và planner không bắt đầu lại | PP-SWR-145, 045 | Đòi path cho cửa sổ REQUEST sau khoảng mất |
+| F21 a, d | LKA, ELK đang ACTIVE, mất cả hai vạch làn mình: planner ngắt can thiệp (PP-SWR-047 không có vi phạm) | PP-SWR-047 | Phép chấm PP-SWR-030 đòi tiếp tục can thiệp |
 
 ## 3. Cách sửa
 
-Chưa làm. Nếu bên chấm sai thì sửa theo SRS, không theo hành vi planner. Nếu SRS chưa quy định thì đưa câu hỏi về SRS.
+Sửa `eval/metrics.py` theo requirement, không theo hành vi planner:
+
+- Cửa sổ REQUEST nối tiếp sau khi mất FunctionRequests mà state chưa rời REQUEST: không đòi path (PP-SWR-045).
+- Khi chỉ còn biên ngoài làn đang chạy: PP-SWR-030 không đòi LKA, ELK; planner còn giữ LKA thì vẫn bị tính. Chu kỳ có ELK mép đường không chấm, vì PP-SWR-047 cho phép nhưng không bắt buộc.
+- Thêm 4 test trong `tests/eval/`. Hai test của lỗi trượt trên bản cũ, hai test đối chứng đạt trên cả hai bản.
 
 ## 4. Xác nhận
 
 | Run ID | Kết quả |
 |---|---|
+| Lần chạy nháp 2026-11-26, cây làm việc chưa commit | 12 ca F12 g và F21 a, d lúc LKA, ELK không còn trượt |

@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SRS` |
-| Phiên bản | 1.28 |
+| Phiên bản | 1.29 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-23 |
+| Cập nhật | 2026-11-26 |
 
 ## 1. Purpose and scope {#req-scope}
 
@@ -83,7 +83,7 @@
 | Xe lớn | Vật thể ở làn bên kề, bề rộng ≥ 2,3 m |
 | Ngang hàng | Phần dọc của xe kia chồng lên thân xe |
 | Khoảng hở tới xe lớn | Khoảng cách ngang từ thân xe (kể cả gương), khi xe ở tâm làn thật, tới mép gần nhất của xe lớn |
-| Điều kiện kết thúc | DLC ≥ 0 ở cả hai phía, lệch tâm ≤ `d_end`, trị tuyệt đối của v_lat ≤ `v_lat_end`, trị tuyệt đối của góc lệch so với hướng làn ≤ `heading_end`, trị tuyệt đối của a_y thêm vào ≤ `ay_add_end` |
+| Điều kiện kết thúc | DLC ≥ 0 ở cả hai phía, lệch tâm ≤ `d_end`, trị tuyệt đối của v_lat ≤ `v_lat_end`, trị tuyệt đối của góc giữa hướng chuyển động của tâm trục sau và hướng làn ≤ `heading_end`, trị tuyệt đối của a_y thêm vào ≤ `ay_add_end` |
 | Lệch tâm | Khoảng cách ngang từ tâm trục sau (gốc `base_link`) tới tâm làn, đo trên làn thật và vị trí thật của xe |
 | Tâm làn gốc | Reference line cuối cùng có hai vạch L1, R1 đủ tin, dời theo chuyển động thật của xe; phần ngoài đoạn đã quan sát được ngoại suy theo độ cong cuối |
 | Xe trước | Vật thể có `LeadTarget.id` bằng `LongitudinalPlan.target_id` |
@@ -372,7 +372,7 @@ Khi mất cả hai vạch làn mình mà không còn biên đủ tin khác, LCC 
 | M2 | Hai vạch làn mình vẫn mất và có path bám hợp lệ | |
 | M3 | Tốc độ xe mình < 60 km/h | `ESC_Speed` |
 | M4 | Góc vô lăng < 20° | `SAS_Steering` |
-| M5 | Quãng đường đã đi từ lúc vào FOLLOW < 30 m | Tích phân ego-motion |
+| M5 | Tổng quãng đường đi ở FOLLOW từ lần gần nhất hai vạch L1, R1 đủ tin < 30 m | Tích phân ego-motion |
 | M6 | Xe trước vẫn là xe tải hoặc xe con, cùng `id` | |
 
 ### 8.14 Ghép với arbitrator {#req-arbitrator}
@@ -440,3 +440,4 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 | 1.26 | 2026-11-23 | PP-SWR-001: trần a_y của path LCC từ aysmax lên aysmax + 0,3 m/s² theo R79 5.6.2.1.1; mục 7 thêm `ay_margin_hwa` (0–0,3 m/s²); thêm PP-ASM-029. Lý do: PP-TS-020 chọn V1a; ở cua cần đúng aysmax, path cần phần a_y để kéo xe về khi xe lệch. PP-SWR-094: cột Kiểm chứng mở sang mọi kịch bản có LKA, ELK (S4b, S7, S8, S8b, S12, S13, S16, S21). Lý do: PP-PR-077; câu requirement áp cho mọi lần can thiệp. Ảnh hưởng: PP-SWR-001, 051, 094; Software Architectural Design mục 6.2, 9, 11; Software Detailed Design T10; Software Qualification Test Specification 5; `calibration.yaml` |
 | 1.27 | 2026-11-23 | PP-SWR-130 bỏ qualifier FAULT, chỉ giữ lỗi truyền thông (counter, CRC) và message pub/sub `valid = false`; PP-SWR-142 thêm qualifier FAULT và F16 (b). Lý do: PP-PR-036; qualifier FAULT là cảm biến tự báo hỏng, khác lỗi truyền thông mà E2E bảo vệ, và phản ứng ngay an toàn hơn chờ hết timeout. Ảnh hưởng: PP-SWR-130, 142; Software Qualification Test Specification 6 (F16); `sim/faults/channel.py`. PP-SWR-063: thêm S19 (f), làn hẹp dần trong lúc LCC lái; S19 (b) giờ bị từ chối vào LCC theo ADAS Function Specification mục 7 (PP-PR-003) |
 | 1.28 | 2026-11-23 | Thêm performance target PP-SWR-068 (a_y lớn nhất của xe), 069 (jerk ngang lớn nhất của xe), 070 (DLC nhỏ nhất của xe). Lý do: so sánh kỹ thuật sinh path cần chỉ số đo trên chuyển động thật của xe; giá trị đỉnh trên path bị giới hạn khả thi kẹp nên không phân biệt được kỹ thuật; khoảng cách tới biên làn là đại lượng an toàn trực tiếp, lệch khỏi tâm làn (PP-SWR-050) chỉ là đại lượng thay thế (PP-TS-031). Không đổi requirement. Ảnh hưởng: Software Qualification Test Specification 8.2, 9.1, 9.2; bên chấm |
+| 1.29 | 2026-11-26 | Điều kiện kết thúc đo góc hướng chuyển động của tâm trục sau thay cho góc thân xe. Lý do: PP-TS-032; ở cua gắt góc trượt làm điều kiện cũ không thể thoả (PP-PR-093). M5: 30 m tính cho cả một lần mất vạch làn mình. Lý do: PP-TS-033, PP-PR-091. Ảnh hưởng: PP-SWR-032, 084, 090, 094, 170 đến 173; Software Detailed Design T9, T12; planner; bên chấm |

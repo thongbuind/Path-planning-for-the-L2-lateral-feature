@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.54 |
+| Phiên bản | 1.56 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-24 |
+| Cập nhật | 2026-11-26 |
 
 ## 1. Purpose and scope {#test-scope}
 
@@ -173,6 +173,7 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | Bám xe trước | c_des = 5 m + τ·v, τ = 1,8 s. a = 0,5·(c − c_des) + 1,0·(v_trước − v), phần do sai số khoảng cách giới hạn ±1,0 m/s². c tính từ đầu xe theo BoundingBox của kịch bản; vị trí vật thể dời theo tuổi của frame | τ: ISO 15622:2018 6.2.3.1 (1,5–2,2 s); còn lại: nhóm tự thống nhất |
 | Tốc độ trong cua | v_t = v_max·√(1 − 0,3 / 2,5), để lại 0,3 m/s² a_y cho LCC sửa lệch. v_cho_phép = √(v_t² + 2·2,0·max(0, d − 0,5·v)), d là khoảng cách tới chỗ cong nhất; v_max đổi không quá 5 % thì d đếm lùi theo quãng xe đã đi | nhóm tự thống nhất |
 | Luật bám | Theo tốc độ đặt: a = 0,4·(v_đặt − v). Theo đường bao: a = dv_cho_phép/dt + 1,0·(v_cho_phép − v) | nhóm tự thống nhất |
+| Tốc độ theo tầm nhìn | Tốc độ đặt hiệu lực không vượt v thoả D = v²/10 + 0,04·v + 17,5 m, sàn 10 km/h. D là tầm nhỏ hơn của hai vạch làn đang dùng trong lane model và tầm phát hiện vật thể phía trước, lấy giá trị lớn nhất của 0,5 s vừa qua. Không biết tầm nhìn thì giữ giới hạn cuối. Không áp khi ACC bỏ qua LateralLimits (tài xế đè tốc độ). Báo cáo đánh dấu lượt LCC lái cần tầm dài hơn D quá 5 m, kể cả ACC tắt; nhãn không đổi đạt, trượt | UN R157 5.2.3.2, 7.1.3 và mốc 46 / 130 / 150 m ở 60 / 120 / 130 km/h; Công ước Viên về giao thông đường bộ, Điều 13; công thức khớp mốc, 0,5 s và 5 m: nhóm tự thống nhất (PP-TS-034) |
 | `lateral_limit_reached` | Không tăng tốc khi cờ bật | nhóm tự thống nhất |
 | Giới hạn | Gia tốc −3,0 tới +1,5 m/s²; jerk ≤ 2,5 m/s³; không có AEB | nhóm tự thống nhất |
 | LongitudinalPlan | Chạy luật trên tới 3 s, lấy v(t), a(t) trên lưới 0,1 s | nhóm tự thống nhất |
@@ -405,7 +406,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | F19 | Thời gian | Stamp ở tương lai | a) lane model +5 ms; b) +15 ms; c) +50 ms; d) một frame +50 ms; e) ObjectList +15 ms | PP-SWR-132 |
 | F20 | Ego-motion | Không hợp lệ | a) một lần; b) liên tục; c) xen kẽ mỗi chu kỳ; d) như b, giữa lúc LKA | PP-SWR-043, 143 |
 | F21 | Lane model | Mất hai vạch làn mình, còn biên khác | a) còn L2, R2, độ tin ≥ `conf_inferred`; b) chỉ còn L2; c) chỉ còn mép đường phải ngoài hành lang làn đang chạy, kéo dài 5 s; d) như a, cua R = 500 m; e) như a, độ tin giữa `conf_ego` và `conf_inferred` | PP-SWR-047, 050, 124 (e), 147 (a–d), 148 (a–d, vòng kín) |
-| F22 | Lane model | Tầm nhìn ngắn hoặc thay đổi, không có cờ | Bật điều kiện tầm nhìn của LCC (mục 4.8); đường chủ chạy 25 m/s. a) mọi vạch còn 30 m trong 0,5 s, ngắn hơn `t_view_hold` nên LCC vẫn lái; b) chỉ R1 còn 30 m, tới cuối ca; c) mọi vạch còn 30 m trong 2 s, ở đoạn vào cua; d) 30 m và tầm nhìn danh định xen kẽ từng frame, 2 s; e) báo 150 m với cùng đa thức, phần ngoài đoạn đã thấy là ngoại suy, 1 s, ở đoạn vào cua; f) mọi vạch còn 15 m trong 3 s (0,6 s nhìn trước): LCC rời REQUEST sau `t_view_hold`, rồi trở lại | PP-SWR-017 (e), 042 (f), 050, 149 (a, b, c, d, e, f, vòng kín) |
+| F22 | Lane model | Tầm nhìn ngắn hoặc thay đổi, không có cờ | Bật điều kiện tầm nhìn của LCC (mục 4.8); đường chủ chạy 25 m/s. a) mọi vạch còn 30 m trong 0,5 s, ngắn hơn `t_view_hold` nên LCC vẫn lái; b) chỉ R1 còn 40 m, tới cuối ca; c) mọi vạch còn 40 m trong 2 s, ở đoạn vào cua; d) 30 m và tầm nhìn danh định xen kẽ từng frame, 2 s; e) báo 150 m với cùng đa thức, phần ngoài đoạn đã thấy là ngoại suy, 1 s, ở đoạn vào cua; f) mọi vạch còn 15 m trong 3 s (0,6 s nhìn trước): LCC rời REQUEST sau `t_view_hold`, rồi trở lại | PP-SWR-017 (e), 042 (f), 050, 149 (a, b, c, d, e, f, vòng kín) |
 | F23 | Toàn vẹn | LongitudinalPlan ngoài dải | Ngoài dải của Interface Control Document 5.7, 0,5 s. a) `v` = 3,4·10³⁸ m/s mọi điểm (đầu cao float32); b) `v` = 500 m/s; c) `a` = 50 m/s²; d) chỉ điểm 30 có `v` = −5 m/s | PP-SWR-156 |
 | F24 | Lane model | Biên phía nguy hiểm nhảy ra xa khi đang can thiệp | Biên phía xe đang trôi tới nhảy ra xa, không có cờ. a) 0,3 m; b) 0,6 m; c) 1,0 m, a–c giữ 1 s rồi về; d) 0,6 m, quay lại sau một frame; e) trôi dần 0,5 m trong 0,5 s. Chạy trên S4a, S5a, S6a và S20a khi bắt đầu can thiệp và sau đó 0,2 s. Chấm khi frame có biên bị đổi tới planner trong pha can thiệp | PP-SWR-084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 093 (a–e, vòng kín), 094 (vòng kín) |
 | F25 | LeadTarget | Lỗi xe trước khi đang bám | Trên S22a, bơm từ mốc LCC báo FOLLOW, mặc định trễ 0,2 s. Báo chưa chấm nếu chưa quan sát được lỗi ở đầu vào planner. a) mất một frame; b) ngừng gửi quá timeout; c) `id` nhảy sang xe làn bên; d) nhiễu vị trí và heading × 3; e) loại xe đổi sang MOTORCYCLE | PP-SWR-172 (c), 176 (a, b, d) |
@@ -444,6 +445,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | P1 | Calibration parameter của planner (Software Architectural Design mục 11) | Từng tham số trong dải quét, các tham số khác ở giá trị khởi đầu; sau đó quét gộp quanh bộ tốt nhất | Đạt mọi requirement trên mọi profile; rồi performance target theo thứ tự ưu tiên ở mục 9 |
 | P2 | `tlc_lka` của khối Chức năng ADAS | 0,6 / 1,0 / 1,5 s trên S4 đến S8 và S10 | DTLE nhỏ nhất (S4–S8) đặt cạnh số lần kích hoạt thừa (S10, mục tiêu 0) |
 | P3 | Calibration parameter khác của khối Chức năng ADAS | Như P1 | Như P2 |
+| P4 | `T_end_margin` (T9), `trail_fit_max` (T12) | Như P1, trên S4, S5, S12, S20, S22 và F01, F02, F25 | Như P1 |
 
 Chọn trên bộ chỉnh, chấm trên bộ kiểm. Một bộ calibration cho mọi profile.
 
@@ -756,3 +758,5 @@ Hai đầu dải của input ở C2. Header giữ hợp lệ để planner dùng
 | 1.52 | 2026-11-23 | Mục 5: cột Yêu cầu sinh lại theo SRS 1.28. Mục 8.2: thêm a_y, jerk ngang và DLC của xe (PP-SWR-068, 069, 070); cách đo trên xe theo R79 Annex 8, 2.4 dùng cho 068, 069. Mục 9.1: bước 1 so tương đối với kỹ thuật đang giao và thêm cửa thời gian LCC lái; nhóm an toàn dùng DLC của xe thay cho lệch ngang, lệch ngang chuyển sang nhóm bám làn và cảm nhận người lái; bước 5 so chi phí phần cứng, báo kèm thời gian lớn nhất, kích thước state và thư viện. Mục 9.2: thắng cần thêm dung sai thực tế; ít hơn bốn đơn vị chung thì hòa. Lý do: PP-TS-031; lệch khỏi tâm làn chỉ là đại lượng thay thế cho an toàn, xếp nó ở bước 2 quyết định trước kết quả của kỹ thuật lệch vào trong cua; kỹ thuật ngừng lái trông êm hơn; simulator gần như tất định nên khoảng tin cậy rất hẹp. Ảnh hưởng: `eval/compare.py`, `eval/techniques.py`, `eval/metrics.py`; xếp hạng của mọi lần so sánh sau bản này |
 | 1.53 | 2026-11-24 | Mục 5: S24 cua ngắn chỉ dùng để chỉnh, vì phần chỉnh của bộ so sánh kỹ thuật chưa có cua ngắn (S1 f, S14 e chỉ ở phần kiểm). Lý do: PP-TS-031 |
 | 1.54 | 2026-11-24 | Mục 5: S24 b, cua ngắn cả theo thời gian (2,5 s ở 72 km/h); S24 a ngắn theo mét nhưng dài 4,25 s. Lý do: PP-TS-031 |
+| 1.55 | 2026-11-26 | Mục 4.7: ACC chạy thử giới hạn tốc độ theo tầm nhìn, báo cáo đánh dấu lượt vượt (PP-TS-034). F22 b, c: tầm ngắn 40 m thay cho 30 m để ca vẫn thử LCC đang lái với `t_view_hwa` = 1,5 s |
+| 1.56 | 2026-11-26 | Mục 7: thêm lần quét P4 cho `T_end_margin` và `trail_fit_max` (PP-PR-073, 074) |

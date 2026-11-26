@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `ADAS-FS` |
-| Phiên bản | 1.10 |
+| Phiên bản | 1.11 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-18 |
+| Cập nhật | 2026-11-26 |
 
 ## 1. Purpose and scope {#adas-scope}
 
@@ -99,7 +99,7 @@ Không thoả thì chức năng không được gửi REQUEST. Ngoài dải tố
 | Tốc độ | 10–130 km/h; dưới 10 km/h thì chờ | Kích hoạt từ 70 km/h, giữ tới dưới 65 km/h, tối đa 130 km/h | Như LKA | EU 2021/646 3.6.1; R79 B1 |
 | Biên làn | Hai vạch; hoặc một vạch cộng bề rộng nhớ được; hoặc tâm làn planner suy ra từ vạch làn bên, mép đường; hoặc LCC planner đang bám xe trước (`lcc_mode = FOLLOW`) | Vạch phía đang trôi: MEASURED, confidence ≥ `conf_ego`, tầm nhìn / tốc độ ≥ `t_view_min` | Như LKA. ELK mép đường dùng mép trực tiếp MEASURED, confidence ≥ `conf_edge`, với biên đối diện đủ tin hoặc bề rộng đã nhớ khi mép đã được gắn với làn đang chạy | mentor, PP-SWR-047, PP-TS-007 |
 | Biên kém tin | — | UNAVAILABLE | UNAVAILABLE ở phía đó | mentor |
-| Tầm nhìn | Thời gian nhìn trước = điểm cuối tầm nhìn chung của hai biên làn / tốc độ ≥ `t_view_hwa`. Thấp hơn liên tục quá `t_view_hold` thì UNAVAILABLE; ngắn hơn thì LCC vẫn lái. Không áp khi `lcc_mode = FOLLOW`, vì không còn vạch để đo | Theo `t_view_min` ở dòng Biên làn | Như LKA | R171 5.3.7.1.4 (không mất trợ lực lái đột ngột); ngưỡng nhóm tự thống nhất |
+| Tầm nhìn | Thời gian nhìn trước = điểm cuối tầm nhìn chung của hai biên làn đang dùng (vạch làn mình; mất cả hai thì vạch làn bên hoặc mép đường dùng để suy ra tâm làn) / tốc độ ≥ `t_view_hwa`. Thấp hơn liên tục quá `t_view_hold` thì UNAVAILABLE; ngắn hơn thì LCC vẫn lái. Không áp khi `lcc_mode = FOLLOW`, vì không còn vạch để đo | Theo `t_view_min` ở dòng Biên làn | Như LKA | R171 5.3.7.1.4 (không mất trợ lực lái đột ngột); ngưỡng nhóm tự thống nhất |
 | Khoảng trống | `lane_too_narrow = false` | — | — | PP-SWR-063 |
 | ESC | ESC can thiệp: LCC tiếp tục | ESC can thiệp hoặc bị tắt: chặn | Như LKA | EU 2021/646 3.2.2, 3.3.2 |
 | Input | LaneModel, IMU, tốc độ, góc lái hợp lệ | Như LCC, cộng VehicleStateEstimate | Như LKA; phần vật thể cần thêm ObjectList | PP-SWR-140 đến 144 |
@@ -258,7 +258,7 @@ Một bộ cho mọi xe. Software Qualification Test Specification quét trong d
 | `conf_ego` | — | 0,6 | 0,4–0,8 | 0–1 |
 | `conf_edge` | — | 0,7 | 0,5–0,9 | 0–1 |
 | `t_view_min` | s | 1,0 | 0,7–1,5 | ≥ 0,7 (như `t_view_hwa`, PP-ASM-021) |
-| `t_view_hwa` | s | 1,0 | 0,7–1,5 | ≥ 0,7 (thời gian nhìn trước của controller 0,6 s theo PP-ASM-021, cộng một bước Trajectory 0,1 s) |
+| `t_view_hwa` | s | 1,5 | 0,7–1,5 | ≥ 0,7 (thời gian nhìn trước của controller 0,6 s theo PP-ASM-021, cộng một bước Trajectory 0,1 s) |
 | `t_view_hold` | s | 0,5 | 0,2–1,0 | ≥ 0 |
 | `exist_min` | — | 0,7 | 0,5–0,9 | 0–1 |
 | `n_track` | frame | 3 | 2–5 | ≥ 1 |
@@ -322,3 +322,4 @@ Phần lớn nhiễu đến từ c1 nhân tốc độ. Với `k_sigma` = 2, ban 
 | 1.8 | 2026-11-13 | Mục 6, bước 5: điều kiện xe sau xét ở mọi chu kỳ tới khi lốp trước qua vạch quá 0,3 m (PP-PR-027) |
 | 1.9 | 2026-11-18 | Hai planner: HWA gọi là LCC (HWA); bỏ arbitration khỏi phần việc của planner, arbitrator thuộc công ty (PP-ASM-022). Mục 7: LCC khả dụng khi planner báo `lcc_mode = FOLLOW`, không áp điều kiện tầm nhìn. Mục 9, 10, 11: sự kiện, cảnh báo và edge case 17 đến 19 cho bám xe trước và biên nhảy. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24). Ảnh hưởng: PP-SWR-124, 170 đến 177 |
 | 1.10 | 2026-11-18 | Mục 8: tốc độ quay vô lăng không tính là ý định tài xế khi LKA, ELK đang can thiệp (PP-PR-063) |
+| 1.11 | 2026-11-26 | Mục 13: `t_view_hwa` từ 1,0 lên 1,5 s: ở 40 m LCC chỉ lái tới 96 km/h thay vì 144 km/h (PP-TS-034). Mục 7: tầm nhìn tính trên hai biên làn đang dùng, để LCC trở lại được khi tâm làn suy ra từ biên ngoài |

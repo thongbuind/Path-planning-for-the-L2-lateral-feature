@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Mở |
+| Trạng thái | Đã sửa trên bản chưa commit; chờ lần chạy chính thức |
 | Mở ngày | 2026-11-26 |
 | Requirement bị ảnh hưởng | PP-SWR-051 |
 | Tái hiện | [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md): `S1-a-VP-3-3794440fa360` seed 1 (điểm Latin hypercube, chỉ có trong full) |
@@ -17,15 +17,22 @@
 
 ## 2. Nguyên nhân
 
-Chưa phân tích.
+Lần chạy nháp 2026-11-26, build planner ở commit `9c5890b` (trước), `05102d4`, và bản tắt từng cơ chế.
 
-Giả thuyết: cùng nhóm giảm DLC khi a_y gần aysmax sau commit `05102d4` (curve preview, cruise speed ở T10). Ở các ca có cùng `case_hash` với [9f2f367](../runs/20261123-1435-suite-regression-9f2f367/report.md), DLC trên đường chủ S1c giảm trung bình 0,15 m, S1 c danh định giảm 0,24 m. Ca này không có trong 9f2f367 nên chưa so trực tiếp được.
+| Bản | DLC nhỏ nhất [m] |
+|---|---|
+| `9c5890b` | +0,38 |
+| `05102d4` | −1,15 |
+| Bản dở, tắt curve preview support | +0,38 |
+
+Curve preview support ép path giữ độ cong tối thiểu theo cua xem trước, kể cả khi xe đang lệch vào trong cua và cua còn trong giới hạn. Path không quay về tâm được. Cùng cơ chế làm S14 e trượt ([PP-PR-004](PP-PR-004-s14-s-bend.md)).
 
 ## 3. Cách sửa
 
-Chưa làm. Bước đầu: chạy lại ca này với thư viện `9f2f367` để tách hồi quy khỏi lỗi có sẵn.
+Không ép thêm độ cong khi xe lệch vào trong cua quá `recenter_done` và a_y cần tại xe không vượt aysmax (`pp_curve_preview_may_support`). Thêm unit test trong `tests/planner/c/test_quintic_preview.c`.
 
 ## 4. Xác nhận
 
 | Run ID | Kết quả |
 |---|---|
+| Lần chạy nháp 2026-11-26, cây làm việc chưa commit | DLC +0,15 m |
