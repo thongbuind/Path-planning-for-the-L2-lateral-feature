@@ -3,7 +3,8 @@ from math import sqrt
 import pytest
 
 from interfaces import BasicHeader, LateralLimits, LongitudinalMode
-from sim.stand_ins.acc import A_MIN, AY_RESERVE, AYSMAX, JERK_MAX, PERIOD_US, Acc, LongitudinalActuator
+from sim.stand_ins.acc import (A_MIN, AY_RESERVE, AYSMAX, JERK_MAX, PERIOD_US, SIGHT_MIN_MPS, Acc,
+                               LongitudinalActuator, sight_distance, sight_speed)
 
 
 def limits(v_max, distance, flag=False, valid=True, t=0):
@@ -18,6 +19,51 @@ def run(acc, v, cycles, limits_fn=None):
             acc.on_lateral_limits(limits_fn(t), t)
         acc.step(t, v)
     return acc
+
+
+def seeing(acc, v, views):
+    t = 0
+    for view in views:
+        t += PERIOD_US
+        acc.on_lateral_limits(limits(500.0, 0.0, t=t), t)
+        plan = acc.step(t, v, view_m=view)
+    return plan
+
+
+@pytest.mark.parametrize("kmh, metres", [(60, 46), (120, 130), (130, 150)])
+def test_sight_distance_matches_the_r157_points(kmh, metres):
+    assert sight_distance(kmh / 3.6) == pytest.approx(metres, abs=1.0)
+
+
+def test_sight_speed_inverts_distance_and_has_a_floor():
+    assert sight_distance(sight_speed(40.0)) == pytest.approx(40.0)
+    assert sight_speed(10.0) == SIGHT_MIN_MPS
+    assert sight_speed(80.0) * 3.6 == pytest.approx(89.4, abs=0.5)
+
+
+def test_short_view_slows_the_car_within_comfort_limits():
+    acc = Acc(120 / 3.6)
+    plan = seeing(acc, 120 / 3.6, [40.0] * 80)
+    assert acc.command == pytest.approx(A_MIN) and acc.mode == LongitudinalMode.CRUISE
+    assert plan.points[-1].v < 120 / 3.6 - 5.0
+
+
+def test_a_single_short_frame_does_not_brake():
+    acc = Acc(20.0)
+    seeing(acc, 20.0, [80.0] * 20 + [20.0] + [80.0] * 5)
+    assert acc.command == pytest.approx(0.0, abs=1e-9)
+
+
+def test_unknown_view_keeps_the_last_limit():
+    acc = Acc(30.0)
+    seeing(acc, sight_speed(40.0), [40.0] * 40 + [None] * 80)
+    assert acc.command == pytest.approx(0.0, abs=1e-9)
+
+
+def test_driver_override_ignores_the_sight_limit():
+    acc = Acc(30.0, read_limits=False)
+    seeing(acc, 30.0, [30.0] * 80)
+    assert acc.command == pytest.approx(0.0, abs=1e-9)
 
 
 def test_cruise_towards_set_speed():

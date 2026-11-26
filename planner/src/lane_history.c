@@ -19,11 +19,12 @@ static bool has_complete_view(const pp_lane_model_t *lane, const pp_calibration_
 static bool observe_jump(pp_lane_history_t *history, const pp_lane_model_t *current,
                          const pp_motion_t *motion, const pp_calibration_t *cal)
 {
-    double low[2] = {INFINITY, INFINITY};
-    double high[2] = {-INFINITY, -INFINITY};
-    double threshold[2] = {cal->k_jump * cal->sigma_mem0,
-                           cal->k_jump * cal->sigma_kappa_min * 0.5};
+    double low[3] = {INFINITY, INFINITY, INFINITY};
+    double high[3] = {-INFINITY, -INFINITY, -INFINITY};
+    double threshold[3] = {cal->k_jump * cal->sigma_mem0,
+                           cal->k_jump * cal->sigma_kappa_min * 0.5, 0.0};
     double shape_error = 0.0;
+    double lower_order_error = 0.0;
     double shortest = INFINITY;
     for (size_t i = 0; i < PP_LANE_LINES; ++i) {
         const pp_lane_line_t *old = &history->previous.lines[i];
@@ -44,20 +45,26 @@ static bool observe_jump(pp_lane_history_t *history, const pp_lane_model_t *curr
         shortest = fmin(shortest, x);
         shape_error = fmax(shape_error, fabs(line->c1 - moved.c[1]) * x
                                        + fabs(line->c3 - moved.c[3]) * x * x * x);
-        const double delta[2] = {line->c0 - moved.c[0], line->c2 - moved.c[2]};
-        for (size_t j = 0; j < 2; ++j) {
+        const double delta[3] = {line->c0 - moved.c[0], line->c2 - moved.c[2], line->c3 - moved.c[3]};
+        lower_order_error = fmax(lower_order_error, fabs(delta[0]) + fabs(line->c1 - moved.c[1]) * x
+                                                    + fabs(delta[1]) * x * x);
+        for (size_t j = 0; j < 3; ++j) {
             low[j] = fmin(low[j], delta[j]);
             high[j] = fmax(high[j], delta[j]);
-            const size_t k = 2U * j;
+            const size_t k = j == 0U ? 0U : j + 1U;
             threshold[j] = fmax(threshold[j], cal->k_jump * sqrt(line->variance[k] + old->variance[k]));
         }
     }
-    const double gain[2] = {1.0, shortest * shortest};
-    double *bias[2] = {&history->offset, &history->quadratic};
-    for (size_t j = 0; j < 2; ++j) {
+    /* A cubic displacement changes curvature by 6*c3*x. Compare its
+     * observable displacement against the lower-order residuals over the overlap. */
+    threshold[2] = fmax(threshold[2], cal->k_jump * cal->sigma_kappa_min / (6.0 * shortest));
+    const double gain[3] = {1.0, shortest * shortest, shortest * shortest * shortest};
+    double *bias[3] = {&history->offset, &history->quadratic, &history->cubic};
+    for (size_t j = 0; j < 3; ++j) {
         const double jump = 0.5 * (low[j] + high[j]);
+        const double other_terms = j == 2U ? lower_order_error : shape_error;
         if (low[j] * high[j] > 0.0 && high[j] - low[j] < threshold[j]
-            && fabs(jump) > threshold[j] && fabs(jump) * gain[j] > shape_error + threshold[0]) {
+            && fabs(jump) > threshold[j] && fabs(jump) * gain[j] > other_terms + threshold[0]) {
             *bias[j] += jump;
             if (fabs(*bias[j]) < threshold[j] || fabs(*bias[j]) * gain[j] > PP_LANE_WIDTH_MIN_M / 2.0) {
                 *bias[j] = 0.0;
@@ -85,6 +92,7 @@ void pp_lane_history_correct(pp_lane_history_t *history, pp_lane_model_t *curren
         if (!comparable) {
             history->offset = 0.0;
             history->quadratic = 0.0;
+            history->cubic = 0.0;
         }
         history->previous = *current;
         history->valid = true;
@@ -92,6 +100,7 @@ void pp_lane_history_correct(pp_lane_history_t *history, pp_lane_model_t *curren
     for (size_t i = 0; i < PP_LANE_LINES; ++i) {
         current->lines[i].c0 -= (float)history->offset;
         current->lines[i].c2 -= (float)history->quadratic;
+        current->lines[i].c3 -= (float)history->cubic;
     }
 }
 
@@ -102,7 +111,12 @@ void pp_lane_correct_stitch_heading(pp_lane_yaw_t *state, pp_frame_t *f, uint64_
                                 const pp_calibration_t *cal)
 {
     const pp_reference_line_t *ref = &f->camera_ref;
+    const pp_boundary_t *left = &f->lane.boundary[PP_LINE_L1];
+    const pp_boundary_t *right = &f->lane.boundary[PP_LINE_R1];
     if (!f->lane_ok || !f->moved || !ref->valid || ref->inferred || ref->coasting
+        || !left->present || !right->present || left->status != PP_LINE_STATUS_MEASURED
+        || right->status != PP_LINE_STATUS_MEASURED
+        || left->confidence < cal->conf_ego || right->confidence < cal->conf_ego
         || ref->line_rejected[0] || ref->line_rejected[1] || f->lane.lane_change != PP_SIDE_NONE) {
         (void)memset(state, 0, sizeof(*state));
         return;

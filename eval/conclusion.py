@@ -12,7 +12,12 @@ def _row(level, requirement, run, *, first_fail_s=None, value=None, limit="", te
     return {"level": level, "requirement": requirement,
             "safety_goals": severity.safety_goals(requirement), "case": run.get("case"),
             "profile": run.get("profile"), "seed": run.get("seed"), "first_fail_s": first_fail_s,
-            "value": value, "limit": limit, "text": text, "mcap": run.get("mcap"), "rerun": run.get("rerun")}
+            "value": value, "limit": limit, "text": text, "mcap": run.get("mcap"), "rerun": run.get("rerun"),
+            "over_sight_share": _over_sight(run)}
+
+
+def _over_sight(run) -> float:
+    return float((run.get("result") or {}).get("info", {}).get("over_sight_share", 0.0))
 
 
 def _level(requirement: str) -> str | None:
@@ -83,6 +88,7 @@ def conclude(runs: list[dict], b0: dict | None = None) -> dict:
             "b0_blocked": bool(b0 and b0["blocked"]),
             "runs": len(runs),
             "counts": {lv: sum(f["level"] == lv for f in failures) for lv in LEVELS},
+            "over_sight_runs": sum(_over_sight(r) > 0 for r in runs),
             "failures": failures, "out_of_scope": outside, "not_judged": not_judged}
 
 
@@ -106,20 +112,25 @@ def markdown(c: dict, planner: str = "", simulator: str | None = None) -> list[s
               + (f"; {len(c['not_judged'])} ca không được chấm" if c["not_judged"] else ""),
               "- Kết luận chỉ đúng trong phạm vi đã thử, không phải bằng chứng an toàn "
               "(Software Qualification Test Specification 3)."]
+    if c.get("over_sight_runs"):
+        flagged = sum(f.get("over_sight_share", 0) > 0 for f in c["failures"])
+        lines.append(f"- LCC lái quá tốc độ theo tầm nhìn (Software Qualification Test Specification 4.7): "
+                     f"{c['over_sight_runs']} lần chạy; {flagged} lỗi trượt nằm trong các lần đó.")
     if c["b0_blocked"]:
         lines.append("- B0 trượt C1 hoặc C2: không chạy bộ khác.")
     head = ("| Requirement | Safety goal | Ca | Profile | Seed | Trượt đầu tiên [s] | Giá trị | Ngưỡng | "
-            "Chi tiết | MCAP |")
+            "Quá tầm nhìn | Chi tiết | MCAP |")
     for level in LEVELS:
         rows = [f for f in c["failures"] if f["level"] == level]
         if not rows:
             continue
-        lines += ["", f"## Trượt {level}", "", head, "|---|---|---|---|---|---|---|---|---|---|"]
+        lines += ["", f"## Trượt {level}", "", head, "|---|---|---|---|---|---|---|---|---|---|---|"]
         for f in rows:
             lines.append(f"| {f['requirement']} | {', '.join(f['safety_goals']) or '—'} | {_fmt(f['case'])} | "
                          f"{_fmt(f['profile'])} | {_fmt(f['seed'])} | {_fmt(f['first_fail_s'])} | "
-                         f"{_fmt(f['value'])} | {f['limit'] or '—'} | {f['text'].replace('|', '/')} | "
-                         f"{f['mcap'] or '—'} |")
+                         f"{_fmt(f['value'])} | {f['limit'] or '—'} | "
+                         f"{format(f.get('over_sight_share', 0), '.0%') if f.get('over_sight_share') else '—'} | "
+                         f"{f['text'].replace('|', '/')} | {f['mcap'] or '—'} |")
     if c["not_judged"]:
         lines += ["", "## Ca không được chấm", "", "| Ca | Seed | Lý do |", "|---|---|---|"]
         lines += [f"| {n['case']} | {_fmt(n['seed'])} | {n['text'].splitlines()[0].replace('|', '/')} |"

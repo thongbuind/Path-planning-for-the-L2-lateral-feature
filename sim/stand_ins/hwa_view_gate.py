@@ -1,4 +1,5 @@
-"""Tính thời gian nhìn trước từ tầm nhìn chung của L1/R1 chia cho tốc độ. LCC rời REQUEST nếu thời
+"""Tính thời gian nhìn trước từ tầm nhìn chung của hai biên làn đang dùng chia cho tốc độ: vạch làn
+mình, mất cả hai thì vạch làn bên hoặc mép đường dùng để suy ra tâm làn. LCC rời REQUEST nếu thời
 gian quá ngắn đủ lâu (ADAS-FS 7).
 """
 
@@ -13,7 +14,7 @@ _US_PER_S = 1_000_000
 
 @dataclass(frozen=True, slots=True)
 class HwaViewCalibration:
-    t_view_hwa: float = 1.0
+    t_view_hwa: float = 1.5
     t_view_hold: float = 0.5
 
 
@@ -29,6 +30,9 @@ class HwaViewGate:
         if lane is None:
             return 0.0
         ends = [lane.lines[i].view_range_end for i in EGO_LINES if lane.lines[i].status != LineStatus.LOST]
+        if not ends:
+            ends = [b.view_range_end for b in (*lane.lines[::3], *lane.road_edges)
+                    if b.status == LineStatus.MEASURED]
         return min(ends) / speed_mps if ends else 0.0
 
     def available(self, now_us: int, lane: LaneModel | None, speed_mps: float) -> bool:

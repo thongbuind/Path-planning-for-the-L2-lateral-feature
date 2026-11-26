@@ -47,6 +47,23 @@ static void test_camera_jump(double sign)
     PP_CHECK_NEAR(raw.lines[PP_LINE_L1].c0, 2.45, 1e-6);
 }
 
+static void test_cubic_displacement(double sign)
+{
+    pp_lane_history_t memory = {0};
+    for (uint64_t i = 0; i < 7; ++i) {
+        pp_lane_model_t raw = exposure(i * 50000U, 0.0F, 0.0F);
+        for (unsigned j = 0; j < PP_LANE_LINES; ++j) {
+            raw.lines[j].c3 = (i >= 2 && i < 5) ? (float)(sign * 4e-6) : 0.0F;
+        }
+        pp_lane_history_correct(&memory, &raw, stationary, NULL, &pp_calibration);
+        PP_CHECK_NEAR(raw.lines[PP_LINE_R1].c3, 0.0, 1e-9);
+    }
+    pp_lane_model_t partial = exposure(350000U, 0, 0);
+    partial.lines[PP_LINE_R1].c3 = (float)(sign * 4e-6);
+    pp_lane_history_correct(&memory, &partial, stationary, NULL, &pp_calibration);
+    PP_CHECK_NEAR(partial.lines[PP_LINE_R1].c3, sign * 4e-6, 1e-9);
+}
+
 static void test_spatial_preview(double sign)
 {
     pp_curve_preview_t state = {0};
@@ -62,6 +79,9 @@ static void test_spatial_preview(double sign)
     camera.centre.c[2] *= -1.0;
     pp_curve_preview_update(&state, &camera, state.stamp_us, 0.0, &pp_calibration);
     PP_CHECK_NEAR(pp_curve_preview_at(&state, 28.0), before, 0.0);
+    camera.view_end = 120.0;
+    pp_curve_preview_update(&state, &camera, state.stamp_us + 50000U, 1.0, &pp_calibration);
+    PP_CHECK(state.distance_m < camera.view_end);
     camera.coasting = true;
     pp_curve_preview_update(&state, &camera, state.stamp_us + 50000U, 1.0, &pp_calibration);
     PP_CHECK(!state.ready);
@@ -85,6 +105,9 @@ static void test_yaw_recovery(double sign)
     pp_lane_yaw_t state = {0};
     pp_frame_t frame = {.lane_ok = true, .moved = true,
                         .camera_ref = {.valid = true, .view_end = 80.0}};
+    frame.lane.boundary[PP_LINE_L1] = (pp_boundary_t){.present = true, .confidence = 1.0,
+                                                     .status = PP_LINE_STATUS_MEASURED};
+    frame.lane.boundary[PP_LINE_R1] = frame.lane.boundary[PP_LINE_L1];
     frame.old.valid = true;
     frame.old.shift_s = 0.025;
     for (uint64_t i = 0; i < 1000; ++i) {
@@ -98,13 +121,34 @@ static void test_yaw_recovery(double sign)
         }
     }
     PP_CHECK(fabs(state.rate) < pp_calibration.sigma_r);
+    frame.lane.boundary[PP_LINE_L1].present = false;
+    state.rate = sign * 0.02;
+    pp_lane_correct_stitch_heading(&state, &frame, 25000000U, 25000000U, &pp_calibration);
+    PP_CHECK(!state.valid);
+    PP_CHECK_NEAR(state.rate, 0.0, 0.0);
     PP_CHECK_NEAR(frame.old.y[1], 0.0, 0.0);
+}
+
+static void test_support_leaves_room_to_recover(double sign)
+{
+    const double kappa = 0.003 * sign;  /* 1.875 m/s² at 25 m/s */
+    const double off = 2.0 * pp_calibration.recenter_done;
+    const double near = 0.5 * pp_calibration.recenter_done;
+    PP_CHECK(!pp_curve_preview_may_support(off * sign, kappa, 25.0, &pp_calibration));
+    PP_CHECK(pp_curve_preview_may_support(-off * sign, kappa, 25.0, &pp_calibration));
+    PP_CHECK(pp_curve_preview_may_support(near * sign, kappa, 25.0, &pp_calibration));
+    /* Above aysmax the bend cannot be followed anyway, so assistance stays. */
+    PP_CHECK(pp_curve_preview_may_support(off * sign, kappa, 35.0, &pp_calibration));
 }
 
 int main(void)
 {
+    test_support_leaves_room_to_recover(1.0);
+    test_support_leaves_room_to_recover(-1.0);
     test_camera_jump(1.0);
     test_camera_jump(-1.0);
+    test_cubic_displacement(1.0);
+    test_cubic_displacement(-1.0);
     test_spatial_preview(1.0);
     test_spatial_preview(-1.0);
     test_width_at_capture();

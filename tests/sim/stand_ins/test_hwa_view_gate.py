@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from interfaces import CancelReason, ElkReason, FunctionRequest, RequestState, Side
+from interfaces import CancelReason, ElkReason, FunctionRequest, LineStatus, RequestState, Side
 from sim.sensors.lane_camera import CameraPose, LaneCamera
 from sim.stand_ins.hwa_view_gate import HwaViewGate
 from sim.world.road import Road, Segment
@@ -27,3 +27,21 @@ def test_preview_scales_with_speed_and_ignores_other_states():
     assert gate.preview_s(lane(30.0), 25.0) > 1.0 and gate.preview_s(lane(30.0), 36.0) < 1.0
     standby = replace(REQUEST, state=RequestState.STANDBY)
     assert gate.apply(standby, 0, None, 25.0) == standby
+
+
+def test_preview_below_one_and_a_half_seconds_is_not_enough():
+    gate = HwaViewGate()
+    assert gate.cal.t_view_hwa == 1.5
+    assert gate.available(0, lane(40.0), 25.0)
+    assert gate.available(1_000_000, lane(30.0), 25.0)
+    assert not gate.available(1_600_000, lane(30.0), 25.0)
+
+
+def test_outer_lines_count_when_both_ego_lines_are_lost():
+    full = lane(80.0)
+    lines = tuple(replace(line, status=LineStatus.LOST) if i in (1, 2) else line
+                  for i, line in enumerate(full.lines))
+    gate = HwaViewGate()
+    assert gate.preview_s(replace(full, lines=lines), 25.0) > gate.cal.t_view_hwa
+    nothing = replace(full, lines=tuple(replace(line, status=LineStatus.LOST) for line in full.lines))
+    assert gate.preview_s(nothing, 25.0) == 0.0

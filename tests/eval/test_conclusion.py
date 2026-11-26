@@ -113,3 +113,14 @@ def test_nonfinite_matches_reference_walk():
     for value in bad + good:
         for msg in (value, Msg([Point(1.0), Point(value)]), Msg(a=(Point(0.0, (1.0, value)),)), [Empty(), value]):
             assert metrics._nonfinite(msg, "m") == reference(msg, "m")
+
+
+def test_failures_carry_the_over_sight_label():
+    from eval import conclusion
+    run = {"case": "c", "profile": "VP-0", "seed": 1,
+           "result": {"info": {"over_sight_share": 0.5},
+                      "criteria": [{"id": "PP-SWR-051", "applicable": True, "passed": False, "value": -0.1,
+                                    "limit": ">= 0", "metric": "DLC"}]}}
+    c = conclusion.conclude([run])
+    assert c["over_sight_runs"] == 1 and c["failures"][0]["over_sight_share"] == 0.5
+    assert any("quá tốc độ theo tầm nhìn" in line for line in conclusion.markdown(c, simulator="s"))

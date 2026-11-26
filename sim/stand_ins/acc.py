@@ -41,6 +41,26 @@ KEEP_S = 1.0
 LOOK_AHEAD_S = 1.0
 MOVING_MPS = 1.0
 EGO_LENGTH_M = 4.9
+# Tốc độ theo tầm nhìn (PP-TS-034): dừng được trong đoạn nhìn thấy, D = v²/(2·5) + 0,04·v + 17,5.
+# Công thức khớp các mốc tầm phát hiện tối thiểu của UN R157: 46 m ở 60 km/h, 130 m ở 120 km/h,
+# 150 m ở 130 km/h. Sàn 10 km/h là cận dưới dải tốc độ của LCC (ADAS Function Specification 7).
+SIGHT_DECEL = 5.0
+SIGHT_RESPONSE_S = 0.04
+SIGHT_MARGIN_M = 17.5
+SIGHT_MIN_MPS = 10 / 3.6
+SIGHT_HOLD_US = 500_000  # Một vài frame tầm ngắn không làm xe phanh.
+
+
+def sight_distance(speed_mps: float) -> float:
+    """Tầm nhìn cần để chạy ở speed_mps [m]."""
+    return speed_mps ** 2 / (2 * SIGHT_DECEL) + SIGHT_RESPONSE_S * speed_mps + SIGHT_MARGIN_M
+
+
+def sight_speed(view_m: float) -> float:
+    """Tốc độ lớn nhất cho tầm nhìn view_m [m/s]."""
+    room = max(0.0, view_m - SIGHT_MARGIN_M)
+    b = SIGHT_RESPONSE_S
+    return max(SIGHT_MIN_MPS, SIGHT_DECEL * (sqrt(b * b + 2 * room / SIGHT_DECEL) - b))
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,7 +165,9 @@ class _Curve:
 
 class Acc:
     def __init__(self, set_speed_mps: float, read_limits: bool = True) -> None:
-        """read_limits=False dùng cho lượt đối chứng của S14 (R79 Phụ lục 8, mục 3.2.2)."""
+        """read_limits=False là tài xế đè tốc độ: bỏ qua LateralLimits và tầm nhìn, dùng cho lượt
+        đối chứng của S14 (R79 Phụ lục 8, mục 3.2.2).
+        """
         self.set_speed = set_speed_mps
         self.read_limits = read_limits
         self._limits: LateralLimits | None = None
@@ -156,6 +178,21 @@ class Acc:
         self.mode = LongitudinalMode.CRUISE
         self.command = 0.0
         self._lead: Lead | None = None
+        self._views: deque[tuple[int, float]] = deque()
+
+    def _target_speed(self, now_us: int, view_m: float | None) -> float:
+        """Tốc độ đặt hiệu lực: không vượt tốc độ theo tầm nhìn lớn nhất của SIGHT_HOLD_US vừa qua.
+        Không biết tầm nhìn thì giữ giới hạn cuối.
+        """
+        if not self.read_limits:
+            return self.set_speed
+        if view_m is not None:
+            self._views.append((now_us, view_m))
+        while len(self._views) > 1 and now_us - self._views[0][0] > SIGHT_HOLD_US:
+            self._views.popleft()
+        if not self._views:
+            return self.set_speed
+        return min(self.set_speed, sight_speed(max(v for _, v in self._views)))
 
     def on_lateral_limits(self, msg: LateralLimits, rx_us: int) -> None:
         self._limits, self._limits_rx = msg, rx_us
@@ -200,15 +237,17 @@ class Acc:
             a = min(a, 0.0)
         return a, mode
 
-    def step(self, now_us: int, v: float, lead: Lead | None = None) -> LongitudinalPlan:
+    def step(self, now_us: int, v: float, lead: Lead | None = None,
+             view_m: float | None = None) -> LongitudinalPlan:
         dt = PERIOD_US * 1e-6
         self._lead = lead
+        self._target = self._target_speed(now_us, view_m)
         limits = self._fresh_limits(now_us)
         self._update_curve(limits, v * dt)
         # Khi mất LateralLimits hoặc cờ giới hạn bật, ACC không tăng tốc (SQTS 4.7).
         no_accel = limits is None or (self.read_limits and limits.lateral_limit_reached)
         d = self._curve.distance if self._curve is not None else 0.0
-        a, self.mode = self._law(v, self.set_speed, self._curve, d, no_accel, lead)
+        a, self.mode = self._law(v, self._target, self._curve, d, no_accel, lead)
         a = min(A_MAX, max(A_MIN, a))
         a = min(self._last_cmd + JERK_MAX * dt, max(self._last_cmd - JERK_MAX * dt, a))
         self._last_cmd = self.command = a
@@ -223,7 +262,7 @@ class Acc:
         target_id = lead.id if lead is not None else 0
         for _ in range(LONGITUDINAL_PLAN_POINTS):
             points.append(LongitudinalPoint(max(v, 0.0), a_prev))
-            a, _ = self._law(v, self.set_speed, self._curve, d, no_accel, lead)
+            a, _ = self._law(v, self._target, self._curve, d, no_accel, lead)
             if lead is not None:
                 lead = Lead(lead.gap + (lead.speed - v) * step, lead.speed, lead.id)
             a = min(A_MAX, max(A_MIN, a))

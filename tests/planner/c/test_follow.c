@@ -40,7 +40,8 @@ static pp_follow_input_t cycle(rig_t *r, bool lane_trusted)
     r->t_us += 25000U;
     r->lead.header.stamp_us = r->t_us;
     const pp_follow_input_t in = {
-        .t0_us = r->t_us, .lane_trusted = lane_trusted, .lane_ref = &r->lane, .moved = true,
+        .t0_us = r->t_us, .lane_trusted = lane_trusted, .own_lines_trusted = lane_trusted,
+        .lane_ref = &r->lane, .moved = true,
         .since_last = {0.3, 0.0, 0.0}, .ds = 0.3, .v = r->v, .v_y = 0.0, .lead = &r->lead,
         .lead_moved = true, .lead_motion = {0.0, 0.0, 0.0}, .plan = &r->plan, .steering = &r->steering,
     };
@@ -156,6 +157,18 @@ static void test_keep_conditions_while_following(void)
     PP_CHECK(!candidate(&r, &in, &ref));
     pp_follow_commit(&r.st, false, &r.lead, 0.3);
     PP_CHECK_NEAR(r.st.distance_m, 0.0, 1e-12);
+    /* M5 tính cho cả lần mất vạch: rời FOLLOW một chu kỳ không đặt lại quãng đã đi. */
+    in = cycle(&r, false);
+    pp_follow_observe(&r.st, &in, &pp_calibration);
+    PP_CHECK(!candidate(&r, &in, &ref));
+    /* Hai vạch đủ tin trở lại rồi mất lần nữa thì tính lại. */
+    in = run(&r, 5U, 40U);
+    PP_CHECK_NEAR(r.st.loss_m, 0.0, 1e-12);
+    PP_CHECK(candidate(&r, &in, &ref));
+    /* Chu kỳ vào lại cũng tính vào M5, còn follow_distance bắt đầu từ 0. */
+    pp_follow_commit(&r.st, true, &r.lead, 0.3);
+    PP_CHECK_NEAR(r.st.loss_m, 0.3, 1e-12);
+    PP_CHECK_NEAR(r.st.distance_m, 0.0, 1e-12);
 }
 
 static void test_trail_survives_bad_frames_and_follows_the_acc_target(void)
@@ -177,6 +190,10 @@ static void test_trail_survives_bad_frames_and_follows_the_acc_target(void)
     r.lead.header.stamp_us += 50000U;
     pp_follow_observe(&r.st, &in, &pp_calibration);
     PP_CHECK(r.st.n == kept);
+    r.plan.target_id = 0U;
+    r.lead.header.stamp_us += 50000U;
+    pp_follow_observe(&r.st, &in, &pp_calibration);
+    PP_CHECK(r.st.n == kept && r.st.trail_id == 7U);
     r.plan.target_id = 9U;
     r.lead.header.stamp_us += 50000U;
     pp_follow_observe(&r.st, &in, &pp_calibration);
@@ -196,7 +213,10 @@ static void test_path_within_the_limit_of_the_original_centre(void)
     }
     /* Giới hạn lệch là min(0,8 m, (3,5 - 1,9)/2 - dlc_offset_min) = 0,5 m. */
     PP_CHECK(pp_follow_path_within(&r.st, points, &pp_calibration, &VP0));
-    points[20].pose.y = 0.6F;
+    /* Chỉ đoạn 0–1 s tính vào M1. */
+    points[PP_FOLLOW_M1_LAST_POINT + 1U].pose.y = 0.6F;
+    PP_CHECK(pp_follow_path_within(&r.st, points, &pp_calibration, &VP0));
+    points[PP_FOLLOW_M1_LAST_POINT].pose.y = 0.6F;
     PP_CHECK(!pp_follow_path_within(&r.st, points, &pp_calibration, &VP0));
 }
 

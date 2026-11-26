@@ -82,6 +82,10 @@ void pp_curve_preview_update(pp_curve_preview_t *state, const pp_reference_line_
         state->ready = false;
         return;
     }
+    const double length = camera->view_end - camera->view_start;
+    if (state->ready && stamp_us != state->stamp_us && fabs(length - state->view_length_m) > CELL_M) {
+        state->ready = false;
+    }
     const bool fresh = !state->ready || stamp_us != state->stamp_us;
     if (!state->ready) {
         start_grid(state);
@@ -96,6 +100,7 @@ void pp_curve_preview_update(pp_curve_preview_t *state, const pp_reference_line_
         return;
     }
     state->stamp_us = stamp_us;
+    state->view_length_m = length;
     const double mid = 0.5 * (camera->view_start + camera->view_end);
     const double half = 0.5 * (camera->view_end - camera->view_start);
     if (!(half >= 2.0 * CELL_M && camera->view_start >= -BEHIND_M
@@ -137,6 +142,13 @@ double pp_curve_preview_at(const pp_curve_preview_t *state, double distance_m)
     }
     const size_t i = (size_t)pos;
     return state->curvature[i] + (pos - (double)i) * (state->curvature[i + 1U] - state->curvature[i]);
+}
+
+bool pp_curve_preview_may_support(double lateral_error, double kappa, double speed_mps,
+                                  const pp_calibration_t *cal)
+{
+    const bool inside = fabs(lateral_error) > cal->recenter_done && lateral_error * kappa > 0.0;
+    return !inside || fabs(kappa) * speed_mps * speed_mps > PP_AYSMAX;
 }
 
 void pp_curve_preview_support(const pp_curve_preview_t *state, const pp_speed_profile_t *speed,

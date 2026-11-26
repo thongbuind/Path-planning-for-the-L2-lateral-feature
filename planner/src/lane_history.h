@@ -7,6 +7,7 @@ typedef struct {
     pp_lane_model_t previous;
     double offset;
     double quadratic;
+    double cubic;
     bool valid;
 } pp_lane_history_t;
 

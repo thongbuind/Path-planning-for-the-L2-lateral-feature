@@ -52,7 +52,7 @@
             <ParameterAssignment parameterRef="fault_start_s" value="4.0" />
             <ParameterAssignment parameterRef="fault_duration_s" value="-1" />
             <ParameterAssignment parameterRef="fault_lines" value="[2]" />
-            <ParameterAssignment parameterRef="fault_value" value="30.0" />
+            <ParameterAssignment parameterRef="fault_value" value="40.0" />
             <ParameterAssignment parameterRef="fault_sigma_c0" value="0.0" />
             <ParameterAssignment parameterRef="fault_sigma_c1" value="0.0" />
           </ParameterValueSet>
@@ -77,7 +77,7 @@
             <ParameterAssignment parameterRef="fault_start_s" value="8.0" />
             <ParameterAssignment parameterRef="fault_duration_s" value="2.0" />
             <ParameterAssignment parameterRef="fault_lines" value="[0, 1, 2, 3]" />
-            <ParameterAssignment parameterRef="fault_value" value="30.0" />
+            <ParameterAssignment parameterRef="fault_value" value="40.0" />
             <ParameterAssignment parameterRef="fault_sigma_c0" value="0.0" />
             <ParameterAssignment parameterRef="fault_sigma_c1" value="0.0" />
           </ParameterValueSet>

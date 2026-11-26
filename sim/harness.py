@@ -687,7 +687,11 @@ class Harness:
                 ch["trajectory"].latest.message if ch["trajectory"].latest is not None else None,
                 _fresh(ch["lane_model"].latest, now_us, LANE_MODEL_TIMEOUT_US, LANE_MODEL_MAX_AGE_US),
                 self.vehicle.v_x)
-            msg = self.acc.step(now_us, self.vehicle.v_x, lead)
+            lane = _fresh(ch["lane_model"].latest, now_us, LANE_MODEL_TIMEOUT_US, LANE_MODEL_MAX_AGE_US)
+            view = None if lane is None else _lane_view_end(lane)
+            if view is not None:
+                view = min(view, object_sensor.RANGE_AHEAD_M)  # Tầm nhỏ hơn của vạch và cảm biến vật thể.
+            msg = self.acc.step(now_us, self.vehicle.v_x, lead, view)
             self.long_act.command(now_us, self.acc.command)
         self.ch["longitudinal_plan"].publish(msg, now_us)
 

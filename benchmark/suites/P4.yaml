@@ -1,0 +1,46 @@
+# P4 Calibration sweep of the intervention end margin (T9) and the follow trail fit (T12), each
+# over its range (Software Requirements Specification 7, Software Detailed Design 15). Chosen on
+# the tuning set with seeds the regression does not use, confirmed by the regression.
+id: P4
+title: Quét T_end_margin và trail_fit_max
+parameters:
+  T_end_margin: [0.0, 0.1, 0.2, 0.3, 0.4]
+  trail_fit_max: [0.4, 0.5, 0.6]
+
+scope:
+  always: [PP-SWR-010, PP-SWR-018, PP-SWR-038, PP-SWR-048, PP-SWR-100, PP-SWR-101, PP-SWR-102]
+  S4: [PP-SWR-032, PP-SWR-084, PP-SWR-085, PP-SWR-086, PP-SWR-090, PP-SWR-094]
+  S5: [PP-SWR-032, PP-SWR-085, PP-SWR-086, PP-SWR-090, PP-SWR-094]
+  S12: [PP-SWR-032, PP-SWR-084, PP-SWR-085, PP-SWR-086, PP-SWR-090, PP-SWR-094]
+  S20: [PP-SWR-032, PP-SWR-084, PP-SWR-085, PP-SWR-086, PP-SWR-090, PP-SWR-094]
+  S22: [PP-SWR-170, PP-SWR-171, PP-SWR-172, PP-SWR-173, PP-SWR-174, PP-SWR-175, PP-SWR-051]
+  F01: [PP-SWR-032, PP-SWR-090]
+  F02: [PP-SWR-032, PP-SWR-084, PP-SWR-090]
+  F25: [PP-SWR-170, PP-SWR-171, PP-SWR-172, PP-SWR-176, PP-SWR-051]
+
+tuning:
+  seeds: [11, 12]
+  runs:
+    - [S4, a]
+    - [S5, a]
+    - [S12, b]
+    - [S12, d]
+    - [S20, a]
+    - [S4, a, F01, c]
+    - [S4, a, F02, e]
+    - [S22, a]
+    - [S22, e]
+    - [S22, a, F25, c]
+    - [S22, a, F25, d]
+    - [S22, a, F25, e]
+
+test:
+  seeds: [13, 14]
+  runs:
+    - [S4, b]
+    - [S5, b]
+    - [S12, c]
+    - [S22, c]
+    - [S22, d]
+    - [S22, a, F25, a]
+    - [S22, a, F25, b]

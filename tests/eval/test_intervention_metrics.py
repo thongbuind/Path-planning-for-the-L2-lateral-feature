@@ -123,6 +123,27 @@ def test_expected_intervention_cannot_pass_if_activation_is_missing(requested, s
     assert not _criteria(result, 83) and not _criteria(result, 86)
 
 
+@pytest.mark.parametrize("state_between, refused_ok", [(None, True), (RequestState.STANDBY, False)])
+def test_no_restart_after_requests_loss_unless_state_left_request(state_between, refused_ok):
+    log = _log()
+    for c in log.cycles:
+        if not 200_000 <= c.t0_us < END:
+            continue
+        c.path_status = replace(c.path_status, active_function=NONE, path_valid=False,
+                                lka_phase=InterventionPhase.NONE, elk_phase=InterventionPhase.NONE)
+        if c.t0_us >= 350_000:
+            continue
+        if state_between is None:
+            c.function_requests = None
+        else:
+            sent = c.function_requests.message
+            quiet = replace(sent.requests[int(LKA) - 1], state=state_between)
+            requests = tuple(quiet if i == int(LKA) - 1 else r for i, r in enumerate(sent.requests))
+            c.function_requests = replace(c.function_requests, message=replace(sent, requests=requests))
+    refused = [text for text in evaluate(log).case_failures if "thiếu path" in text]
+    assert (not refused) == refused_ok
+
+
 def test_reports_duration_completion_dwell_and_path_limits():
     result = evaluate(_log())
     assert result.info["interventions"][0]["observed_duration_s"] == pytest.approx((END - BEGIN) * 1e-6)

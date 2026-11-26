@@ -122,6 +122,16 @@ static void test_end_condition_needs_the_car_near_the_centre(void)
                                       0.0, &VP0, &pp_calibration));
     ego.heading = (double)pp_calibration.heading_end * 2.0;
     PP_CHECK(!pp_intervention_settled(&ref, &ego, &old, 20.0, 0.0, 0.0, &VP0, &pp_calibration));
+    /* Thân xe lệch nhưng xe đi song song làn, như trong cua ổn định: đạt. */
+    pp_reference_line_t turned = ref;
+    turned.centre.c[1] = -tan(ego.heading);
+    pp_ref_sample_cubic(&turned);
+    PP_CHECK(pp_intervention_settled(&turned, &ego, &old, 20.0, -20.0 * tan(ego.heading), 0.0, &VP0,
+                                     &pp_calibration));
+    /* Thân xe thẳng nhưng cầu sau trượt ngang: chưa đạt, dù lốp trước không còn v_lat. */
+    ego.heading = 0.0;
+    PP_CHECK(!pp_intervention_settled(&ref, &ego, &old, 20.0, 0.4, -0.4 / (double)VP0.wheelbase, &VP0,
+                                      &pp_calibration));
 }
 
 static pp_reference_line_t lane_of(double centre_y, double width)
@@ -195,8 +205,37 @@ static void test_outward_start_is_arrested_then_returns_slowly(void)
     PP_CHECK(smallest >= -1.0e-6);
 }
 
+/* PP-PR-084: có xe làn bên thì đoạn về nhanh phải nằm trong giới hạn jerk, để bước chọn không đẩy nó
+ * ra ngoài tầm path và làm xe lấn thêm về phía xe kia. */
+static void test_object_return_is_feasible_and_not_postponed(void)
+{
+    const pp_reference_line_t ref = {.valid = true, .width = 4.2, .view_end = 100.0};
+    const pp_function_limits_t limits = {PP_AY_MAX_ELK, PP_JERK_MAX_ELK, PP_AY_ADD_MAX_ELK, 0.0};
+    const pp_intervention_request_t request = {
+        .received_us = 1000000U, .side = PP_SIDE_LEFT, .reason = PP_ELK_REASON_ONCOMING,
+    };
+    const pp_lateral_state_t start = {.d = 1.1, .d_dot = 0.2};
+    pp_speed_profile_t speed;
+    pp_speed_profile(NULL, request.received_us, 20.0, &speed);
+    pp_intervention_path_t path;
+    pp_intervention_begin(&path, &request, -0.3, request.received_us, &ref, &start, &speed,
+                          &limits, &VP0, &pp_calibration, true);
+    double furthest = start.d;
+    for (uint32_t k = 0U; k <= 40U; k++) {
+        pp_lateral_path_t lateral;
+        pp_trajectory_point_t points[PP_TRAJECTORY_POINTS];
+        pp_ref_samples_t samples;
+        pp_intervention_sample(&path, request.received_us + (uint64_t)k * 100000U, &lateral);
+        PP_CHECK(pp_output_points(&ref, &lateral, &speed, VP0.wheelbase, points, &samples));
+        PP_CHECK(!pp_feasibility_limit(points, &samples, &limits, &VP0));
+        furthest = (lateral.d[0] > furthest) ? lateral.d[0] : furthest;
+    }
+    PP_CHECK(furthest < start.d + 0.1);
+}
+
 int main(void)
 {
+    test_object_return_is_feasible_and_not_postponed();
     test_end_condition_needs_the_car_near_the_centre();
     test_corridor_holds_a_jump_away_and_takes_one_toward_the_car();
     test_outward_start_is_arrested_then_returns_slowly();

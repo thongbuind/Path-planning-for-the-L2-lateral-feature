@@ -25,6 +25,7 @@ typedef struct {
     pp_t7_ws_t t7;
 #ifdef PP_T7_QUINTIC_DURATION
     pp_width_history_t width_history;
+    double unimpeded_speed_mps;
     pp_curve_preview_t preview;
     pp_lane_history_t lane_history;
     pp_lane_yaw_t yaw_memory;
@@ -204,12 +205,18 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
         double assistance[PP_TRAJECTORY_POINTS] = {0};
         if (s->preview.ready && s->preview.distance_m >= f->camera_ref.view_end && goal->requested
             && !goal->start_from_car && !follow && !ref->coasting && !ref->inferred) {
-            pp_curve_preview_support(&s->preview, &speed, &out->samples, assistance);
+            if (pp_curve_preview_may_support(measured.d - d_target, foot.kappa, speed.v[0], cal)) {
+                pp_curve_preview_support(&s->preview, &speed, &out->samples, assistance);
+            }
         }
         const double cruise_speed = (core->limit_flag.reached && goal->requested
                                      && !goal->hold_now && !follow) ? speed.v[0] : 0.0;
+        const bool tracking_target = in->longitudinal_plan != NULL
+                                     && in->longitudinal_plan->target_id != 0U;
+        const double release_speed = tracking_target && goal->requested && !goal->hold_now && !follow
+                                     ? s->unimpeded_speed_mps : 0.0;
         (void)pp_feasibility_limit_candidate(out->points, &out->samples, &candidate_limits,
-                                             &core->vehicle, cruise_speed, assistance);
+                                             &core->vehicle, fmax(cruise_speed, release_speed), assistance);
 #else
         (void)pp_feasibility_limit(out->points, &out->samples, &candidate_limits, &core->vehicle);
 #endif
@@ -266,6 +273,15 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     s->t7_telemetry.slack = NAN;
 #endif
 #ifdef PP_T7_QUINTIC_DURATION
+    /* A lead track can disappear between ACC messages. Remember the recent
+     * unobstructed speed while following. On release, settle back to measured speed. */
+    if (!f.forward || !in->longitudinal_plan) {
+        s->unimpeded_speed_mps = 0.0;
+    } else if (s->unimpeded_speed_mps <= f.v) {
+        s->unimpeded_speed_mps = f.v;
+    } else if (in->longitudinal_plan->target_id == 0U) {
+        s->unimpeded_speed_mps += f.dt / (s->core.cal->tau_mem + f.dt) * (f.v - s->unimpeded_speed_mps);
+    }
     pp_lane_correct_stitch_heading(&s->yaw_memory, &f, t0_us,
                                   f.lane_ok ? in->lane_model->header.stamp_us : 0U, s->core.cal);
     if (f.forward && f.lane_ok && f.moved && f.lane.lane_change == PP_SIDE_NONE) {
@@ -311,6 +327,11 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     (void)memset(&fin, 0, sizeof(fin));
     fin.t0_us = t0_us;
     fin.lane_trusted = lane_trusted;
+    const pp_boundary_t *own_left = &f.lane.boundary[PP_LINE_L1];
+    const pp_boundary_t *own_right = &f.lane.boundary[PP_LINE_R1];
+    fin.own_lines_trusted = f.lane_ok && own_left->present && own_right->present
+        && own_left->status == PP_LINE_STATUS_MEASURED && own_right->status == PP_LINE_STATUS_MEASURED
+        && own_left->confidence >= (double)cal->conf_ego && own_right->confidence >= (double)cal->conf_ego;
     fin.lane_ref = &f.ref;
     fin.moved = f.moved;
     fin.since_last = f.since_last;

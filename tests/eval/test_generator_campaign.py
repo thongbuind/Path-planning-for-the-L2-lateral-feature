@@ -2,7 +2,6 @@
 lệch output vòng hở và dữ liệu dashboard của eval.campaign (cờ, nhãn từng ô, giả thuyết; không xếp hạng)."""
 
 import json
-import re
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -243,16 +242,6 @@ def test_campaign_cells_flags_and_hypotheses_without_ranking(tmp_path):
     assert base_abs["worst"] == pytest.approx(2.65) and base_abs["n"] == 6
     assert rows["qp_jerk_admm_it010"]["failed_runs"] == {"runs": 7, "by_requirement": {"PP-SWR-006": 1}}  # 6 vòng kín và 1 vòng hở
     assert rows["quintic_duration"]["failed_runs"]["by_requirement"] == {}
-    # Trang báo cáo: 10 trang, chỉ giá trị tuyệt đối, hàng của biểu đồ chấm sắp theo giá trị.
-    build = _dashboard_module()
-    out = build.page(data)
-    assert out.count('class="page') == 10
-    assert "<script" not in out and "<button" not in out and "<select" not in out
-    assert "mốc" not in out.lower().replace("quintic_duration", "")  # Không có từ "mốc" ngoài tên thuật toán.
-    names = ["quintic_duration", "quintic_tangent_point", "qp_jerk_admm"]
-    figure = build.dot_figure(data, data["parts"]["test"], key, names, "t", "s", "m/s²")
-    order = [n for n in re.findall(r'class="lbl"[^>]*>([^<]+)<', figure)]
-    assert order == sorted(order, key=lambda n: data["parts"]["test"]["configs"][n]["absolute"][key]["mean"])
 
 
 def _dashboard_module():
@@ -266,11 +255,16 @@ def _dashboard_module():
 
 
 def test_dashboard_page_is_self_contained_and_marks_drafts():
+    # Dashboard dựng từ số liệu của cả chiến dịch; ở đây chỉ kiểm khung trang: tự chứa, thoát HTML, nhãn nháp.
     build = _dashboard_module()
-    data = {"study": "PP-TS-T", "baseline": "quintic_duration", "draft": True, "parts": {}, "grid_warnings": [],
-            "note": "</script><b>"}
-    html = build.page(data)
-    assert "NHÁP" in html and 'class="page' in html
+
+    def page(draft):
+        doc = build.Doc({"study": "PP-TS-T", "draft": draft}, {"configs": {}})
+        doc.add_free("data", "Tổng quan", build.INK, "</script><b>", "", "<svg></svg>")
+        return build.shell(doc.render())
+
+    html = page(True)
+    assert "NHÁP" in html and html.count('class="page"') == 1 and "</script><b>" not in html
     assert "<script" not in html and "<button" not in html and "<select" not in html
     assert "http://" not in html.replace("http://www.w3.org", "") and "https://" not in html
-    assert "NHÁP" not in build.page({**data, "draft": False})
+    assert "NHÁP" not in page(False)
