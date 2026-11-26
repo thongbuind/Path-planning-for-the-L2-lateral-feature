@@ -1,0 +1,229 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S34 protocol" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S34.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-70-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-70-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-70-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-70-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-70-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-70-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-70-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-70-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-70-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-70-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-70-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-70-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-80-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-80-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-80-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-80-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-80-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-80-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-80-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-80-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-80-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-80-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-80-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-80-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-90-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-90-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-90-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-90-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-90-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-90-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-90-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-90-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-90-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-90-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-90-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-90-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-100-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-100-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-100-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-100-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-100-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-100-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-100-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-100-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-100-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-100-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-road-edge-100-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-road-edge-100-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S34a.xodr" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

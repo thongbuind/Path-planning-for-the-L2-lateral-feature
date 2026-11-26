@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S39" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S39.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Đang bám ô tô thì xe máy chen vào giữa" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Xe máy chen vào rồi tạt ra" />
+            <ParameterAssignment parameterRef="move_duration_s" value="2.0" />
+            <ParameterAssignment parameterRef="back_enabled" value="true" />
+            <ParameterAssignment parameterRef="back_start_s" value="5.2" />
+            <ParameterAssignment parameterRef="loss_duration_s" value="2.6" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Xe máy đảo gần vạch, không vào hành lang bám xe" />
+            <ParameterAssignment parameterRef="moto_t_m" value="2.6" />
+            <ParameterAssignment parameterRef="move_start_s" value="2.2" />
+            <ParameterAssignment parameterRef="move_duration_s" value="2.4" />
+            <ParameterAssignment parameterRef="move_target_m" value="1.8" />
+            <ParameterAssignment parameterRef="back_enabled" value="true" />
+            <ParameterAssignment parameterRef="back_start_s" value="4.6" />
+            <ParameterAssignment parameterRef="back_target_m" value="2.6" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Xe máy đi trước ô tô đang được bám" />
+            <ParameterAssignment parameterRef="moto_s_m" value="53.3" />
+            <ParameterAssignment parameterRef="moto_t_m" value="0.0" />
+            <ParameterAssignment parameterRef="move_enabled" value="false" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

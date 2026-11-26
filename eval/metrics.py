@@ -1624,6 +1624,57 @@ def _unseen_line_criterion(cycles, episodes, requests, cal) -> Criterion:
                      first_fail_s=cycles[bad[0].start].t0_us * 1e-6 if bad else None)
 
 
+# Euro NCAP Lane Departure Collisions v1.2 mục 5.2.1.1.1: tốc độ quay vô lăng cho phép theo v_lat
+# [m/s -> °/s], áp khi góc vô lăng đổi từ 5° và tốc độ từ 70 km/h; vị trí xét 2 s sau DTLE nhỏ nhất.
+NCAP_WHEEL_RATE_DPS = {0.2: 20.0, 0.3: 25.0, 0.4: 30.0, 0.5: 35.0, 0.6: 40.0}
+NCAP_WHEEL_CHANGE_MIN_DEG = 5.0
+NCAP_RATE_WINDOW_US = 100_000
+NCAP_CORRECTION_DELAY_US = 2_000_000
+NCAP_FAMILIES = ("S31", "S32", "S33", "S34")
+
+
+def _ncap_driveability(truth, start_us, stop_us, side) -> dict | None:
+    """Chỉ số thông tin về cảm nhận người lái, không phải tiêu chí đạt hay trượt."""
+    log = truth.log
+    scenario = log.scenario
+    v_lat = scenario.notes.get("departure_v_lat_mps")
+    if v_lat is None or len(log.wheel_angle) != len(log.t_us):
+        return None
+    lo, hi = truth.index(start_us), truth.index(stop_us)
+    wheel = np.degrees(np.asarray(log.wheel_angle[lo:hi + 1]) * log.steering_ratio)
+    stamps = truth.t[lo:hi + 1]
+    ahead = np.searchsorted(stamps, stamps + NCAP_RATE_WINDOW_US)
+    usable = ahead < len(stamps)
+    rate = (np.abs(wheel[ahead[usable]] - wheel[usable]) / ((stamps[ahead[usable]] - stamps[usable]) * 1e-6))
+    out = {"wheel_angle_change_deg": float(np.max(np.abs(wheel - wheel[0]))),
+           "wheel_rate_max_dps": float(np.max(rate)) if len(rate) else None,
+           "wheel_rate_limit_dps": NCAP_WHEEL_RATE_DPS.get(round(float(v_lat), 2))
+           if scenario.speed_mps >= 70 / 3.6 - 1e-6 else None,
+           "wheel_rate_applies": False, "correction_distance_m": None, "correction_limit_m": None}
+    out["wheel_rate_applies"] = (out["wheel_rate_limit_dps"] is not None
+                                 and out["wheel_angle_change_deg"] >= NCAP_WHEEL_CHANGE_MIN_DEG)
+    road = log.road
+    index = 0 if side == Side.LEFT else 1
+    sign = 1 if side == Side.LEFT else -1
+    hint, lowest, lowest_us = None, np.inf, None
+    edge = scenario.notes.get("departure_boundary") == "edge"
+    for t_us, (x, y, _) in zip(truth.t[lo:], truth.front[lo:]):
+        p = road.project(x, y, hint)
+        hint = p.s
+        value = _dlc(log, p, side, edge=edge)
+        if value < lowest:
+            lowest, lowest_us = value, int(t_us)
+    later = None if lowest_us is None else lowest_us + NCAP_CORRECTION_DELAY_US
+    layout = road.layout
+    boundary = layout.edges[index] if edge else layout.markings[1 + index]
+    if later is not None and later <= truth.t[-1] and boundary is not None:
+        here = road.project(*truth.rear_at(later)[:2])
+        # d: khoảng từ biên phía trôi tới tâm xe lúc bắt đầu ca; xe không được bật ra xa hơn mức đó.
+        out["correction_distance_m"] = float(sign * (boundary.offset_m - here.d))
+        out["correction_limit_m"] = float(sign * (boundary.offset_m - scenario.start_offset_m))
+    return out
+
+
 def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_times):
     log, cycles = truth.log, truth.log.cycles
     expected = log.scenario.notes.get("expect_intervention")
@@ -1749,6 +1800,12 @@ def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_ti
           [] if gap is None else [gap], OTHER_CAR_GAP_MIN_M)
     result.info["interventions"] = details
     result.info["late_elk_request_dlc_m"] = late_dlcs
+    if details and log.scenario.name.startswith(NCAP_FAMILIES):
+        first = details[0]
+        driveability = _ncap_driveability(
+            truth, first["start_us"], first["end_us"] or int(truth.t[-1]), Side[first["side"]])
+        if driveability is not None:
+            result.info["ncap_driveability"] = driveability
     if no_impact is not None:
         result.info["no_impact"] = no_impact
     if dtle_lka:

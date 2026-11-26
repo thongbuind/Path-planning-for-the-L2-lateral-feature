@@ -6,11 +6,14 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from interfaces import LaneModel, LineStatus
+from interfaces import LaneModel, LineStatus, LineType
 from sim.faults import trigger
 
 KINDS = ("noise", "c0_jump", "lose_line", "fade_line", "c2_error", "c3_error",
-         "view_short", "view_flicker", "view_extend", "lose_all", "confidence", "lane_change_late")
+         "view_short", "view_flicker", "view_extend", "lose_all", "confidence", "lane_change_late",
+         "adopt_outer", "line_type")
+# Vạch làn mình và vạch ngoài cùng phía mà camera có thể nhận nhầm thành vạch làn mình.
+OUTER_OF_EGO = {1: 0, 2: 3}
 VIEW_LIMIT_KINDS = ("view_short", "view_flicker")
 _CAMERA_PERIOD_US = 50_000
 ALL_LINES = (0, 1, 2, 3)
@@ -31,16 +34,29 @@ class LaneFault:
     ramp_s: float = 0.0
     # Với side=drift, chọn vạch và mép theo chiều lệch của xe. Dấu value hướng ra xa xe (F24).
     side: str = ""
+    # Lỗi lặp theo chu kỳ trong cửa sổ lỗi: có hiệu lực ở phần đầu `duty` của mỗi chu kỳ. 0 là liên tục.
+    period_s: float = 0.0
+    duty: float = 0.5
 
     def __post_init__(self) -> None:
         if self.ramp_s < 0 or self.side not in ("", "drift"):
             raise ValueError("ramp_s must not be negative; side is empty or drift")
+        if self.period_s < 0 or not 0 < self.duty <= 1:
+            raise ValueError("period_s must not be negative; duty is in (0, 1]")
+        if self.kind == "line_type" and self.value not in [int(t) for t in LineType]:
+            raise ValueError("line_type takes a LineType value")
         if self.kind not in KINDS:
             raise ValueError(f"unknown lane fault {self.kind!r}")
         trigger.check(self.trigger)
 
     def active(self, t_s: float) -> bool:
-        return t_s >= self.start_s and (self.duration_s is None or t_s < self.start_s + self.duration_s)
+        if not (t_s >= self.start_s and (self.duration_s is None or t_s < self.start_s + self.duration_s)):
+            return False
+        if self.period_s == 0:
+            return True
+        # Tính bằng µs để ranh giới chu kỳ không lệch theo sai số số thực.
+        period_us = round(self.period_s * 1e6)
+        return (round(t_s * 1e6) - round(self.start_s * 1e6)) % period_us < round(self.duty * period_us)
 
 
 def resolve_side(fault: LaneFault, drift_curvature: float | None) -> LaneFault:
@@ -79,12 +95,24 @@ class LaneFaultInjector:
     def apply(self, message: LaneModel) -> LaneModel:
         t_s = message.header.stamp_us * 1e-6
         lines = list(message.lines)
+        edges = list(message.road_edges)
+        width = message.lane_width
         for fault in self.faults:
             if fault.kind == "noise":
                 # Lấy mẫu nhiễu ở mọi frame để đổi thời điểm lỗi không làm lệch chuỗi ngẫu nhiên.
                 draws = self.rng.standard_normal((len(lines), 2))
+                # Chỉ lỗi nhiễu có mép đường mới lấy thêm mẫu, để chuỗi của F01 giữ nguyên.
+                edge_draws = self.rng.standard_normal((len(edges), 2)) if fault.edges else None
                 if not fault.active(t_s):
                     continue
+                for j in fault.edges:
+                    edge = edges[j]
+                    if edge.status == LineStatus.LOST:
+                        continue
+                    variance = (fault.sigma_c0 ** 2, fault.sigma_c1 ** 2) + tuple(edge.variance[2:])
+                    edges[j] = replace(edge, c0=edge.c0 + fault.sigma_c0 * float(edge_draws[j, 0]),
+                                       c1=edge.c1 + fault.sigma_c1 * float(edge_draws[j, 1]),
+                                       variance=variance)
                 for i in fault.lines:
                     line = lines[i]
                     if line.status == LineStatus.LOST:
@@ -96,9 +124,23 @@ class LaneFaultInjector:
                 continue
             if not fault.active(t_s):
                 continue
+            if fault.kind == "adopt_outer":
+                # Camera báo vạch ngoài là vạch làn mình; vạch ngoài đó không còn được báo riêng.
+                for i in fault.lines:
+                    outer = OUTER_OF_EGO.get(i)
+                    if outer is None or lines[outer].status == LineStatus.LOST:
+                        continue
+                    if lines[i].status != LineStatus.LOST:
+                        width += abs(lines[outer].c0 - lines[i].c0)
+                    lines[i] = lines[outer]
+                    lines[outer] = replace(lines[outer], status=LineStatus.LOST, confidence=0.0)
+                continue
             for i in fault.lines:
                 line = lines[i]
-                if fault.kind == "c0_jump":
+                if fault.kind == "line_type":
+                    kind = LineType(int(fault.value))
+                    lines[i] = replace(line, type=kind, crossable=kind == LineType.DASHED)
+                elif fault.kind == "c0_jump":
                     lines[i] = replace(line, c0=line.c0 + fault.value * _ramp(fault, t_s))
                 elif fault.kind == "c2_error":
                     lines[i] = replace(line, c2=line.c2 + fault.value)
@@ -115,7 +157,6 @@ class LaneFaultInjector:
                         lines[i] = replace(line, status=LineStatus.LOST, confidence=0.0)
                     else:
                         lines[i] = replace(line, confidence=line.confidence * left)
-        edges = list(message.road_edges)
         for fault in self.faults:
             if not fault.active(t_s):
                 continue
@@ -153,4 +194,4 @@ class LaneFaultInjector:
                                      flag if flag != type(flag).NONE else None)
         elif self._late_flag is not None:
             flag, self._late_flag = self._late_flag, None
-        return replace(message, lines=tuple(lines), road_edges=tuple(edges), lane_change=flag)
+        return replace(message, lines=tuple(lines), road_edges=tuple(edges), lane_change=flag, lane_width=width)

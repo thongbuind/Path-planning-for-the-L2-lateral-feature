@@ -313,7 +313,7 @@ class Harness:
         # off giữ tốc độ kịch bản. ignore_limits chạy ACC nhưng bỏ qua LateralLimits (R79 Phụ lục
         # 8, 3.2.2).
         self.longitudinal = ScriptedLongitudinal(scenario.speed_mps)
-        self.acc = (Acc(scenario.speed_mps, read_limits=scenario.acc == "on")
+        self.acc = (Acc(scenario.acc_set_mps or scenario.speed_mps, read_limits=scenario.acc == "on")
                     if scenario.acc != "off" else None)
         self.long_act = LongitudinalActuator(scenario.speed_mps)
         self._lead = LeadSelector(self.vehicle_config.vehicle_width, self.vehicle_config.wheelbase)

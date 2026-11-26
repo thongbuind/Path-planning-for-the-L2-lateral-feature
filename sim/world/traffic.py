@@ -37,6 +37,8 @@ class TrafficSpec:
     width: float = 1.9
     direction: int = 1  # +1 cùng chiều tăng s, -1 ngược chiều.
     lateral_motion: LateralMotion | None = None
+    # Các lần chuyển ngang tiếp theo, không chồng thời gian; mỗi lần bắt đầu từ đích của lần trước.
+    next_motions: tuple[LateralMotion, ...] = ()
     # Nội suy tuyến tính các mốc (t_s, speed_mps) và giữ mốc cuối. Danh sách rỗng dùng speed cố
     # định.
     speed_profile: tuple[tuple[float, float], ...] = ()
@@ -47,12 +49,28 @@ class TrafficSpec:
                 or self.speed < 0 or self.length <= 0 or self.width <= 0
                 or self.direction not in (-1, 1)):
             raise ValueError("invalid traffic state or direction")
+        if self.next_motions:
+            chain = (self.lateral_motion, *self.next_motions)
+            if self.lateral_motion is None or any(b.start_s < a.start_s + a.duration_s - 1e-9
+                                                  for a, b in zip(chain, chain[1:])):
+                raise ValueError("lateral motions must follow one another without overlap")
         times = [t for t, _ in self.speed_profile]
         if self.speed_profile and (
                 times[0] != 0.0 or any(b <= a for a, b in zip(times, times[1:]))
                 or not all(isfinite(t) and isfinite(v) and v >= 0 for t, v in self.speed_profile)
                 or self.speed_profile[0][1] != self.speed):
             raise ValueError("speed profile needs t from 0 increasing, speed >= 0, first speed = speed")
+
+    def lateral(self, t_s: float) -> tuple[float, float]:
+        """Vị trí ngang và vận tốc ngang tại thời điểm t."""
+        if self.lateral_motion is None:
+            return self.d, 0.0
+        previous, state = self.lateral_motion, self.lateral_motion.at(t_s, self.d)
+        for motion in self.next_motions:
+            if t_s <= motion.start_s:
+                break
+            previous, state = motion, motion.at(t_s, previous.target_offset_m)
+        return state
 
     def travelled(self, t_s: float) -> tuple[float, float]:
         if not self.speed_profile:
@@ -94,7 +112,7 @@ class Traffic:
             travelled, speed_now = spec.travelled(t_s)
             longitudinal = spec.direction * speed_now
             s = spec.s0 + spec.direction * travelled
-            d, lateral = (spec.d, 0.0) if spec.lateral_motion is None else spec.lateral_motion.at(t_s, spec.d)
+            d, lateral = spec.lateral(t_s)
             x, y, heading = self.road.pose_at(s, d)
             if longitudinal or lateral:
                 heading += atan2(lateral, longitudinal)

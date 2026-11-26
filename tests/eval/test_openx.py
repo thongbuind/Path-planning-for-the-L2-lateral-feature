@@ -182,10 +182,13 @@ def test_suites_have_required_profiles_seeds_anchors_and_methods():
         for c in p['cases']:
             seeds = {r['seed'] for r in p['runs'] if r['case'] == c['id']}
             own = c['parameters']
-            noisy = (c['family'] == 'F01' or any(f['source'].endswith('F01.xosc')
-                                                 for f in c.get('inject', {}).get('faults', []))
-                     or (own.get('fault_kind') == 'noise'
-                         and (own.get('fault_sigma_c0', 0) > 0 or own.get('fault_sigma_c1', 0) > 0)))
+            def noise(params):
+                return (params.get('fault_kind') == 'noise'
+                        and (params.get('fault_sigma_c0', 0) > 0 or params.get('fault_sigma_c1', 0) > 0))
+
+            injected = (generate.anchor_params('faults', Path(f['source']).stem, f['level'])[1]
+                        for f in c.get('inject', {}).get('faults', []))
+            noisy = c['family'] == 'F01' or noise(own) or any(map(noise, injected))
             expected = {1} if name == 'smoke' or not noisy else {1, 2} if name == 'regression' else set(range(1, 11))
             fixed = {'anchor', 'protocol'} & set(c['methods']) and not c.get('inject', {}).get('trigger')
             if name == 'full' and noisy and not fixed:

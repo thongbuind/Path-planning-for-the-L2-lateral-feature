@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.58 |
+| Phiên bản | 1.59 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -25,6 +25,7 @@
 | [ADAS Function Specification](report.html?doc=adas-function-specification&lang=vi) | Ngưỡng của khối Chức năng ADAS chạy thử |
 | Đề bài G1 | Bộ tối thiểu 3 kịch bản × 5 trạng thái lỗi; các chỉ số so sánh kỹ thuật |
 | Euro NCAP LSS Test Protocol v4.3 | Tốc độ thử 72 km/h, trôi bằng cung R = 1200 m, v_lat 0,2–0,6 m/s |
+| [Euro NCAP Lane Departure Collisions v1.2](https://cdn.euroncap.com/cars/assets/Euro_NCAP_Protocol_Crash_Avoidance_Lane_Departure_Collisions_v1_2_4c2613beca.pdf) (07/2026); [Technical Bulletin CA 002 v1.2](https://cdn.euroncap.com/cars/assets/CA_002_Verification_conditions_for_robustness_layers_v1_2_c869a942dd.pdf) | Xe mục tiêu ô tô, xe máy, lưới S31–S34 (mục 5.1); chỉ số lái (mục 8.2) |
 | Bosch SMI230 (bản giới thiệu sản phẩm 2018) | Mức nhiễu và bias IMU |
 | ISO 15622:2018 | ACC chạy thử |
 | UN R79 Annex 8; UN R171 Annex 4; EU 2021/646 Annex I Part 2; Euro NCAP Assessment Protocol SA v10.4.1 | Bài thử của văn bản (mục 5.1). Bản đã tải: `docs/reference/standards/` |
@@ -139,7 +140,7 @@ Mức lỗi do bên test đặt từ datasheet hoặc tài liệu, không lấy 
 | VehicleStateEstimate | v_y thật cộng nhiễu | σ = 0,05 m/s |
 | Ego-motion | Tích phân tốc độ và yaw rate từ chính tín hiệu CAN, cộng v_y của VehicleStateEstimate để có cả trượt ngang (Interface Control Document 5.5), nên sai số tự sinh khi bơm lỗi IMU hoặc v_y | — |
 
-Traffic đi theo chiều tăng hoặc giảm `s`. Xe ngược chiều có `vx` âm khi hai xe cùng phương. Dịch ngang nếu có dùng quintic theo thời gian, với v_lat và gia tốc ngang của phần dịch bằng 0 tại hai đầu. Xe mục tiêu S7 và S8 giữ offset ngang theo Euro NCAP LSS 7.2.4.3 và 7.2.4.4. ObjectList giữ 32 ô, `num_objects` đếm số ô có dữ liệu.
+Traffic đi theo chiều tăng hoặc giảm `s`. Xe ngược chiều có `vx` âm khi hai xe cùng phương. Một xe có thể dịch ngang nhiều lần nối tiếp (S38, S39). Dịch ngang nếu có dùng quintic theo thời gian, với v_lat và gia tốc ngang của phần dịch bằng 0 tại hai đầu. Xe mục tiêu S7 và S8 giữ offset ngang theo Euro NCAP LSS 7.2.4.3 và 7.2.4.4. ObjectList giữ 32 ô, `num_objects` đếm số ô có dữ liệu.
 
 Đường có vạch đứt, liền, kép và mép đường cố định. LaneModel biểu diễn mép gần xe của vạch và mặt gần xe của rào chắn. Vạch kép giữ `crossable` theo nét phía xe. Biên vắng mặt báo LOST.
 
@@ -167,6 +168,7 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | Phần | Cách làm | Nguồn |
 |---|---|---|
 | Chế độ | OFF, CRUISE, FOLLOW, CURVE_LIMIT. Chuyển tự động theo lệnh nhỏ nhất | ISO 15622:2018 6.1 |
+| Tốc độ đặt | Bằng tốc độ ban đầu của ca; S30 (c), S35 (e, f) đặt cao hơn để xe tăng tốc khi đang bám | nhóm tự thống nhất |
 | Lệnh gia tốc | Nhỏ nhất trong ba: theo tốc độ đặt, theo xe trước, theo đường bao tốc độ của cua; sau đó giới hạn gia tốc và jerk | ISO 15622:2018 6.1 |
 | Chọn xe mục tiêu | Hành lang rộng bằng bề rộng xe cộng 0,2 m mỗi bên, đi theo Trajectory trong 3 s, nối tiếp bằng tâm lane model. Chọn xe có thân trong hành lang lúc này hoặc sau 1 s; chỉ vật thể cùng chiều đã từng chạy từ 1 m/s. Bỏ xe đã chọn khi ra ngoài hành lang nới thêm 0,3 m mỗi bên quá 1 s. Xe đã chọn cũng là xe gửi cho LCC planner qua LeadTarget | nhóm tự thống nhất |
 | Vật thể đứng yên | Không phản ứng với vật chưa từng chạy | ISO 15622:2018 6.2.2 |
@@ -201,6 +203,8 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | Nghiêng ngang S4(e) | Dốc ngang 2 % xuống trái từ 2,0 s đến hết ca 20 s, tương ứng khoảng 1,15° | nhóm tự thống nhất, mô hình tại mục 4.4 |
 | Rào chắn S6(d) | Rộng 0,2 m, cao 0,8 m, dọc đường. Mặt gần xe trùng biên phải của làn | nhóm tự thống nhất |
 | Xe mục tiêu S7, S8 | Rộng 1,9 m, dài 4,8 m. Tâm xe cách mép trong vạch 1,5 m. Đồng bộ theo quỹ đạo danh định chưa can thiệp, 10 % chồng lấn đầu xe ở S7, đầu xe mục tiêu ngang cầu sau xe thử ở S8 | Kích thước do nhóm tự thống nhất. Euro NCAP LSS 7.2.4.3–7.2.4.4 cho đồng bộ |
+| Xe mục tiêu S31–S33, S36 (d, e) | Điểm va chạm theo Euro NCAP LDC 1.2.1: ngược chiều tính theo % bề rộng xe mình (ô tô 90 %, xe máy 110 %), đang vượt theo % chiều dài từ đuôi (25 %). Tâm ô tô cách mép trong vạch 1,5 m, xe máy 1,0 m. Xe đang vượt nhanh hơn 10 km/h. Bề rộng xe mình tính cả gương vì vehicle profile không tách gương | Euro NCAP LDC 1.2.1, 3.2 |
+| Kích thước xe mục tiêu | Ô tô 1,9 × 4,8 m; xe máy 0,65 × 2,0 m; xe tải 2,5 × 12 m. Chưa đối chiếu với hộp ảo của xe máy Euro NCAP | nhóm tự thống nhất |
 | S8 late | Giữ xe trôi và phát ELK REQUEST từ thời điểm quỹ đạo danh định đưa lốp qua vạch 0,45 m. Xác nhận DLC thật ở thời điểm nhận theo mục 8.1 | 0,3 m theo PP-SWR-089. Dự phòng sai số mô hình 0,15 m do nhóm tự thống nhất |
 | v_lat ở neo bổ sung | S4b(b–e) dùng 0,3 m/s như S4b(a). S5(e), S6(c, d), S7(d, e) dùng 0,4 m/s | nhóm tự thống nhất trong dải Euro NCAP LSS 7.2.4–7.2.5 |
 | Chiều dài và thời gian ca | Bắt đầu ở s = 100 m trên đường dài 1.200 m. Các neo tạo trôi bằng cung chạy 17 s, riêng S8 late chạy 10 s | nhóm tự thống nhất |
@@ -253,6 +257,19 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | S26 | LCC khi làn bên kết thúc | Làn ego giữ bề rộng 3,5 m. Làn bên thu từ 3,5 m về 0 trong 110 m. a) xe nhập từ phải. b) xe nhập từ trái. c) như a, trên cua R = 500 m. d) như a, không có xe nhập | PP-SWR-050, 051 (vòng kín), 067, 070 (vòng kín) |
 | S27 | Xe dẫn rời làn khi đang mất vạch | Mất các biên trong 7 s ở 50 km/h. Sau khi ego đã có cơ hội vào FOLLOW, xe dẫn rời làn. a) mục tiêu ACC kế tiếp là xe con. b) mục tiêu kế tiếp là xe máy. Xe dẫn tăng tốc ở a, b. c) xe dẫn rời làn và giảm tốc, không còn mục tiêu. d) xe dẫn giữ làn. Xác nhận FOLLOW xe đầu và, a–c, LeadTarget đồng bộ với mục tiêu ACC mới hoặc cùng báo không có mục tiêu trong đoạn mất vạch | PP-SWR-170, 171, 172, 173, 174, 175 (vòng kín), 176, 177 |
 | S28 | LKA và ELK qua điểm đổi chiều cong | Cua chữ S, hai cung R = 800 m nối bằng clothoid, chạy 72 km/h. a) LKA trôi ra ngoài cua thứ nhất. b) LKA trôi vào trong. c) ELK vạch liền trôi ra ngoài. d) ELK vạch liền trôi vào trong. Xác nhận tâm cầu sau qua điểm đổi dấu độ cong trong đúng lần can thiệp | PP-SWR-032, 049, 080, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 110 (a, b), 111 (c, d), 112 (a, b), 113 (c, d), 114 (a, b), 115 (c, d) |
+| S29 | LCC làn hỗn hợp, camera nhận nhầm vạch | Rộng 4,5 m: phần ô tô 3,1 m, dải xe máy 1,4 m sau vạch đứt (mentor: phần ô tô hơn 3 m; bề rộng chọn để bám giữa cả làn thì lốp đè dải xe máy). 58 km/h. Camera báo vạch ngoài thay vạch đứt: a) mỗi frame thứ hai, 6 s; b) 0,5 s nhận nhầm, 0,5 s đúng; c) liên tục 5 s; d) đang nhận nhầm khi LCC bật, 3 s. e) vị trí đúng, loại vạch báo liền từng 0,5 s; f) nhận nhầm và báo vạch đứt, 3 s; g) vạch đứt hở từng 0,5 s; h) như b, cua R = 500 m | PP-SWR-050, 051 (vòng kín), 067, 070 (vòng kín), 122 (vòng kín) |
+| S30 | Biên điều kiện bám xe | Mất mọi biên khi không ghi khác; khe hở từ đầu xe mình tới đuôi xe trước. a) 59 km/h, cách 25 m; b) 61 km/h; c) 58 km/h, đang bám thì tăng qua 60 km/h; d) mất vạch trong cua R = 60 m, góc vô lăng khoảng 41°; e) đang bám thì vào cua đó; f) xe trước đang dạt ngang 1,0 m/s lúc mất vạch; g) chỉ mất hai vạch làn mình; h) mất mọi vạch, còn hai mép đường; i) xe trước cách 0,8 m, 15 km/h; j) cách 49 m; k) cách 51,5 m; l) vạch hiện lại một frame giữa hai đoạn mất, 20 km/h; m) xe trước dừng hẳn; n) tắc đường, dừng rồi chạy | PP-SWR-051 (g, h, vòng kín), 147 (g, h), 148 (g, h, vòng kín), 170 (a, c, e, j, l, m, n), 171 (b, d, f, g, h, i, k), 172 (c, e), 173 (c, e), 174 (l), 175 (a, j, l, m, n, vòng kín), 177 |
+| S31 | ELK xe máy ngược chiều | Làn 3,85 m, vạch giữa đứt, LKA tắt. v_lat và d2 theo CA 002 2.1. a) 70 km/h, 0,3 m/s; b) 80, 0,5; c) 90, 0,4; d) 100, 0,6. Xe máy ở 80 km/h, 0,4 m/s: e) gần vạch hơn 0,25 m; f) xa hơn 0,25 m; g) điểm va chạm 100 %; h) 120 % | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S32 | ELK xe máy đang vượt | Như S31, xe máy nhanh hơn 10 km/h. a) 70 km/h, 0,3 m/s; b) 90, 0,5; c) 120, 0,4; d) có xi-nhan, 70, 0,5, cung R = 800 m. Ở 80 km/h, 0,4 m/s: e) gần vạch hơn 0,25 m; f) xa hơn 0,25 m; g) điểm va chạm 75 % | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S33 | ELK ô tô ngược chiều, đang vượt | Như S31, ô tô. Ngược chiều: a) 70 km/h, 0,3; b) 100, 0,6. Đang vượt: c) 90, 0,4; d) 120, 0,2. Ở 80 km/h, 0,4 m/s: e) ngược chiều 100 %; f) 80 %; g) đang vượt gần vạch hơn 0,25 m; h) xa hơn 0,25 m; i) 75 % | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S34 | ELK mép đường tốc độ cao, rào sát làn | Phía phải. Mép cỏ: a) 80 km/h, v_lat 0,7; b) 100, 0,5; c) 100, 0,7. Cao tốc không có làn dừng khẩn cấp, vạch liền và rào cách mép ngoài khoảng 0,3 m, v_lat 0,4: d) cua R = 250 m, trôi ra ngoài; e) cua R = 400 m, trôi vào trong; f) đường thẳng, 90 km/h | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S35 | LCC khi xe trước phanh, cắt vào, cắt ra | ACC bật. a) xe trước phanh 4 m/s² từ 50 km/h, lệch 0,4 m; b) như a, cua R = 300 m; c) ô tô cắt vào, 120 so với 70 km/h, TTC 3 s; d) ô tô cắt vào, 50 so với 10 km/h, a_y 0,5 m/s²; e) xe trước cắt ra lộ xe 20 km/h; f) như e, cua R = 500 m; g) xe tải cắt vào trong cua R = 400 m | PP-SWR-050, 051 (vòng kín), 056 (g), 067, 070 (vòng kín) |
+| S36 | Hai làn không dải phân cách cứng | Làn trái ngược chiều, vạch tim liền đôi, 80 km/h, xe tải 2,5 m ngược chiều. LCC: a) xe tải lấn vạch tim 0,3 m; b) như a, cua R = 500 m; c) xe tải đi sát vạch, cách 0,1 m. ELK, xe mình trôi sang trái: d) đường thẳng, v_lat 0,3; e) cua R = 800 m, 0,4 | PP-SWR-032 (d, e), 049 (d, e), 051 (a, b, c, vòng kín), 055 (a, b, c), 056 (a, b, c), 058 (a, b, c), 066 (a, b, c), 070 (a, b, c, vòng kín), 080 (d, e), 082 (d, e), 084 (d, e, vòng kín), 085 (d, e, vòng kín), 088 (d, e, vòng kín), 090 (d, e), 094 (d, e, vòng kín), 111 (d, e), 113 (d, e), 115 (d, e) |
+| S37 | Xe tải dừng ở làn dừng khẩn cấp | LCC 90 km/h, xe tải 2,5 m đứng yên bên phải. a) cách vạch 0,1 m; b) lấn vào làn mình 0,4 m; c) như b, cua R = 500 m | PP-SWR-051 (vòng kín), 056, 070 (vòng kín) |
+| S38 | Xe tải lấn làn khi vào cua | LCC 80 km/h, xe tải ở làn bên chậm hơn 5 m/s khi cùng chiều. a) lấn 0,3 m suốt cua R = 300 m, phía ngoài; b) phía trong; c) cua đó, lấn 0,5 m đúng lúc ngang hàng rồi trở lại; d) xe tải ngược chiều ôm cua R = 250 m, lấn 0,4 m, 70 km/h; e) như c, đường thẳng | PP-SWR-051 (vòng kín), 055, 056, 058 (a, b), 066 (a, b), 070 (vòng kín) |
+| S39 | Bám xe khi có xe máy | Mất mọi biên, 40 km/h, ô tô trước cách 25 m. a) xe máy chen vào giữa; b) chen vào rồi tạt ra; c) xe máy đảo gần vạch, không vào hành lang bám; d) xe máy đi trước ô tô | PP-SWR-170 (c, d), 171 (a, b), 172 (a, b), 173 (a, b), 175 (c, d, vòng kín), 177 |
+| S40 | Đường không vạch, chỉ còn mép | LCC. a) rộng 3,5 m, 50 km/h; b) rộng 2,5 m, 40 km/h; c) cua R = 250 m, 60 km/h; d) rộng 5,5 m | PP-SWR-050, 051 (vòng kín), 070 (vòng kín), 147, 148 (vòng kín) |
+| S41 | Đèo | LCC, camera thấy ngắn. a) cua chữ S R = 80 m, 40 km/h; b) R = 45 m, 30 km/h; c) cua tay áo R = 25 m, 20 km/h; d) R = 60 m ở 50 km/h (3,2 m/s²), khối dọc bỏ qua LateralLimits; e) cua khuất R = 60 m, camera thấy 25 m. Bán kính: nhóm tự thống nhất, chưa đối chiếu TCVN 4054 | PP-SWR-001, 003, 005 (d), 006 (d), 007 (d, vòng kín), 050, 051 (vòng kín), 067, 070 (vòng kín) |
 
 ### 5.1 Bài thử theo văn bản {#benchmark-regulatory}
 
@@ -275,9 +292,16 @@ Mỗi bài thử của văn bản ứng với kịch bản nào. Bài thử củ
 | Euro NCAP LSS 7.2.4.1, 7.2.4.2; SA 4.3.3 | ELK mép đường, vạch liền | Mép đường phía hành khách: chỉ mép đường, hoặc vạch giữa đứt và không có vạch sát mép. Vạch liền: hai phía. v_lat 0,2–0,6 m/s bước 0,1 | DTLE ≥ −0,1 m (mép đường), ≥ −0,3 m (vạch) | S5, S6 | |
 | Euro NCAP LSS 7.2.4.3; SA 4.3.3.4 | ELK xe ngược chiều | Xe kia cách mép trong vạch giữa 1,5 m, chồng 10 % nếu không can thiệp; phía tài xế; v_lat 0,2–0,6 m/s | Không va chạm | S7 | |
 | Euro NCAP LSS 7.2.4.4; SA 4.3.3.4 | ELK xe đang vượt | Cùng 72 km/h, và 80 so với 72 km/h; không chủ ý v_lat 0,2–0,6 m/s; chủ ý có xi-nhan 1,0 ± 0,5 s, v_lat 0,5–0,7 m/s, cung R = 800 m | Không va chạm | S8 | |
+| Euro NCAP LDC 3.2.1, 3.2.2 | ELK ô tô ngược chiều, đang vượt (2026) | Ngược chiều cùng tốc độ 50–100 km/h, v_lat 0,3–0,6; đang vượt nhanh hơn 10 km/h, 0,2–0,7, có xi-nhan 0,5–0,7 | Không va chạm | S33 | Chỉ lấy tốc độ trong ODD của ELK (từ 70 km/h); xi-nhan thử thêm 0,4 |
+| Euro NCAP LDC 3.2.3, 5.2.3.1 | ELK xe máy ngược chiều | Xe máy cách mép trong vạch 1,0 m, 50–100 km/h, v_lat 0,3–0,6, điểm va chạm 110 % | Không va chạm, khe hở trên 0,3 m | S31 | Như trên |
+| Euro NCAP LDC 3.2.4, 5.2.3.1 | ELK xe máy đang vượt | Xe máy nhanh hơn 10 km/h, 1,0 m, v_lat 0,2–0,7, điểm va chạm 25 % | Không va chạm, khe hở trên 0,3 m | S32 | Như trên |
+| Euro NCAP LDC 3.1.3, 5.2.2.1 | ELK mép đường (2026) | Phía hành khách, 50–100 km/h, v_lat 0,2–0,7 | DTLE ≥ −0,1 m | S34 (a, b, c) | Chỉ từ 70 km/h; rào sát làn (d, e, f) là ca thêm của nhóm |
+| R171 Annex 4, 4.2.5.2.4 | Xe trước phanh | 50 km/h, phanh tới 4 m/s², lệch tâm tới 0,5 m; thử thêm trong cua | Không đổi cách điều khiển bất hợp lý | S35 (a, b) | Chấm phần ngang |
+| R171 Annex 4, 4.2.5.2.5 | Xe trước cắt ra | 70 so với 50 km/h, 1,5 m/s², TTC 3 s tới vật đứng yên | Như trên | S35 (e, f) | Vật phía trước chạy 20 km/h vì ACC chạy thử không phanh cho vật đứng yên |
+| R171 Annex 4, 4.2.5.2.6 | Xe cắt vào | 50 so với 10 km/h, TTC 0 s; 120 so với 70 km/h, TTC 1,5 s | Như trên | S35 (c, d, g) | TTC 3 s trở lên vì ACC chạy thử chỉ giảm tới 3 m/s² |
 | R79 Annex 8, 2.4 | Cách đo a_y và jerk | Tại trọng tâm, lấy mẫu ≥ 100 Hz, lọc Butterworth bậc 4 cắt 0,5 Hz, jerk trung bình trượt 0,5 s của đạo hàm | — | LCC, LKA, ELK vòng kín | Chấm trên Trajectory. Giá trị xe thật là thông tin (mục 8.2) |
 
-Lưới chuẩn ghi từng hàng trong `*.protocol.xosc`, chạy ở regression và full. Euro NCAP lấy cả hai phía cho vạch, phía hành khách cho mép đường và phía tài xế cho xe mục tiêu. Lưới Euro NCAP chọn bề rộng giữa biên trong 3,7 m theo mục 6.1.3.1 để áp dụng cùng hình học cho các profile. Lưới EU dùng hai phía và v_lat 0,2, 0,5 m/s. Các neo và lấy mẫu độ phủ dùng các phân phối riêng.
+Lưới chuẩn ghi từng hàng trong `*.protocol.xosc`, chạy ở regression và full. Euro NCAP lấy cả hai phía cho vạch, phía hành khách cho mép đường và phía tài xế cho xe mục tiêu. Lưới Euro NCAP chọn bề rộng giữa biên trong 3,7 m theo mục 6.1.3.1 để áp dụng cùng hình học cho các profile. Lưới EU dùng hai phía và v_lat 0,2, 0,5 m/s. Các neo và lấy mẫu độ phủ dùng các phân phối riêng. Lưới Euro NCAP LDC của S31–S34 dùng tốc độ 70–100 km/h (đang vượt tới 120 km/h), d2 của CA 002 2.1 và điểm va chạm tiêu chuẩn, chạy ở bộ Đầy đủ.
 
 ### 5.2 Kịch bản chức năng, logic, cụ thể {#benchmark-scenario-levels}
 
@@ -310,6 +334,8 @@ Tham số riêng (bán kính, v_lat, xe khác…) và dải của chúng khai tr
 | Smoke | Neo; VP-0; một seed | Mỗi lần sửa code |
 | Hồi quy | Neo và biên; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
 | Đầy đủ | Bốn cách chọn; profile và seed theo bảng dưới | Trước mỗi baseline |
+
+Bộ Hồi quy chỉ chạy neo của S29–S41, F27 và F28; biên, lưới chuẩn và lấy mẫu của các mã này chạy ở bộ Đầy đủ (nhóm tự thống nhất).
 
 Profile ở bộ Hồi quy và Đầy đủ; seed ở bộ Đầy đủ (nhóm tự thống nhất):
 
@@ -381,8 +407,8 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | Thời điểm | Cách đặt | Ca chủ |
 |---|---|---|
 | LCC đang chạy ổn định | Giờ bắt đầu của lỗi | S1 (a, c) |
-| Lúc LKA hoặc ELK kích hoạt | Chu kỳ đầu tiên InterventionStatus báo pha ACTIVE của chức năng đó | S4 (a), S5 (a) |
-| Giữa lúc can thiệp | 0,2 s sau thời điểm trên (nhóm tự thống nhất) | S4 (a), S5 (a) |
+| Lúc LKA hoặc ELK kích hoạt | Chu kỳ đầu tiên InterventionStatus báo pha ACTIVE của chức năng đó | S4 (a), S5 (a). F01, F02, F04, F06, F20 thêm S6 (a), S7 (b), S8 (b), S21 (a). F26: S6 (a), S20 (d, e) |
+| Giữa lúc can thiệp | 0,2 s sau thời điểm trên (nhóm tự thống nhất) | Như dòng trên |
 
 - Thời điểm đọc từ output của planner, như bên chấm thấy. Planner không vào pha ACTIVE thì lỗi không được bơm; ca vẫn chấm requirement về can thiệp, báo cáo ghi "không được chấm" và không tính là đạt dưới lỗi.
 - Lỗi kéo dài suốt ca (F13, F14, F18) không có thời điểm.
@@ -414,6 +440,9 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | F23 | Toàn vẹn | LongitudinalPlan ngoài dải | Ngoài dải của Interface Control Document 5.7, 0,5 s. a) `v` = 3,4·10³⁸ m/s mọi điểm (đầu cao float32); b) `v` = 500 m/s; c) `a` = 50 m/s²; d) chỉ điểm 30 có `v` = −5 m/s | PP-SWR-156 |
 | F24 | Lane model | Biên phía nguy hiểm nhảy ra xa khi đang can thiệp | Biên phía xe đang trôi tới nhảy ra xa, không có cờ. a) 0,3 m; b) 0,6 m; c) 1,0 m, a–c giữ 1 s rồi về; d) 0,6 m, quay lại sau một frame; e) trôi dần 0,5 m trong 0,5 s. Chạy trên S4a, S5a, S6a và S20a khi bắt đầu can thiệp và sau đó 0,2 s. Thêm b, d trên S20d/e sau ACTIVE 0,2 s. Với ca ROAD_EDGE, xác nhận planner nhận frame đã đổi mép đúng phía trong lần ELK ROAD_EDGE | PP-SWR-032, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 093 (a–e, vòng kín), 094 (vòng kín) |
 | F25 | LeadTarget | Lỗi xe trước khi đang bám | Trên S22a, bơm từ mốc LCC báo FOLLOW, mặc định trễ 0,2 s. Chạy thêm b trên S22b, 1,65 s sau khi vào FOLLOW. Chấm cả giới hạn 30 m cộng dồn sau khi LeadTarget phục hồi. Báo chưa chấm nếu thiếu frame lỗi tới planner. a) mất một frame; b) ngừng gửi quá timeout; c) `id` nhảy sang xe làn bên; d) nhiễu vị trí và heading × 3; e) loại xe đổi sang MOTORCYCLE | PP-SWR-170 (b trên S22b), 171 (b trên S22b), 172 (b trên S22b, c), 173 (b trên S22b), 176 (a, b, d) |
+| F26 | Lane model | Mép đường phía xe đang trôi tới không ổn định khi ELK can thiệp | Chỉ mép đường. a) nhiễu c0 σ = 0,05 m, 3 s; b) σ = 0,15 m; c) nhảy ra xa 0,3 m mỗi frame thứ hai, 2 s; d) mất 0,2 s; e) mất 1 s; f) nhảy vào gần xe 0,5 m, 1 s; g) độ tin tụt còn 0,4 từng 0,25 s; h) dạt dần ra xa 1,5 m trong 5 s. Mức do nhóm tự thống nhất | PP-SWR-032, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín) |
+| F27 | Lane model | Vạch cũ và vạch tạm chồng nhau, chữ trên mặt đường | Không cờ. a) vạch trái nhảy vào 0,5 m mỗi frame thứ hai, 2 s; b) như a, từng 0,5 s, 3 s; c) cả hai vạch dời 0,5 m từng 0,5 s, 4 s; d) cả hai vạch dạt dần 0,6 m trong 3 s rồi về ngay; e) vạch trái lệch 0,3 m trong 0,1 s, lặp mỗi 0,5 s; f) vạch phải như a. Mức do nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 121 |
+| F28 | Lane model | Tầm nhìn kém: hầm, chói nắng, bóng cầu vượt, nước che, vạch mòn, mưa to | a) vào hầm: nhiễu mức ban đêm và tầm 40 m, 4 s; b) ra hầm: mọi biên dự đoán 0,2 s rồi mất, tổng 0,8 s; c) vạch trái mất 0,3 s mỗi giây; d) nắng chói: nhiễu và tầm 20 m, 2 s; e) mất hai vạch làn mình 1,5 s; f) độ tin hai vạch giảm dần trong 3 s; g) mưa to: nhiễu và tầm 30 m, 4 s. Mức do nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 120 (a, d, g), 123 (c, vòng kín), 124 (b), 147 (e, f), 148 (e, f, vòng kín), 149 (a, d, g, vòng kín) |
 
 ### 6.1 Quét độ trễ và tầm nhìn
 
@@ -428,7 +457,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 
 ### 6.2 Ghép lỗi
 
-1. Mỗi kịch bản và biến thể với từng lỗi một, ở ba thời điểm, vòng hở và vòng kín. Lỗi nhiều mức chạy đủ mức trên biến thể khó nhất, mức giữa trên các biến thể còn lại.
+1. Lỗi bơm một lỗi một lần. Bộ chạy bơm lỗi trên ca chủ ở bảng đầu mục 6, không phải trên mọi kịch bản. Vòng hở: neo S1 (a, c), S4 (a, c), S5 (a, c), S7 (a, b) và F01, F02, F04, F06 trên S1 (a, c), S4 (a), S5 (a), S7 (b), profile VP-0; còn lại chạy vòng kín. Lỗi nhiều mức chạy đủ mức trên ca chủ của mục 6.
 2. Ca gộp, mã cố định:
 
 | Mã | Ca | Lỗi và điều kiện | Ca chủ |
@@ -533,6 +562,8 @@ Không có ngưỡng đạt. Báo cáo giá trị xấu nhất qua mọi seed v�
 | DLC của xe | Nhỏ nhất ở hai phía so với làn thật, trong khi LCC lái và khoảng trống thật mỗi bên ≥ `free_space_min`, vòng kín | Lớn hơn | PP-SWR-070 |
 
 Thời gian tính là thời gian CPU của luồng gọi planner trên máy phát triển, gồm adapter SIL; lúc hệ điều hành ngắt tiến trình không được tính (PP-PR-061). Không đại diện cho ECU trên xe. Chỉ so thời gian tính giữa các lần chạy cùng máy.
+
+S31–S34 báo thêm, không có ngưỡng đạt (Euro NCAP LDC 5.2.1.1.1): tốc độ quay vô lăng lớn nhất trên cửa sổ 0,1 s so với 20–40 °/s theo v_lat 0,2–0,6 m/s, áp khi góc vô lăng đổi từ 5° và từ 70 km/h; khoảng cách từ cầu sau tới biên phía trôi 2 s sau lúc DLC nhỏ nhất so với khoảng cách lúc bắt đầu ca.
 
 Chỉ số của khối Chức năng ADAS (chọn calibration ở P2, P3): số lần kích hoạt thừa trong S10; lệch thời điểm kích hoạt giữa chế độ A và B.
 
@@ -767,3 +798,4 @@ Hai đầu dải của input ở C2. Header giữ hợp lệ để planner dùng
 | 1.56 | 2026-11-26 | Mục 7: thêm lần quét P4 cho `T_end_margin` và `trail_fit_max` (PP-PR-073, 074) |
 | 1.57 | 2026-11-26 | Thêm F24 trên hai ca mép đường trong cua và F25b trên S22b. Cập nhật cách chấm giữ tâm LCC, đích tránh xe lớn, đảo chiều DLC và phạm vi chấm COMPLETED |
 | 1.58 | 2026-11-26 | Thêm S25 đến S28 vào Full với bốn neo mỗi họ. Ghi nhận mục tiêu xe dẫn thay đổi khi mất vạch và thời điểm qua điểm đổi chiều cong trong lần can thiệp |
+| 1.59 | 2026-11-26 | Mở rộng benchmark theo đề xuất đợt A, B, C: S29–S41, F26–F28; lỗi theo pha thêm ca chủ S6, S7, S8, S21; vòng hở cho nhóm neo và lỗi chính; lưới Euro NCAP LDC v1.2; chỉ số lái thông tin; cơ chế mới của simulator (mục 4.5, 4.7, 4.8). Mục 6.2 mục 1 ghi đúng phạm vi bộ chạy đang thực hiện |

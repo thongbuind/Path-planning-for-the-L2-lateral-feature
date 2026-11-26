@@ -48,7 +48,7 @@ python3 -m eval.report_html <thư-mục-suite> [--generation <manifest>] [--conf
 python3 -m eval.report_html <thư-mục-suite> --lang en
 ```
 
-`eval.run_full` sinh ca, chạy B0 rồi mọi lần chạy (`eval.suite --continue-after-b0`), và lập dashboard. B0 trượt hay một bộ B1–B8 trượt đều không dừng lần chạy. Mọi thứ nằm trong `build/benchmark/<thời-gian>-<suite>-<commit>/`: `concrete/` (ca), `suite/` (kết quả như `eval.suite`), `run.log` (đầu ra từng bước, có giờ), `report.html`. Dashboard là các slide 16:9, chỉ để xem và in PDF: tổng quan các bộ, B0, rồi một slide cho mỗi bộ B1–B8 (kết luận, số ca, biểu đồ chính, requirement trượt, ca tệ nhất). Bộ chạy dừng giữa chừng vẫn lập được dashboard, có ghi số lần chạy đã có. Full hiện có 4.733 lượt. Thời gian thực phụ thuộc số tiến trình, phần cứng và mức ghi MCAP. MCAP mặc định chỉ ghi lần chạy có trượt; `--mcap all` cho full tốn khoảng 15 GB.
+`eval.run_full` sinh ca, chạy B0 rồi mọi lần chạy (`eval.suite --continue-after-b0`), và lập dashboard. B0 trượt hay một bộ B1–B8 trượt đều không dừng lần chạy. Mọi thứ nằm trong `build/benchmark/<thời-gian>-<suite>-<commit>/`: `concrete/` (ca), `suite/` (kết quả như `eval.suite`), `run.log` (đầu ra từng bước, có giờ), `report.html`. Dashboard là các slide 16:9, chỉ để xem và in PDF: tổng quan các bộ, B0, rồi một slide cho mỗi bộ B1–B8 (kết luận, số ca, biểu đồ chính, requirement trượt, ca tệ nhất). Bộ chạy dừng giữa chừng vẫn lập được dashboard, có ghi số lần chạy đã có. Full hiện có 7.322 lượt. Thời gian thực phụ thuộc số tiến trình, phần cứng và mức ghi MCAP. MCAP mặc định chỉ ghi lần chạy có trượt; `--mcap all` cho full tốn khoảng 15 GB.
 
 Lệnh `--lang en` tạo `report-en.html` và `report-en-details.html` từ dữ liệu đã chạy. Hai trang dùng cùng ID ca, requirement và bằng chứng với bản tiếng Việt.
 
@@ -60,13 +60,15 @@ Thay `smoke` bằng `regression` hoặc `full` để sinh hai bộ còn lại. `
 
 | Bộ | Cách chọn | Profile | Seed | Lượt chạy hiện tại |
 |---|---|---|---|---|
-| Smoke | Mọi neo đã hỗ trợ trừ S19, S8 late và F04 trên ca LKA/ELK. Lỗi theo pha chọn F24a trên S20a, F24b trên S20d và F25b trên S22a | VP-0 | 1 | 221 (1,17 giờ mô phỏng) |
-| Regression | Neo, biên, lưới chuẩn | Neo kịch bản, lưới chuẩn, G01: VP-0…VP-5. Neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Ô có nhiễu: 1, 2 | 2.315 (12,70 giờ mô phỏng) |
-| Full | Neo, biên, pairwise, Latin hypercube, lưới chuẩn | Như regression | 1. Neo có nhiễu: 1…10; điểm lấy mẫu, ca theo pha có nhiễu: 1, 2 | 4.733 (27,33 giờ mô phỏng) |
+| Smoke | Mọi neo đã hỗ trợ trừ S19, S8 late và F04 trên ca LKA/ELK. Lỗi theo pha chọn F24a trên S20a, F24b trên S20d và F25b trên S22a | VP-0 | 1 | 311 (1,56 giờ mô phỏng) |
+| Regression | Neo, biên, lưới chuẩn | Neo kịch bản, lưới chuẩn, G01: VP-0…VP-5. Neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Ô có nhiễu: 1, 2 | 3.197 (16,96 giờ mô phỏng) |
+| Full | Neo, biên, pairwise, Latin hypercube, lưới chuẩn | Như regression | 1. Neo có nhiễu: 1…10; điểm lấy mẫu, ca theo pha có nhiễu: 1, 2 | 7.322 (40,17 giờ mô phỏng) |
 
 Ca lỗi chạy trên hai đường chủ S1a (cua nhẹ) và S1c (cua chạm aysmax), như M1; lỗi của `event_faults` chạy thêm trên S4a, S5a lúc pha ACTIVE và 0,2 s sau. Regression và full chạy thêm F24b/d trên S20d/e sau ACTIVE 0,2 s, với các ca S20d/e không lỗi cùng profile và seed làm đối chứng. F25b trên S22b ngắt LeadTarget 1,65 s sau khi LCC vào FOLLOW để kiểm giới hạn cộng dồn 30 m. Báo cáo ghi lượt chưa chấm khi không quan sát được lỗi ở đầu vào planner. Mã ca lỗi ghi đường chủ, ví dụ `F06-e-S1c-VP-0-<hash>`.
 
 Full có thêm S25 cho hành lang ô tô và xe máy, S26 cho làn bên kết thúc, S27 cho đổi xe dẫn khi mất vạch và S28 cho can thiệp qua điểm đổi chiều cong. Bốn họ có 16 neo trên sáu profile.
+
+Cả ba bộ có thêm S29–S41: làn hỗn hợp (S29), biên điều kiện bám xe (S30, S39), Euro NCAP Lane Departure Collisions v1.2 (S31–S34), xe trước phanh, cắt vào, cắt ra theo R171 (S35), đường Việt Nam (S36–S38, S40, S41). F26 (mép đường không ổn định) chỉ bơm theo pha ELK; F27 (vạch tạm chồng vạch cũ) và F28 (tầm nhìn kém) chạy trên S1a, S1c ở regression và full. Regression chỉ chạy neo của các mã mới (`anchor_only`); lưới `Euro NCAP LDC` của S31–S34 (152 hàng) chạy ở full. `fault_event_groups` thêm F01, F02, F04, F06, F20 lúc ELK trên S6a, S7b, S8b, S21a. `open_loop` chạy thêm vòng hở cho các neo và cặp lỗi, ca chủ khai trong file bộ chạy.
 
 S9a có lượt chạy chung và hai lượt độc lập cho PP-SWR-181. Để chạy lại một lượt độc lập, dùng `eval.runner` với `--planner-only lcc` hoặc `--planner-only lkaelk`.
 
@@ -88,13 +90,14 @@ S14 luôn có cả ACC đọc và bỏ qua LateralLimits. `eval.suite` chạy `-
 
 ## Supported simulator subset
 
-Adapter hỗ trợ một ego trên đường phẳng từ một đến ba làn có bề rộng không đổi. Hình học dùng `line`, `arc`, `spiral` và biên cố định. Trạng thái ban đầu dùng `RoadPosition`, `Orientation`, `SpeedAction`. Kết thúc dùng `SimulationTimeCondition`.
+Adapter hỗ trợ một ego trên đường phẳng từ một đến ba làn mỗi phía; đường bề rộng không đổi có thể có mép đường và rào chắn, đường bề rộng đổi chỉ có vạch. Hình học dùng `line`, `arc`, `spiral` và biên cố định. Trạng thái ban đầu dùng `RoadPosition`, `Orientation`, `SpeedAction`. Kết thúc dùng `SimulationTimeCondition`.
 
 | Phần mở rộng | Ý nghĩa |
 |---|---|
 | Vehicle `Properties`, `pp:adapter=single-ego-v1` | Nhận diện contract của adapter |
 | `pp:profile` | Vehicle profile simulator; file cụ thể cập nhật bề rộng, wheelbase và khối lượng của Vehicle |
 | `pp:acc` | `off`, `on`, `ignore_limits` như simulator hiện có |
+| `pp:acc_set_mps` | Tốc độ đặt của ACC chạy thử khi khác tốc độ ban đầu |
 | `pp:camera_view_m`, `pp:camera_view_start_m` | Điểm cuối và điểm đầu tầm nhìn của camera trong `base_link` [m], mặc định 80 và 0; tuỳ chọn. Điểm cuối trong 10–126 m, giới hạn xử lý của planner (Interface Control Document 5.1) |
 | `pp:hwa_request_s`, `pp:hold_until_hwa` | Thời điểm yêu cầu HWA và giữ offset/góc đến khi HWA bắt đầu |
 | `pp:hwa_view_gate` | `true`: HWA theo kịch bản rời REQUEST khi thời gian nhìn trước quá ngắn (Software Qualification Test Specification 4.8); dùng ở F22 |
@@ -103,6 +106,7 @@ Adapter hỗ trợ một ego trên đường phẳng từ một đến ba làn c
 | `CustomCommandAction type="pp:departure:v1"` | Dựng cung tạo trôi, tín hiệu tài xế, lực ngang và vị trí ban đầu của xe mục tiêu theo Software Qualification Test Specification mục 4.8. Ca late bơm REQUEST tại thời điểm danh định vượt vạch |
 | `CustomCommandAction type="pp:lane_fault:v1"` | JSON có `kind`, `start_s`, `duration_s`, `lines`, `value`, `sigma_c0`, `sigma_c1`; áp dụng theo thời điểm chụp frame; duration −1 là tới cuối ca. `view_short`, `view_flicker`, `view_extend` (F22) dùng `value` là tầm nhìn [m], > 0; `view_extend` được vượt 126 m để kiểm planner cắt an toàn |
 | `CustomCommandAction type="pp:lane_fault:v1"`, thêm | `edges` (0 trái, 1 phải) cho `lose_line`, `fade_line`, `confidence`; `lose_all` (F05): mọi biên PREDICTED trong `value` s rồi LOST; `confidence` đặt độ tin bằng `value`, hoặc giữa hai calibration parameter qua `value_between` (F21 e) |
+| `CustomCommandAction type="pp:lane_fault:v1"`, lỗi mở rộng | `adopt_outer` (vạch 1 hoặc 2 trong `lines` nhận vạch ngoài cùng phía, vạch ngoài thành LOST, bề rộng báo theo cặp mới); `line_type` (`value` là LineType); `noise` có `edges` thì nhiễu cả mép đường, `lines` được rỗng; `period_s`, `duty`: lỗi chỉ có hiệu lực ở phần đầu mỗi chu kỳ |
 | `CustomCommandAction type="pp:channel_fault:v1"` | `kind` (drop, burst, jitter, late, stop, future_stamp, counter_repeat, counter_jump, counter_stuck, invalid, crc), `channel`, `start_s`, `duration_s`, `value` [ms], `every`, `count`; chọn message theo chỉ số trên kênh (`sim/faults/channel.py`). Counter lặp, nhảy, đứng yên, `valid = false`, CRC sai có ca tham chiếu cùng seed (PP-SWR-129, 130) |
 | `CustomCommandAction type="pp:sensor_fault:v1"` | `kind` (noise, bias, scale), `signal` (yaw_rate, accel_x, accel_y, speed, steering_angle, lateral_velocity), `value` theo SI; F07, F08 |
 | `CustomCommandAction type="pp:clock_fault:v1"` | `kind` (drift, sync_loss), `ecu` (camera, adas), `value` [ppm]; F14 |
@@ -112,10 +116,11 @@ Adapter hỗ trợ một ego trên đường phẳng từ một đến ba làn c
 | `pp:road_mu`, `pp:eps_delay_s`, `pp:perception_noise_scale`, `pp:camera_latency_ms` | Môi trường của ca (Software Qualification Test Specification 4.1): μ mặt đường, trễ EPS thật (planner vẫn nhận VehicleConfig), hệ số σ của ObjectList, trễ camera |
 | `pp:faults` | Tên các định nghĩa lỗi đã ghép vào ca, ghi bởi bộ sinh; dùng để suy L3, L4 |
 | `CustomCommandAction type="pp:traffic_speed:v1"` | `entity`, `profile` [[t_s, v_mps], ...]: tốc độ xe khác tuyến tính từng đoạn, bắt đầu ở t = 0 bằng tốc độ ban đầu (S11) |
-| `CustomCommandAction type="pp:traffic_lateral:v1"` | `entity`, `start_s`, `duration_s`, `target_offset_m`: xe khác đổi làn hoặc cắt vào (S3b, S8b, S11 d) |
+| `CustomCommandAction type="pp:traffic_lateral:v1"` | `entity`, `start_s`, `duration_s`, `target_offset_m`: xe khác đổi làn hoặc cắt vào (S3b, S8b, S11 d); nhiều lệnh cho một xe là các lần nối tiếp, không chồng thời gian (S38, S39) |
 | `CustomCommandAction type="pp:requests:v1"` | `events`: [{`at_s`, `requests` [[state, side, elk_reason] × HWA, LKA, ELK], `driver_override`}]; chuỗi FunctionRequests định sẵn ở chế độ `scripted` (S9, S16) |
 | `"enabled"` trong JSON của mọi lệnh; `pp:present` của xe khác | Bật, tắt lệnh hoặc xe theo biến thể; xe khác chỉ nhận thuộc tính `pp:present` |
 | `pp:expect_intervention` `none` | Khối ADAS không được gửi REQUEST; có REQUEST thì ca không chấm planner (lỗi phía test) |
+| `pp:departure:v1` `target_offset_m`, `impact_pct`, `impact_ref` | Khoảng từ mép trong vạch tới tâm xe mục tiêu (mặc định 1,5 m); điểm va chạm theo Euro NCAP LDC 1.2.1 (bỏ trống thì đồng bộ theo LSS 7.2.4); điểm chuẩn `edge` (ô tô) hoặc `centre` (xe máy) |
 | `pp:departure:v1` `repeat_trigger`, `torque_windows` | Lần đánh lái lặp theo pha của planner; khoảng tài xế giữ mô-men (≥ 3,0 Nm thì EPS theo tài xế) |
 | `pp:requests:v1` event có `trigger` | `at_s` tính từ lần đầu một pha của planner |
 | `pp:departure:v1` `repeats` | [[t_start_s, 1 hoặc −1], ...]: tài xế trôi lại, cùng chiều hoặc ngược chiều (S16, S8c) |

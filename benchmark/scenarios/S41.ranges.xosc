@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S41" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S41.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="curvature_scale">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="0.8" upperLimit="1.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="direction">
+        <DistributionSet>
+          <Element value="-1.0" />
+          <Element value="1.0" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

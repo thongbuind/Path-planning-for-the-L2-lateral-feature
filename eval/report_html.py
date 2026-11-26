@@ -500,7 +500,7 @@ def names_from_sqts(lang="vi"):
     return names, groups
 
 
-DOCS = ("R79", "R171", "EU 2021/646", "Euro NCAP LSS")
+DOCS = ("R79", "R171", "EU 2021/646", "Euro NCAP LSS", "Euro NCAP LDC")
 
 DOC_DESC = {
     "R79": ("Xe giữ tốc độ không đổi trong cua, tài xế không tác động vô lăng. Cua cần 80–90 % aysmax (S1 g), cua cần hơn aysmax + 0,3 m/s² (S1b), xe ở làn bên áp sát hoặc chuyển làn (S7, S8).",
@@ -511,6 +511,8 @@ DOC_DESC = {
                     "DTLM không vượt −0,3 m; không mất hỗ trợ lái đột ngột sau khi ghi đè."),
     "Euro NCAP LSS": ("72 km/h, cung R = 1200 m, v_lat 0,2–0,6 m/s bước 0,1, hai phía: LKA vạch đứt và vạch liền (S4), ELK mép đường và vạch liền (S5, S6), xe ngược chiều (S7), xe đang vượt (S8).",
                       "DTLE ≥ −0,3 m (vạch), ≥ −0,1 m (mép đường); không va chạm."),
+    "Euro NCAP LDC": ("Bản 2026, phần trong ODD (ELK từ 70 km/h): ô tô và xe máy ngược chiều, đang vượt (S31, S32, S33); mép đường tới 100 km/h, v_lat 0,2–0,7 m/s (S34).",
+                      "Không va chạm, khe hở tới xe ≥ 0,3 m; DTLE mép đường ≥ −0,1 m."),
 }
 
 TEST_TITLE = {

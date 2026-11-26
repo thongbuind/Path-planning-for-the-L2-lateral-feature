@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S30" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S30.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="f1_start_s">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="2.8" upperLimit="3.2" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="lead_s_m">
+        <DistributionRange stepWidth="0.5">
+          <Range lowerLimit="40.0" upperLimit="43.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

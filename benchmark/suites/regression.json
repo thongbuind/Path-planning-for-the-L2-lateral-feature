@@ -28,7 +28,20 @@
     "S20",
     "S21",
     "S22",
-    "S23"
+    "S23",
+    "S29",
+    "S30",
+    "S31",
+    "S32",
+    "S33",
+    "S34",
+    "S35",
+    "S36",
+    "S37",
+    "S38",
+    "S39",
+    "S40",
+    "S41"
   ],
   "faults": [
     "F01",
@@ -53,7 +66,9 @@
     "F21",
     "F22",
     "F23",
-    "F25"
+    "F25",
+    "F27",
+    "F28"
   ],
   "methods": [
     "anchor",
@@ -174,6 +189,14 @@
       "hosts": [["S22", "b", "lcc_follow"]],
       "offsets_s": [1.65],
       "anchors": ["b"]
-    }
-  }
+    },
+    "F26": {"hosts": [["S6", "a", "elk_active"], ["S20", "d", "elk_active"], ["S20", "e", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a", "b", "c", "d", "e", "f", "g", "h"]},
+    "F01_elk": {"fault": "F01", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["c"]},
+    "F02_elk": {"fault": "F02", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a", "c"]},
+    "F04_elk": {"fault": "F04", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a", "b"]},
+    "F06_elk": {"fault": "F06", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a", "b"]},
+    "F20_elk": {"fault": "F20", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a"]}
+  },
+  "anchor_only": ["S29", "S30", "S31", "S32", "S33", "S34", "S35", "S36", "S37", "S38", "S39", "S40", "S41", "F27", "F28"],
+  "open_loop": {"profile": "VP-0", "anchors": [["S1", "a"], ["S1", "c"], ["S4", "a"], ["S4", "c"], ["S5", "a"], ["S5", "c"], ["S7", "a"], ["S7", "b"]], "faulted": {"faults": ["F01", "F02", "F04", "F06"], "hosts": ["S1a", "S1c", "S4a", "S5a", "S7b"]}}
 }

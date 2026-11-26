@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / 'benchmark' / 'schema'
 TOKEN = re.compile(r'\$([A-Za-z_][A-Za-z0-9_]*)')
 CAMERA_VIEW_MAX_M = 126.0
+PROTOCOLS = ('', 'Euro NCAP LSS', 'EU 2021/646', 'Euro NCAP LDC')
 
 
 def number(value):
@@ -544,13 +545,13 @@ def fault_from_command(command):
     spec['lines'] = tuple(spec['lines'])
     fault = LaneFault(**spec)
     if (fault.start_s < 0 or (fault.duration_s is not None and fault.duration_s <= 0)
-            or not fault.lines or any(i not in (0, 1, 2, 3) for i in fault.lines)
+            or not (fault.lines or fault.edges) or any(i not in (0, 1, 2, 3) for i in fault.lines)
             or fault.sigma_c0 < 0 or fault.sigma_c1 < 0
             or (fault.kind == 'fade_line' and fault.value <= 0)
             or (fault.kind.startswith('view_') and not fault.value > 0)
             or any(i not in (0, 1) for i in fault.edges)):
         raise ValueError('invalid lane fault parameters')
-    for v in (fault.start_s, fault.value, fault.sigma_c0, fault.sigma_c1):
+    for v in (fault.start_s, fault.value, fault.sigma_c0, fault.sigma_c1, fault.period_s, fault.duty):
         number(v)
     if fault.duration_s is not None:
         number(fault.duration_s)
@@ -589,7 +590,7 @@ def load_scenario(path, overrides=None):
     required = {'pp:adapter', 'pp:profile', 'pp:acc', 'pp:hwa_request_s', 'pp:hold_until_hwa'}
     optional = {'pp:camera_view_m', 'pp:camera_view_start_m', 'pp:adas_mode', 'pp:lka_enabled', 'pp:elk_enabled',
                 'pp:expect_intervention', 'pp:protocol', 'pp:hwa_view_gate', 'pp:expected_outcome',
-                'pp:can_bus', 'pp:realism', 'pp:loop', 'pp:faults'} | set(SIM_PROPERTIES)
+                'pp:can_bus', 'pp:realism', 'pp:loop', 'pp:faults', 'pp:acc_set_mps'} | set(SIM_PROPERTIES)
     if not required <= set(properties) <= required | optional:
         raise ValueError('unsupported or missing simulator properties')
     if properties.get('pp:adapter') != 'single-ego-v1':
@@ -673,7 +674,11 @@ def load_scenario(path, overrides=None):
             if set(spec) != {'entity', 'start_s', 'duration_s', 'target_offset_m'} or spec['entity'] not in names:
                 raise ValueError('pp:traffic_lateral:v1 needs entity, start_s, duration_s, target_offset_m')
             i = names.index(spec.pop('entity'))
-            traffic[i] = replace(traffic[i], lateral_motion=LateralMotion(**{k: number(v) for k, v in spec.items()}))
+            motion = LateralMotion(**{k: number(v) for k, v in spec.items()})
+            if traffic[i].lateral_motion is None:
+                traffic[i] = replace(traffic[i], lateral_motion=motion)
+            else:
+                traffic[i] = replace(traffic[i], next_motions=(*traffic[i].next_motions, motion))
         elif command.get('type') == 'pp:requests:v1':
             request_specs.append(json.loads(command.text or '{}'))
         else:
@@ -693,7 +698,7 @@ def load_scenario(path, overrides=None):
     hwa = properties['pp:hwa_request_s']
     expect = properties.get('pp:expect_intervention', '')
     protocol = properties.get('pp:protocol', '')
-    if expect not in ('', 'LKA', 'ELK', 'late ELK', 'none') or protocol not in ('', 'Euro NCAP LSS', 'EU 2021/646'):
+    if expect not in ('', 'LKA', 'ELK', 'late ELK', 'none') or protocol not in PROTOCOLS:
         raise ValueError('unknown intervention expectation or protocol')
     outcome = properties.get('pp:expected_outcome', '')
     if outcome not in ('', 'drive', 'drive_limited', 'refuse'):
@@ -714,6 +719,7 @@ def load_scenario(path, overrides=None):
         start_s=number(position.attrib['s']), start_offset_m=number(position.attrib['t']),
         start_heading_rad=number(orientation.attrib['h']), hold_until_hwa=flag('hold_until_hwa'),
         acc=properties['pp:acc'], lane_faults=tuple(extra_faults.pop('lane_faults', [])),
+        acc_set_mps=number(properties['pp:acc_set_mps']) if 'pp:acc_set_mps' in properties else None,
         **{name: tuple(items) for name, items in extra_faults.items()},
         can_bus=flag('can_bus'), realism=flag('realism'), loop=properties.get('pp:loop', 'closed') or 'closed',
         camera_view_m=number(properties.get('pp:camera_view_m', 80.0)),
@@ -731,6 +737,8 @@ def load_scenario(path, overrides=None):
         scenario = departure.configure(scenario, **departure_specs[0])
     from eval.sweep import check_sim
     check_sim(scenario)
+    if scenario.acc_set_mps is not None and not 0 < scenario.acc_set_mps <= 130 / 3.6 + 1e-10:
+        raise ValueError('ACC set speed outside benchmark ODD')
     if not 2.5 <= width <= 5.5 or not 0 <= scenario.speed_mps <= 130 / 3.6 + 1e-10:
         raise ValueError('lane width or speed outside benchmark ODD')
     if not (10.0 <= scenario.camera_view_m <= CAMERA_VIEW_MAX_M
@@ -833,6 +841,16 @@ def concrete(path, destination, overrides=None):
 
 
 FAULT_FLAGS = ('pp:hwa_view_gate', 'pp:can_bus', 'pp:realism')
+
+
+def set_open_loop(destination):
+    """Đổi một ca cụ thể sang vòng hở (Software Qualification Test Specification 4.1)."""
+    destination = Path(destination)
+    root = parse(destination)
+    properties = root.find('./Entities/ScenarioObject/Vehicle/Properties')
+    found = next((p for p in properties.findall('Property') if p.get('name') == 'pp:loop'), None)
+    (found if found is not None else node(properties, 'Property', name='pp:loop')).set('value', 'open')
+    write(root, destination)
 
 
 def inject(destination, faults, trigger=None, offset_s=0.0, sim=None):

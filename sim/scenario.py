@@ -30,6 +30,8 @@ class Scenario:
     # Khi có ACC, speed_mps là tốc độ đặt. ignore_limits vẫn chạy ACC nhưng không đọc
     # LateralLimits.
     acc: str = "off"
+    # Tốc độ đặt của ACC khi khác tốc độ ban đầu; None là bằng tốc độ ban đầu.
+    acc_set_mps: float | None = None
     camera_view_m: float = 80.0
     camera_view_start_m: float = 0.0
     hwa_view_gate: bool = False

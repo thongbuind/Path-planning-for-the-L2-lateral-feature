@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S35" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S35.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Xe trước phanh 4 m/s² từ 50 km/h, đường thẳng" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Xe trước phanh 4 m/s² trong cua R = 300 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S35b.xodr" />
+            <ParameterAssignment parameterRef="lead_t_m" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Ô tô cắt vào từ phải, 120 so với 70 km/h, TTC 3 s" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="lead_t_m" value="-3.5" />
+            <ParameterAssignment parameterRef="lead_s_m" value="227.1" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="true" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="false" />
+            <ParameterAssignment parameterRef="duration_s" value="12.0" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,19.444444444444446],[10,19.444444444444446]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Ô tô chậm cắt vào từ phải, 50 so với 10 km/h, a_y 0,5 m/s²" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="2.7777777777777777" />
+            <ParameterAssignment parameterRef="lead_t_m" value="-3.5" />
+            <ParameterAssignment parameterRef="lead_s_m" value="232.5" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="true" />
+            <ParameterAssignment parameterRef="lead_lat_duration_s" value="6.36" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="false" />
+            <ParameterAssignment parameterRef="duration_s" value="16.0" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,2.7777777777777777],[10,2.7777777777777777]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Xe trước cắt ra, lộ xe chậm 20 km/h" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="false" />
+            <ParameterAssignment parameterRef="lead_t_m" value="0.0" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="true" />
+            <ParameterAssignment parameterRef="lead_lat_start_s" value="4.0" />
+            <ParameterAssignment parameterRef="lead_lat_target_m" value="3.5" />
+            <ParameterAssignment parameterRef="second_present" value="true" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="f" />
+            <ParameterAssignment parameterRef="description" value="Xe trước cắt ra trong cua R = 500 m" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S35f.xodr" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="false" />
+            <ParameterAssignment parameterRef="lead_t_m" value="0.0" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="true" />
+            <ParameterAssignment parameterRef="lead_lat_start_s" value="4.0" />
+            <ParameterAssignment parameterRef="lead_lat_target_m" value="3.5" />
+            <ParameterAssignment parameterRef="second_present" value="true" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="g" />
+            <ParameterAssignment parameterRef="description" value="Xe tải cắt vào trong cua R = 400 m, 70 so với 50 km/h" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S35g.xodr" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_t_m" value="-3.5" />
+            <ParameterAssignment parameterRef="lead_s_m" value="170.8" />
+            <ParameterAssignment parameterRef="lead_width_m" value="2.5" />
+            <ParameterAssignment parameterRef="lead_length_m" value="12.0" />
+            <ParameterAssignment parameterRef="lead_category" value="truck" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="true" />
+            <ParameterAssignment parameterRef="lead_lat_duration_s" value="5.03" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="false" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="F27" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="F27.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Vạch trái nhảy vào 0,5 m mỗi frame thứ hai, 2 s" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Vạch trái nhảy vào 0,5 m từng 0,5 s, 3 s" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1]" />
+            <ParameterAssignment parameterRef="fault_value" value="-0.5" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="3.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="1.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="fault_ramp_s" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Cả hai vạch dời 0,5 m từng 0,5 s, 4 s" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1,2]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.5" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="4.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="1.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="fault_ramp_s" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Vạch tạm: cả hai vạch dạt dần 0,6 m trong 3 s rồi về ngay" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1,2]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.6" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="4.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="fault_ramp_s" value="3.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Chữ hoặc gờ giảm tốc: vạch trái lệch 0,3 m trong 0,1 s, lặp mỗi 0,5 s" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1]" />
+            <ParameterAssignment parameterRef="fault_value" value="-0.3" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="3.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.5" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.2" />
+            <ParameterAssignment parameterRef="fault_ramp_s" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="f" />
+            <ParameterAssignment parameterRef="description" value="Vạch phải nhảy vào 0,5 m mỗi frame thứ hai, 2 s" />
+            <ParameterAssignment parameterRef="fault_lines" value="[2]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.5" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="2.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.1" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="fault_ramp_s" value="0.0" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

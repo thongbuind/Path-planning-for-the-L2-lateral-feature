@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="8" name="S41b" version="1.0" />
+  <road name="S41b" length="410.0" id="1" junction="-1" rule="RHT">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.0" length="60.0">
+        <line />
+      </geometry>
+      <geometry s="60.0" x="60.0" y="0.0" hdg="0.0" length="25.0">
+        <spiral curvStart="0.0" curvEnd="0.022222222222222223" />
+      </geometry>
+      <geometry s="85.0" x="84.80778663019808" y="2.302088076787251" hdg="0.2777777777777778" length="25.0">
+        <arc curvature="0.022222222222222223" />
+      </geometry>
+      <geometry s="110.0" x="105.77587700953706" y="15.318560575251844" hdg="0.8333333333333334" length="25.0">
+        <spiral curvStart="0.022222222222222223" curvEnd="0.0" />
+      </geometry>
+      <geometry s="135.0" x="118.84536239149556" y="36.52974721941425" hdg="1.1111111111111112" length="25.0">
+        <spiral curvStart="0.0" curvEnd="-0.022222222222222223" />
+      </geometry>
+      <geometry s="160.0" x="131.91484777345406" y="57.74093386357666" hdg="0.8333333333333334" length="25.0">
+        <arc curvature="-0.022222222222222223" />
+      </geometry>
+      <geometry s="185.0" x="152.88293815279303" y="70.75740636204125" hdg="0.2777777777777778" length="25.0">
+        <spiral curvStart="-0.022222222222222223" curvEnd="0.0" />
+      </geometry>
+      <geometry s="210.0" x="177.6907247829911" y="73.05949443882851" hdg="0.0" length="200.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0" a="5.25" b="0" c="0" d="0" />
+      <laneSection s="0">
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid solid" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>

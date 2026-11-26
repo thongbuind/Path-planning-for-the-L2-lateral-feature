@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S39" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S39.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="move_start_s">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="3.1" upperLimit="3.3" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="moto_s_m">
+        <DistributionRange stepWidth="1.0">
+          <Range lowerLimit="24.9" upperLimit="28.9" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

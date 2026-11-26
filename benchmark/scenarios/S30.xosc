@@ -1,0 +1,166 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="Bám xe khi xe mình 59 km/h, ngay dưới 60 km/h" revMajor="1" revMinor="3" />
+  <ParameterDeclarations>
+    <ParameterDeclaration name="lane_width_m" parameterType="double" value="3.5" />
+    <ParameterDeclaration name="profile" parameterType="string" value="VP-0" />
+    <ParameterDeclaration name="speed_mps" parameterType="double" value="16.38888888888889" />
+    <ParameterDeclaration name="hwa_request_s" parameterType="double" value="0.5" />
+    <ParameterDeclaration name="hold_until_hwa" parameterType="boolean" value="false" />
+    <ParameterDeclaration name="start_s_m" parameterType="double" value="10.0" />
+    <ParameterDeclaration name="start_offset_m" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="start_heading_rad" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="duration_s" parameterType="double" value="9.0" />
+    <ParameterDeclaration name="acc" parameterType="string" value="on" />
+    <ParameterDeclaration name="curvature_scale" parameterType="double" value="1.0" />
+    <ParameterDeclaration name="direction" parameterType="double" value="1.0" />
+    <ParameterDeclaration name="scenario_id" parameterType="string" value="S30" />
+    <ParameterDeclaration name="variant" parameterType="string" value="a" />
+    <ParameterDeclaration name="description" parameterType="string" value="Bám xe khi xe mình 59 km/h, ngay dưới 60 km/h" />
+    <ParameterDeclaration name="road_file" parameterType="string" value="../roads/S30a.xodr" />
+    <ParameterDeclaration name="expected_outcome" parameterType="string" value="drive_limited" />
+    <ParameterDeclaration name="lead_s_m" parameterType="double" value="41.3" />
+    <ParameterDeclaration name="lead_speed_mps" parameterType="double" value="16.38888888888889" />
+    <ParameterDeclaration name="acc_set_mps" parameterType="double" value="16.38888888888889" />
+    <ParameterDeclaration name="camera_view_m" parameterType="double" value="80.0" />
+    <ParameterDeclaration name="lead_lat_enabled" parameterType="boolean" value="false" />
+    <ParameterDeclaration name="lead_lat_start_s" parameterType="double" value="2.4" />
+    <ParameterDeclaration name="lead_lat_duration_s" parameterType="double" value="2.5" />
+    <ParameterDeclaration name="lead_lat_target_m" parameterType="double" value="1.5" />
+    <ParameterDeclaration name="lead_speed_enabled" parameterType="boolean" value="false" />
+    <ParameterDeclaration name="lead_speed_profile" parameterType="string" value="[[0,16.38888888888889],[10,16.38888888888889]]" />
+    <ParameterDeclaration name="f1_enabled" parameterType="boolean" value="true" />
+    <ParameterDeclaration name="f1_kind" parameterType="string" value="lose_line" />
+    <ParameterDeclaration name="f1_lines" parameterType="string" value="[0,1,2,3]" />
+    <ParameterDeclaration name="f1_edges" parameterType="string" value="[0,1]" />
+    <ParameterDeclaration name="f1_value" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f1_start_s" parameterType="double" value="3.0" />
+    <ParameterDeclaration name="f1_duration_s" parameterType="double" value="1.44" />
+    <ParameterDeclaration name="f1_period_s" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f1_duty" parameterType="double" value="0.5" />
+    <ParameterDeclaration name="f1_sigma_c0" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f1_sigma_c1" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f2_enabled" parameterType="boolean" value="false" />
+    <ParameterDeclaration name="f2_kind" parameterType="string" value="lose_line" />
+    <ParameterDeclaration name="f2_lines" parameterType="string" value="[0,1,2,3]" />
+    <ParameterDeclaration name="f2_edges" parameterType="string" value="[0,1]" />
+    <ParameterDeclaration name="f2_value" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f2_start_s" parameterType="double" value="7.1" />
+    <ParameterDeclaration name="f2_duration_s" parameterType="double" value="3.9" />
+    <ParameterDeclaration name="f2_period_s" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f2_duty" parameterType="double" value="0.5" />
+    <ParameterDeclaration name="f2_sigma_c0" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="f2_sigma_c1" parameterType="double" value="0.0" />
+  </ParameterDeclarations>
+  <CatalogLocations />
+  <RoadNetwork>
+    <LogicFile filepath="$road_file" />
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="Ego">
+      <Vehicle name="Ego" vehicleCategory="car">
+        <BoundingBox>
+          <Center x="1.45" y="0" z="0.75" />
+          <Dimensions width="1.9" length="4.9" height="1.5" />
+        </BoundingBox>
+        <Performance maxSpeed="60" maxAcceleration="10" maxDeceleration="10" />
+        <Axles>
+          <FrontAxle maxSteering="0.61" wheelDiameter="0.65" trackWidth="1.6" positionX="2.9" positionZ="0.325" />
+          <RearAxle maxSteering="0" wheelDiameter="0.65" trackWidth="1.6" positionX="0" positionZ="0.325" />
+        </Axles>
+        <Properties>
+          <Property name="pp:adapter" value="single-ego-v1" />
+          <Property name="pp:profile" value="$profile" />
+          <Property name="pp:acc" value="$acc" />
+          <Property name="pp:hwa_request_s" value="$hwa_request_s" />
+          <Property name="pp:hold_until_hwa" value="$hold_until_hwa" />
+          <Property name="pp:expected_outcome" value="$expected_outcome" />
+          <Property name="pp:camera_view_m" value="$camera_view_m" />
+          <Property name="pp:acc_set_mps" value="$acc_set_mps" />
+        </Properties>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Lead">
+      <Vehicle name="Lead" vehicleCategory="car">
+        <BoundingBox>
+          <Center x="0" y="0" z="0.75" />
+          <Dimensions width="1.9" length="4.8" height="1.5" />
+        </BoundingBox>
+        <Performance maxSpeed="60" maxAcceleration="10" maxDeceleration="10" />
+        <Axles>
+          <FrontAxle maxSteering="0.61" wheelDiameter="0.65" trackWidth="1.6" positionX="1.45" positionZ="0.325" />
+          <RearAxle maxSteering="0" wheelDiameter="0.65" trackWidth="1.6" positionX="-1.45" positionZ="0.325" />
+        </Axles>
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <UserDefinedAction>
+          <CustomCommandAction type="pp:lane_fault:v1">{"enabled":$f1_enabled,"kind":"$f1_kind","start_s":$f1_start_s,"duration_s":$f1_duration_s,"lines":$f1_lines,"edges":$f1_edges,"value":$f1_value,"sigma_c0":$f1_sigma_c0,"sigma_c1":$f1_sigma_c1,"period_s":$f1_period_s,"duty":$f1_duty}</CustomCommandAction>
+        </UserDefinedAction>
+        <UserDefinedAction>
+          <CustomCommandAction type="pp:lane_fault:v1">{"enabled":$f2_enabled,"kind":"$f2_kind","start_s":$f2_start_s,"duration_s":$f2_duration_s,"lines":$f2_lines,"edges":$f2_edges,"value":$f2_value,"sigma_c0":$f2_sigma_c0,"sigma_c1":$f2_sigma_c1,"period_s":$f2_period_s,"duty":$f2_duty}</CustomCommandAction>
+        </UserDefinedAction>
+        <UserDefinedAction>
+          <CustomCommandAction type="pp:traffic_lateral:v1">{"enabled":$lead_lat_enabled,"entity":"Lead","start_s":$lead_lat_start_s,"duration_s":$lead_lat_duration_s,"target_offset_m":$lead_lat_target_m}</CustomCommandAction>
+        </UserDefinedAction>
+        <UserDefinedAction>
+          <CustomCommandAction type="pp:traffic_speed:v1">{"enabled":$lead_speed_enabled,"entity":"Lead","profile":$lead_speed_profile}</CustomCommandAction>
+        </UserDefinedAction>
+        <Private entityRef="Ego">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="$start_s_m" t="$start_offset_m">
+                  <Orientation type="relative" h="$start_heading_rad" />
+                </RoadPosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" dynamicsDimension="time" value="0" />
+                <SpeedActionTarget>
+                  <AbsoluteTargetSpeed value="$speed_mps" />
+                </SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="Lead">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="$lead_s_m" t="0.0">
+                  <Orientation type="relative" h="0" />
+                </RoadPosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" dynamicsDimension="time" value="0" />
+                <SpeedActionTarget>
+                  <AbsoluteTargetSpeed value="$lead_speed_mps" />
+                </SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <StopTrigger>
+      <ConditionGroup>
+        <Condition name="end" delay="0" conditionEdge="none">
+          <ByValueCondition>
+            <SimulationTimeCondition value="$duration_s" rule="greaterOrEqual" />
+          </ByValueCondition>
+        </Condition>
+      </ConditionGroup>
+    </StopTrigger>
+  </Storyboard>
+</OpenSCENARIO>

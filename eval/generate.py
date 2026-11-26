@@ -139,8 +139,9 @@ def plan(name):
             anchors = openx.anchors(path)
             selected_anchors = suite.get('fault_anchors', {}).get(sid, anchors) if folder == 'faults' else anchors
             selections = [('anchor', dict(openx.resolve(raw, anchors[v])[1])) for v in selected_anchors]
+            # Mã trong anchor_only chỉ chạy neo ở bộ này; lưới và lấy mẫu của mã chạy ở bộ sâu hơn.
             for method in suite['methods']:
-                if method == 'anchor':
+                if method == 'anchor' or sid in suite.get('anchor_only', []):
                     continue
                 if method == 'protocol':
                     if path.with_suffix('.protocol.xosc').is_file():
@@ -208,6 +209,7 @@ def plan(name):
                     for seed in seeds:
                         runs.append({'case': case_id, 'seed': seed})
     _injected_cases(suite, cases, runs)
+    _open_loop_cases(suite, cases, runs)
     for sid, anchor in suite.get('standalone_planners', []):
         hosts = [case for case in cases if case['family'] == sid and case['anchor'] == anchor]
         for host in hosts:
@@ -287,6 +289,40 @@ def _injected_cases(suite, cases, runs):
                 runs.append({'case': case_id, 'seed': seed})
 
 
+def _open_loop_cases(suite, cases, runs):
+    """Chạy thêm ở vòng hở: neo trong `anchors` trên profile đã chọn, và mỗi cặp mức lỗi, ca chủ của
+    `faulted` một lần (Software Qualification Test Specification 6.2).
+    """
+    spec = suite.get('open_loop')
+    if not spec:
+        return
+    wanted = {tuple(item) for item in spec.get('anchors', [])}
+    faulted = spec.get('faulted', {})
+    profile = spec.get('profile', 'VP-0')
+    seen = set()
+    for case in list(cases):
+        if case['anchor'] is None:
+            continue
+        host = case.get('host')
+        if host is None:
+            key = (case['family'], case['anchor'])
+            if key not in wanted or case['parameters']['profile'] != profile:
+                continue
+        else:
+            if case['family'] not in faulted.get('faults', []) or host.split('@')[0] not in faulted.get('hosts', []):
+                continue
+            key = (case['family'], case['anchor'], host)
+        if key in seen:
+            continue
+        seen.add(key)
+        case_id = f"{case['id']}-open"
+        cases.append({**case, 'id': case_id, 'file': f'cases/{case_id}.xosc', 'loop': 'open'})
+        runs.extend({'case': case_id, 'seed': run['seed']} for run in list(runs) if run['case'] == case['id'])
+    missing = wanted - {key for key in seen if len(key) == 2}
+    if missing:
+        raise ValueError(f'open loop anchors not found in the suite: {sorted(missing)}')
+
+
 def materialize(manifest, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
@@ -298,6 +334,8 @@ def materialize(manifest, out):
             faults = [(openx.ROOT / f['source'], openx.anchors(openx.ROOT / f['source'])[f['level']], f['name'])
                       for f in inject['faults']]
             openx.inject(destination, faults, inject['trigger'], inject['offset_s'], inject['sim'])
+        if case.get('loop') == 'open':
+            openx.set_open_loop(destination)
         openx.validate(destination)
         openx.validate(destination.with_suffix('.xodr'))
         openx.load_scenario(destination)
