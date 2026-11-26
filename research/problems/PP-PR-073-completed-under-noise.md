@@ -31,3 +31,5 @@ Chưa làm. Hướng xem: dung sai có trễ cho điều kiện kết thúc; c�
 ## Quét P4 2026-11-26
 
 Lần quét nháp, seed 11 và 12. `T_end_margin` từ 0,1 lên 0,3 s: trên bộ chỉnh số lượt trượt giảm từ 8 xuống 7, báo sớm (PP-SWR-090) giảm từ 4 xuống 2, báo muộn (PP-SWR-032) tăng từ 2 lên 3. Trên bộ kiểm hai giá trị ngang nhau. Chọn 0,3 s vì ưu tiên an toàn.
+
+2026-11-26: quét lại có ca ghép, đổi sang 0,25 s. Số liệu ở [PP-PR-095](PP-PR-095-g01-s4c-reversal-after-end-margin.md).

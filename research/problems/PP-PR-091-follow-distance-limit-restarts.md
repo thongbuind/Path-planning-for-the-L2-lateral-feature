@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Còn mở: vượt 30 m khoảng một chu kỳ ở 1/6 lượt S22 b |
+| Trạng thái | Đã sửa 2026-11-26; chờ lần chạy chính thức |
 | Mở ngày | 2026-11-26 |
 | Requirement bị ảnh hưởng | PP-SWR-171 (M5), 172; dòng "Mất vạch làn mình" của Software Requirements Specification mục 5 |
 | Tái hiện | `S22-b-VP-0-8164b3daec3e` seed 1, bộ sinh ca full của [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md). Số liệu dưới đây là lần chạy nháp, cây làm việc chưa commit |
@@ -46,5 +46,5 @@ Quyết định A ở [PP-TS-033](../studies/PP-TS-033-follow-distance-scope/stu
 ## Phần còn lại sau lần chạy chính thức
 
 - Planner so `loss_m` với 30 m trước khi cộng quãng của chu kỳ đang xét, và quãng theo ego-motion thấp hơn quãng thật khoảng 0,3 m.
-- Đề xuất: không chạy FOLLOW ở chu kỳ có `loss_m` cộng quãng chu kỳ đó đạt 30 m. Chưa làm.
+- Đã sửa: không chạy FOLLOW ở chu kỳ mà `loss_m` cộng quãng chu kỳ đó đạt 30 m trừ `follow_dist_margin` (0,5 m). Unit test trong `tests/planner/c/test_follow.c`.
 
