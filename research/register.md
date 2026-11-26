@@ -4,6 +4,7 @@ Quy trình: [README.md](README.md). Lần chạy chính thức: [runs/INDEX.md](
 
 ## Đọc trước buổi review
 
+- Full [20261125-2348-suite-full-5e4f572](runs/20261125-2348-suite-full-5e4f572/report.md): 4.360 lượt, 66 BLOCKER, 79 MINOR. Trên các ca chung với 9f2f367 có 22 BLOCKER mới (F06 c, S14 c, S14 e), nghi commit 05102d4. [PP-PR-048](problems/PP-PR-048-shape-check-wrong-curvature-after-fault.md), [PP-PR-050](problems/PP-PR-050-s14c-far-curvature-step.md), [PP-PR-004](problems/PP-PR-004-s14-s-bend.md), PP-PR-087 đến 090
 - Hồi quy [20261123-1435-suite-regression-9f2f367](runs/20261123-1435-suite-regression-9f2f367/report.md): 2.310 lượt, 20 BLOCKER (F08 8, S12 d 6, F02 2, F06 2, S19 f 1, S7 a 1), 43 MINOR. Requirement coverage 99/106, pass rate 97,7 %.
 - Hồi quy [20261123-1254-suite-regression-54307f1](runs/20261123-1254-suite-regression-54307f1/report.md): 2.310 lượt, 223 BLOCKER (146 do PP-SWR-094 mở phạm vi, 64 do PP-PR-083), 43 MINOR. Simulator ghi `-dirty` vì cây làm việc đổi trong lúc chạy; thư viện planner sạch.
 - Hồi quy hai planner [20261122-0758-suite-regression-591e3de](runs/20261122-0758-suite-regression-591e3de/report.md) có 62 trên 2.309 lượt trượt và 28 vi phạm BLOCKER. Ngày 2026-11-23 đã quyết PP-TS-020 (V1a), PP-TS-026 (V4), PP-TS-002 (A) và phạm vi PP-SWR-094 (PP-PR-077); chưa hồi quy.
@@ -71,10 +72,10 @@ Mốc đối chiếu: [hồi quy bb08d77](runs/20261119-0948-suite-regression-bb
 | PP-PR-002 | S1b e: cờ giới hạn bật muộn | Đóng | PP-SWR-007 | [report](problems/PP-PR-002-s1b-late-flag.md) |
 | PP-PR-003 | S2c, S2d: đưa về giữa khi xe hướng ra ngoài, lốp đè vạch | Đã sửa 2026-11-23 (cổng vào LCC, hướng A), chờ hồi quy | PP-SWR-051, 052 | [report](problems/PP-PR-003-s2-outward-overshoot.md) |
 | PP-PR-005 | F01 trên S1c: path nhảy giữa hai chu kỳ khi phần xa bị cắt theo aysmax | Đóng; xác nhận ở 20261114-1952-suite-regression-0776bad | PP-SWR-100, 120 | [report](problems/PP-PR-005-noise-at-aysmax-continuity.md) |
-| PP-PR-004 | S14e: giữ làn và liên tục path trên cua chữ S | Còn mở; sửa qua PP-TS-005 | PP-SWR-051, 100; 006, 007 | [report](problems/PP-PR-004-s14-s-bend.md) |
+| PP-PR-004 | S14e: giữ làn và liên tục path trên cua chữ S | Còn mở; sửa qua PP-TS-005. S14 e trượt lại ở 5e4f572 sau khi đạt ở 9f2f367 | PP-SWR-051, 100; 006, 007 | [report](problems/PP-PR-004-s14-s-bend.md) |
 | PP-PR-006 | Vào cua vượt aysmax: xe bám trễ, stitching reset làm path nhảy | Đóng; xác nhận ở 20261114-1952-suite-regression-0776bad | PP-SWR-100 | [report](problems/PP-PR-006-stitch-reset-curve-entry.md) |
-| PP-PR-007 | S14a 130 km/h: xe ra khỏi đường sau đoạn vượt aysmax; 051 chấm khi đã ra ngoài | Phương án B đã vào SRS 1.17; S14 a VP-0 vẫn trượt ở e3158a5, còn mở | PP-SWR-051 | [report](problems/PP-PR-007-s14a-overspeed-after-limit.md) |
-| PP-PR-008 | S1ba 130 km/h: path T7 A trễ so với a_y cần lúc vào cua | Còn mở. VP-0 seed 1 đạt ở 591e3de, cần xác nhận đủ profile và seed | PP-SWR-006 | [report](problems/PP-PR-008-s1ba-fast-curve-entry-lag.md) |
+| PP-PR-007 | S14a 130 km/h: xe ra khỏi đường sau đoạn vượt aysmax; 051 chấm khi đã ra ngoài | Phương án B đã vào SRS 1.17; còn mở. Full 5e4f572: 5 lượt trượt, DLC −0,01 đến −0,77 m | PP-SWR-051 | [report](problems/PP-PR-007-s14a-overspeed-after-limit.md) |
+| PP-PR-008 | S1ba 130 km/h: path T7 A trễ so với a_y cần lúc vào cua | Còn mở. Full 5e4f572: 3 lượt VP-0, ACC bật, trượt PP-SWR-006 | PP-SWR-006 | [report](problems/PP-PR-008-s1ba-fast-curve-entry-lag.md) |
 | PP-PR-009 | F03 c: cả bốn vạch nhảy 3,5 m trong 2 s, xe đi theo sang làn bên | Đóng, F03 c đạt 6/6 ở 591e3de | PP-SWR-051, 100 | [report](problems/PP-PR-009-f03c-whole-lane-shift.md) |
 | PP-PR-010 | FunctionRequests quá timeout, PathStatus vẫn báo path hợp lệ | Đóng; xác nhận ở 20261113-1803-suite-regression-3c31309 | PP-SWR-145 | [report](problems/PP-PR-010-function-requests-timeout.md) |
 | PP-PR-011 | PP-SWR-047 chặn ELK ở các ca S6 chỉ có mép đường | Đã cài PP-TS-007 V1; chưa xác nhận được: bên chấm chưa đo PP-SWR-047 | PP-SWR-047, 086 | [report](problems/PP-PR-011-road-edge-only-qualification.md) |
@@ -110,13 +111,13 @@ Mốc đối chiếu: [hồi quy bb08d77](runs/20261119-0948-suite-regression-bb
 | PP-PR-041 | S7: path ELK bị T10 cắt jerk, không kết thúc song song với làn, phần xa nhảy | Đóng; xác nhận ở 20261114-1021-suite-regression-d7ed84c | PP-SWR-100; 085, 088, 115 | [report](problems/PP-PR-041-intervention-candidate-cut-by-t10.md) |
 | PP-PR-042 | B2 không có ca cho bài ESF với xe làn bên của R79 | Đóng; xác nhận ở 20261114-1021-suite-regression-d7ed84c | Software Qualification Test Specification 5.1, 5.3 | [report](problems/PP-PR-042-b2-missing-r79-esf-cases.md) |
 | PP-PR-043 | B0 C2: bản QP xuất tọa độ path vô cực khi `VehicleStateEstimate` ở đầu dải | Đã sửa, B0 cục bộ đạt; 20261114-1021-suite-regression-d7ed84c chạy bản quintic, chờ B0 chính thức trên bản QP | B0 C2, PP-SWR-043, PP-TS-003 | [report](problems/PP-PR-043-qp-trajectory-float32-overflow.md) |
-| PP-PR-044 | F02 e lúc LKA: LKA tiếp tục trên lane model nhảy, DLC phía đối diện −0,10 m | Còn mở. Lỗi c0 giữ lâu hơn `T_confirm` được nhận như thay đổi thật, planner không phân biệt được | PP-SWR-085; 121, 030 | [report](problems/PP-PR-044-lka-continues-on-jumped-lane.md) |
+| PP-PR-044 | F02 e lúc LKA: LKA tiếp tục trên lane model nhảy, DLC phía đối diện −0,10 m | Còn mở. Lỗi c0 giữ lâu hơn `T_confirm` được nhận như thay đổi thật, planner không phân biệt được. Full 5e4f572: ELK trượt PP-SWR-086, chưa phân tích | PP-SWR-085, 086; 121, 030 | [report](problems/PP-PR-044-lka-continues-on-jumped-lane.md) |
 | PP-PR-045 | F21 c, d: đường của anchor thay hình học của ca chủ S1c | Mở | Độ phủ F21; PP-SWR-147, 148, 051 | [report](problems/PP-PR-045-f21-anchor-road-replaces-host.md) |
 | PP-PR-046 | F17 b trên S1c: CRC tốc độ sai, xe ra khỏi làn (DLC −0,87 đến −1,29 m) | Đóng 2026-11-23; cùng gốc PP-PR-059 | PP-SWR-051; 142 | [report](problems/PP-PR-046-f17b-speed-crc-leaves-lane.md) |
 | PP-PR-047 | S14 d: message LongitudinalPlan đầu tiên sau khi mất bị bỏ theo kiểm counter | Đóng (20261114-2252-suite-regression-98a122b) | PP-SWR-153; 129, 130 | [report](problems/PP-PR-047-longitudinal-plan-first-after-loss.md) |
-| PP-PR-048 | F06 c và F06 d lúc LKA, ELK trượt sau khi bật kiểm hình dạng | Đóng phần F06 c; F06 d chuyển sang J1 (20261114-2252-suite-regression-98a122b) | PP-SWR-051, 086; PP-TS-001 | [report](problems/PP-PR-048-shape-check-wrong-curvature-after-fault.md) |
+| PP-PR-048 | F06 c và F06 d lúc LKA, ELK trượt sau khi bật kiểm hình dạng | Mở lại 2026-11-26: F06 c trượt lại ở 5e4f572; F06 d chuyển sang J1 | PP-SWR-051, 086; PP-TS-001 | [report](problems/PP-PR-048-shape-check-wrong-curvature-after-fault.md) |
 | PP-PR-049 | F08: bias yaw rate làm xe rời làn trên cua | Mở; nguyên nhân gốc ở bộ nhớ T3, T4 dời bằng ego-motion có bias; sửa qua PP-TS-028 | PP-SWR-136; 051, 100 | [report](problems/PP-PR-049-yaw-rate-bias-lane-departure.md) |
-| PP-PR-050 | S14 c: độ cong đầu xa của path đổi trong một chu kỳ | Mở | PP-SWR-100 | [report](problems/PP-PR-050-s14c-far-curvature-step.md) |
+| PP-PR-050 | S14 c: độ cong đầu xa của path đổi trong một chu kỳ | Mở; nặng hơn ở 5e4f572 (tỉ số 1,58 đến 1,64) | PP-SWR-100 | [report](problems/PP-PR-050-s14c-far-curvature-step.md) |
 | PP-PR-051 | S1b a, VP-0: cờ giới hạn chưa bật khi lốp đè vạch | Đóng, S1b a VP-0 seed 1 đạt ở 591e3de | PP-SWR-007 | [report](problems/PP-PR-051-s1ba-flag-late-vp0.md) |
 | PP-PR-052 | G01 trên S4c: LKA bị hủy khi vạch còn lại bị loại một frame | Đóng (20261114-2252-suite-regression-98a122b) | PP-SWR-030, 047 | [report](problems/PP-PR-052-g01-s4c-lka-dropped-on-rejected-line.md) |
 | PP-PR-053 | Cách chấm PP-SWR-030 mâu thuẫn với PP-SWR-045 (F20 a) | Đóng (20261114-2252-suite-regression-98a122b) | PP-SWR-030, 045 | [report](problems/PP-PR-053-eval-030-ignores-045.md) |
@@ -150,6 +151,10 @@ Mốc đối chiếu: [hồi quy bb08d77](runs/20261119-0948-suite-regression-bb
 | PP-PR-081 | S19 f: không báo `lane_too_narrow` khi làn hẹp dần trong lúc LCC lái | Mở | PP-SWR-063; 062 | [report](problems/PP-PR-081-s19f-lane-too-narrow-not-set.md) |
 | PP-PR-082 | 6 requirement trong phạm vi chấm nhưng chưa có criterion; PP-SWR-132 chưa lần nào áp dụng được | Mở; phía đánh giá | PP-SWR-045, 046, 132, 141, 144, 151, 152 | [report](problems/PP-PR-082-requirements-without-criterion.md) |
 | PP-PR-083 | ACC chạy thử bỏ mục tiêu khi cảm biến sót một khung; LeadTarget `valid = false`, PP-SWR-172, 176 trượt 64 lượt | Đóng; xác nhận ở 20261123-1435-suite-regression-9f2f367 (PP-SWR-172, 176 không còn trượt) | PP-SWR-172, 176 | [report](problems/PP-PR-083-acc-target-drop-on-missed-detection.md) |
-| PP-PR-084 | S12 d: PP-SWR-094 sau LKA trong mưa (6 lượt); S7 a VP-0: PP-SWR-088 = 0,287 m | Mở | PP-SWR-094, 088 | [report](problems/PP-PR-084-s12d-reversal-s7a-gap.md) |
+| PP-PR-084 | S12 d: PP-SWR-094 sau LKA trong mưa (6 lượt); S7 a VP-0: PP-SWR-088 = 0,287 m | Mở; full 5e4f572: 12 lượt PP-SWR-094, 3 lượt PP-SWR-088 | PP-SWR-094, 088 | [report](problems/PP-PR-084-s12d-reversal-s7a-gap.md) |
 | PP-PR-085 | S1b b, c, f với ACC bỏ qua LateralLimits: PP-SWR-100 trượt ở `quintic_duration` (4 lượt) và `qp_jerk_admm` (1) | Mở | PP-SWR-100 | [report](problems/PP-PR-085-s1b-continuity-ignore-limits.md) |
 | PP-PR-086 | S14 e: QP ADMM 150 vòng lệch 0,23 m so với 1000 vòng (vòng hở, a_y cần vượt aysmax) | Mở | PP-TS-031 H2 đến H4; PP-PR-004 | [report](problems/PP-PR-086-s14e-qp-not-converged.md) |
+| PP-PR-087 | S1 a lấy mẫu VP-3 (làn 3,06 m, R = 273 m): xe ra khỏi làn, DLC −1,15 m | Mở | PP-SWR-051 | [report](problems/PP-PR-087-s1a-vp3-narrow-lane-departure.md) |
+| PP-PR-088 | F22 a trên S1c: xe ra khỏi làn khi tầm nhìn lane model tăng tạm thời | Mở | PP-SWR-051 | [report](problems/PP-PR-088-f22a-s1c-view-extend-departure.md) |
+| PP-PR-089 | F12 g, F21 a, d lúc LKA, ELK trượt PP-SWR-030 | Mở; chưa rõ lỗi ở planner hay bên chấm | PP-SWR-030, 045, 145, 147 | [report](problems/PP-PR-089-f12g-f21-intervention-030.md) |
+| PP-PR-090 | G01 trên S1c, seed 3: PP-SWR-100 vượt ngưỡng rất ít | Mở | PP-SWR-100 | [report](problems/PP-PR-090-g01-s1c-seed3-continuity.md) |
