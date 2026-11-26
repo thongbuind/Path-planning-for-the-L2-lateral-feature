@@ -71,6 +71,16 @@ def _criteria(result, number):
     return [c for c in result.criteria if c.id == f"PP-SWR-{number:03d}" and c.applicable]
 
 
+def test_failed_lane_centring_run_is_scored_not_crashed():
+    """Ca S1 danh định có tiêu chí trượt vẫn phải được chấm khi bên chấm đo PP-SWR-071."""
+    log = _log(requested=NONE, active=NONE, offset=lambda _t: 0.5)
+    log.scenario = replace(log.scenario, name="S1a", notes={})
+    for c in log.cycles:
+        c.path_status = replace(c.path_status, active_function=ActiveFunction.LCC)
+    centring = _criteria(evaluate(log), 71)[0]
+    assert not centring.passed and centring.value == pytest.approx(.5)
+
+
 @pytest.mark.parametrize("invalid_at, passed", [(1_200_000, True), (1_100_000, False), (1_400_000, False)])
 def test_follow_coast_times_from_exit(invalid_at, passed):
     log = _log(requested=NONE, active=NONE)

@@ -2384,10 +2384,10 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
             and not log.scenario.notes.get("faults") and np.any(hwa)):
         last_us = log.t_us[-1]
         if cycles[first_hwa].t0_us <= last_us - CENTER_HOLD_US:
-            first = truth.index(last_us - CENTER_HOLD_US)
+            hold_from = truth.index(last_us - CENTER_HOLD_US)
             hint = None
             centre_peak = 0.0
-            for x, y, _ in truth.rear[first:]:
+            for x, y, _ in truth.rear[hold_from:]:
                 proj = road.project(x, y, hint)
                 hint = proj.s
                 centre_peak = max(centre_peak, abs(proj.d))
