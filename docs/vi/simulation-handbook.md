@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.1 |
+| Phiên bản | 1.2 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-26 |
+| Cập nhật | 2026-11-27 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -265,6 +265,28 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Verification | `fault_hits`: mỗi lượt ghi số lần lỗi thật sự được bơm; lỗi không được bơm thì criterion phụ thuộc thành `not_judged` (SIM-REQ-062); test `test_fault_never_injected_is_not_judged_as_passed` |
 | Validation | Không áp dụng: không phải mô hình vật lý; kiểm bằng `fault_hits` và `not_judged` |
 
+### 9.10 Điều phối khi làn kết thúc {#hb-model-lane-merge}
+
+| Mục | Thiết kế |
+|---|---|
+| Miền SIL | Đường có topology làn rõ ràng, ACC bật, định vị bản đồ lý tưởng. Nguồn bản đồ có tầm phủ cấu hình riêng và phát theo chu kỳ camera. |
+| Input | Cửa sổ topology, trạng thái camera và xe, ObjectList có bù ego-motion, phạm vi quan sát phía sau. Không giao tên ca hoặc ground truth traffic cho khối điều phối. |
+| Output | Một kế hoạch gồm path và gia tốc dọc. Harness chọn và cấp cả hai tại chu kỳ arbitration. Trạng thái, gia tốc thực và điểm dừng ghi trong replay. |
+| Quyền tác động | Phanh theo giới hạn quan sát khi ACC chạy. Chuẩn bị hoặc nhập ngang khi LCC được yêu cầu. Mô hình SIL biểu diễn thông báo bằng trạng thái chuẩn bị và phía xi-nhan. |
+| Phương án | Chọn tốc độ chuẩn bị, kiểm hình bao xe với hai làn, vạch cắt, chiều lưu thông và xe xung quanh. Nếu không có kế hoạch hợp lệ, giảm tốc trong phần hành lang còn dùng được. |
+| Giới hạn mô hình | Dự báo đối tượng theo vận tốc không đổi và giữ track trong cửa sổ mất khung ngắn. Mô hình chưa xác nhận với dữ liệu xe. |
+| Kiểm chứng | PP-TS-035. Bên chấm đo từ hình bao thân xe và đường thật qua hết lần nhập hoặc dừng. |
+
+| Calibration parameter | Giá trị khởi đầu | Nguồn |
+|---|---|---|
+| Thời gian báo hiệu | 3 s | UN R171 §6.2.7 |
+| Dự phòng sau khi nhập | 1 s | nhóm tự thống nhất |
+| Biên giữ làn và biên bám động | 0,10 m và tối đa 0,15 m | PP-SWR-063 và nhóm tự thống nhất |
+| Biên dự phòng dừng | 1 m | nhóm tự thống nhất |
+| Giới hạn gia tốc ngang và jerk ngang | 1,5 m/s² và 2,5 m/s³ | UN R171 §6.2.3 và mục tiêu SIL nhóm tự thống nhất |
+| Giới hạn gia tốc tổng | 3,4 m/s² | nhóm tự thống nhất |
+| Tuổi tối đa của cửa sổ bản đồ và vật thể | 250 ms | cùng miền tuổi quan sát của LaneModel và ObjectList |
+
 ## 10. Criticality assessment {#hb-criticality}
 
 Theo UN R171 Annex 5 §3.5.5: hai trục là hậu quả nếu quyết định dựa trên kết quả sai, và mức kết quả mô phỏng ảnh hưởng tới quyết định. Trục hậu quả lấy theo mức của Software Qualification Test Specification 8.4.
@@ -491,5 +513,5 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-19 | Bản đầu: bố cục theo UN R171 Annex 5 §4.1; chín model và trạng thái validation; criticality, tool confidence; verification, sensitivity; 64 yêu cầu nền tảng (gồm so sánh và campaign của workbench) |
-| 1.1 | 2026-11-26 | Mục 9.3: ACC chạy thử giới hạn tốc độ theo tầm nhìn (PP-TS-034) |
+| 1.0–1.1 | 2026-11-19–2026-11-26 | Bản đầu theo UN R171 Annex 5; mô tả model, validation, tool confidence và yêu cầu nền tảng; cập nhật ACC theo tầm nhìn (PP-TS-034). |
+| 1.2 | 2026-11-27 | Thêm mô hình điều phối nhập làn và giảm tốc trong SIL theo PP-TS-035. |

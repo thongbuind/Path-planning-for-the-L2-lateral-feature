@@ -1,5 +1,5 @@
 """Ba chỉ số của quy trình kiểm chứng trên một lần chạy suite: requirement coverage, pass rate và
-danh sách requirement chưa được chấm. Code coverage đo riêng ở Unit Test Specification mục 7.
+danh sách requirement chưa được chấm. Code coverage nằm ở mục 16 của Software Qualification Test Specification.
 
 Requirement là dòng PP-SWR có cột Type trong Software Requirements Specification, không tính
 performance target. Một requirement được chấm khi ít nhất một lượt có nó trong phạm vi và

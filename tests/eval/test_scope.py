@@ -46,3 +46,16 @@ def test_mentor_cases_include_the_new_qualification_criteria():
     assert "PP-SWR-071" in matrix.scope(matrix.SCOPE, ["S2", "a"])
     assert "PP-SWR-066" in matrix.scope(matrix.SCOPE, ["S3b", "a"])
     assert "PP-SWR-171" in matrix.scope(matrix.SCOPE, ["S22", "b", "F25", "b"])
+
+
+def test_scenario_and_fault_scope_honor_srs_anchor_lists():
+    for anchor in ("i", "k"):
+        qualified = matrix.scope(matrix.SCOPE, ["S30", anchor])
+        assert "PP-SWR-170" not in qualified
+        assert "PP-SWR-171" in qualified
+    qualified = matrix.scope(matrix.SCOPE, ["S30", "j"])
+    assert "PP-SWR-170" in qualified
+    assert "PP-SWR-171" not in qualified
+    assert "PP-SWR-170" in matrix.scope(matrix.SCOPE, ["S30", None])
+    assert "PP-SWR-093" in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "e"])
+    assert "PP-SWR-093" not in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "f"])

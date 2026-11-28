@@ -159,6 +159,50 @@ static const uint32_t OUTER_INDICES[PP_OUTER_BOUNDARIES] = {
     PP_LINE_L2, PP_LINE_R2, PP_EDGE_LEFT, PP_EDGE_RIGHT,
 };
 
+/* Giữ vạch đối diện khi một vạch ego nhảy ra chỗ vạch ngoài vừa mất. Cửa sổ xác nhận
+ * chỉ cho biết ứng viên ổn định, nên không đủ để xác nhận ứng viên này thuộc làn ego. */
+static bool reject_outer_alias(pp_reference_memory_t *mem, const pp_lane_at_t0_t *lane,
+                               size_t side, const pp_motion_t *motion, const pp_calibration_t *cal)
+{
+    const pp_boundary_t *ego = &lane->boundary[PP_LINE_L1 + side];
+    const pp_boundary_t *opposite = &lane->boundary[PP_LINE_R1 - side];
+    bool *alias = &mem->outer_alias[side];
+    const pp_line_track_t *old_ego = &mem->line[side].accepted;
+    const pp_line_track_t *old_outer = &mem->outer[side].track.accepted;
+    const double sign = side == 0U ? 1.0 : -1.0;
+    if (*alias) {
+        if (!line_trusted(ego, cal->conf_ego)) {
+            return false;
+        }
+        if (consistent(ego, old_ego, cal)) {
+            *alias = false;
+            return false;
+        }
+        if (line_trusted(opposite, cal->conf_ego)) {
+            const double heading = atan(0.5 * (ego->poly.c[1] + opposite->poly.c[1]));
+            const double width = sign * (ego->poly.c[0] - opposite->poly.c[0]) * cos(heading);
+            const double noise = sqrt(ego->variance[0] + opposite->variance[0]
+                                      + (double)cal->sigma_mem0 * cal->sigma_mem0);
+            if (fabs(width - mem->width) <= (double)cal->k_jump * noise) {
+                *alias = false;
+            }
+        }
+        return *alias;
+    }
+    if (motion != NULL && mem->width_valid && old_outer->valid && old_ego->valid
+        && lane->boundary[OUTER_INDICES[side]].status == PP_LINE_STATUS_LOST
+        && line_trusted(ego, cal->conf_ego)
+        && sign * (ego->poly.c[0] - old_ego->poly.c[0]) > 0.0
+        && !consistent(ego, old_ego, cal)
+        && line_trusted(opposite, cal->conf_ego)
+        && consistent(opposite, &mem->line[1U - side].accepted, cal)) {
+        pp_line_track_t moved_outer = *old_outer;
+        move_track(&moved_outer, motion);
+        *alias = consistent(ego, &moved_outer, cal);
+    }
+    return *alias;
+}
+
 static void update_outer(pp_reference_memory_t *mem, const pp_lane_at_t0_t *lane,
                          const pp_motion_t *motion, const pp_calibration_t *cal, double dt,
                          const pp_reference_line_t *measured, bool trusted[PP_OUTER_BOUNDARIES])
@@ -304,6 +348,7 @@ void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
     /* Qua vạch làm đổi slot, ví dụ R1 thành L1. Ghép vạch trước khi chuyển lịch sử để dùng lại
      * cùng frame camera được. */
     if ((lane->lane_change == PP_SIDE_LEFT) || (lane->lane_change == PP_SIDE_RIGHT)) {
+        (void)memset(mem->outer_alias, 0, sizeof(mem->outer_alias));
         const bool rightward = lane->lane_change == PP_SIDE_RIGHT;
         const size_t crossed = rightward ? 1U : 0U;
         const size_t shared = 1U - crossed;
@@ -316,10 +361,13 @@ void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
             move_memory(&mem->line[crossed], cycle_motion);
         }
     }
-    const bool left_ok = check_line(&mem->line[0], left, cal, (double)cal->conf_ego, dt,
-                                    &out->line_rejected[0]);
-    const bool right_ok = check_line(&mem->line[1], right, cal, (double)cal->conf_ego, dt,
-                                     &out->line_rejected[1]);
+    const bool same_lane = lane->lane_change == PP_SIDE_NONE;
+    out->line_rejected[0] = same_lane && reject_outer_alias(mem, lane, 0U, cycle_motion, cal);
+    out->line_rejected[1] = same_lane && reject_outer_alias(mem, lane, 1U, cycle_motion, cal);
+    const bool left_ok = !out->line_rejected[0]
+        && check_line(&mem->line[0], left, cal, (double)cal->conf_ego, dt, &out->line_rejected[0]);
+    const bool right_ok = !out->line_rejected[1]
+        && check_line(&mem->line[1], right, cal, (double)cal->conf_ego, dt, &out->line_rejected[1]);
     const pp_reference_line_t *measured_ref = NULL;
 
     /* Khi bề rộng cặp vạch nằm ngoài ODD, giữ vạch cho tâm làn khớp bộ nhớ. Không cập nhật bề rộng

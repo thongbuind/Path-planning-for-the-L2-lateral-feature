@@ -271,11 +271,12 @@ def run_figure(log, result, path: Path) -> Path:
     truth = metrics._Truth(log)
     t = np.asarray(log.t_us) * 1e-6
     hint = None
-    d_car = []
+    d_car, stations = [], []
     for x, y, _ in log.rear:
         p = log.road.project(x, y, hint)
         hint = p.s
         d_car.append(p.d)
+        stations.append(p.s)
     t_c, d_path, func, cont = [], [], [], []
     prev = None
     hint = None
@@ -305,11 +306,24 @@ def run_figure(log, result, path: Path) -> Path:
     ax = axes[0]
     ax.plot(t, d_car, label="xe (trục sau)")
     ax.plot(t_c, d_path, label="path, điểm 0", linewidth=0.8)
-    half = w / 2 - log.vehicle_width / 2
-    for y in (w / 2, -w / 2):
-        ax.axhline(y, color="black", linewidth=0.8)
-    for y in (half, -half):
-        ax.axhline(y, color="gray", linestyle=":", linewidth=0.8)
+    geometry = log.road.layout.geometry
+    if geometry is None:
+        half = w / 2 - log.vehicle_width / 2
+        for y in (w / 2, -w / 2):
+            ax.axhline(y, color="black", linewidth=0.8)
+        for y in (half, -half):
+            ax.axhline(y, color="gray", linestyle=":", linewidth=0.8)
+    else:
+        road = metrics.lane_relative(log).road
+        lanes = [road._index(s) for s in stations]
+        right, left = np.array([geometry.bounds(s, lane) for s, lane in zip(stations, lanes, strict=True)]).T
+        same_lane = np.r_[True, np.diff(lanes) == 0]
+        half_car = log.vehicle_width / 2
+        for bound in (right, left):
+            ax.plot(t, np.where(same_lane, bound, np.nan), color="black", linewidth=0.8)
+        room = same_lane & (left - right >= log.vehicle_width)
+        for limit in (right + half_car, left - half_car):
+            ax.plot(t, np.where(room, limit, np.nan), color="gray", linestyle=":", linewidth=0.8)
     ax.set_ylabel("d [m]")
     ax.legend(fontsize=7)
     axes[1].plot(t, a_y)

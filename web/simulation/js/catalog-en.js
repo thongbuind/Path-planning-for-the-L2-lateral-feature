@@ -23,7 +23,10 @@ window.PP_SCENARIOS_EN = {
  S15:['Two trucks','Truck on left, barrier on right','Truck on right, passenger car on left','Two trucks, 3.0 m lane','Two barriers'],
  S16:['LKA COMPLETED, REQUEST held for another 1 s','As a, REQUEST leaves for 0.2 s then returns','Three left drifts at 0.4 m/s, each subsequent drift 2 s after COMPLETED, LKA','Three left drifts at 0.4 m/s, each subsequent drift 2 s after COMPLETED, solid-marking ELK','Second intervention starts 0.2 s after COMPLETED'],
  S17:['Left lane change, HWA remains in REQUEST, 4 s','Left lane change, HWA remains in REQUEST, 2.5 s','Left lane change, HWA remains in REQUEST, 4 s, R = 500 m','Two lane changes in opposite directions, HWA remains in REQUEST','As a, lane-change flag delayed by one frame'],
- S19:['VP-1, 2.5 m lane, R = 500 m, trucks alongside: 0','VP-5, 2.5 m lane, R = 500 m, trucks alongside: 0','VP-2, 5.5 m lane, R = 500 m, trucks alongside: 0','VP-4, 3 m lane, R = 500 m, trucks alongside: 1','VP-4, 3 m lane, R = 500 m, trucks alongside: 2']
+ S19:['VP-1, 2.5 m lane, R = 500 m, trucks alongside: 0','VP-5, 2.5 m lane, R = 500 m, trucks alongside: 0','VP-2, 5.5 m lane, R = 500 m, trucks alongside: 0','VP-4, 3 m lane, R = 500 m, trucks alongside: 1','VP-4, 3 m lane, R = 500 m, trucks alongside: 2'],
+ S41:['S-bend, about 50° per turn, R = 80 m, 40 km/h','S-bend, about 64° per turn, R = 45 m, 30 km/h',null,null,null,'S-bend, 90° per turn, R = 60 m, 50 km/h, ignoring LateralLimits','S-bend, 75° per turn, R = 60 m, 40 km/h, 25 m camera view'],
+ S42:['Ego in far-left lane that ends over 110 m, 72 km/h','Ego in far-left lane that ends over 60 m, 72 km/h','Ego in far-left lane that ends over 110 m, 90 km/h'],
+ S43:['Left hairpin, 180°, R ≈ 25 m, 20 km/h','Left hairpin, 150°, R ≈ 25 m, 20 km/h','Left hairpin, 165°, R ≈ 25 m, 20 km/h','Right hairpin, 180°, R ≈ 25 m, 20 km/h']
 };
 window.PP_FAULTS_EN = {
  F01:['c0, c1 noise','c0, c1 noise','c0, c1 noise','c0, c1 noise'],

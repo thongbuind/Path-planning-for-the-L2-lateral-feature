@@ -317,17 +317,6 @@ LCC planner gửi, kể cả khi LKA/ELK planner đang được chọn.
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-10 | Refactor thành Interface Control Document, baseline BL1. Thêm bảng tổng quan; gom FunctionRequests, LongitudinalPlan, PathStatus, LateralLimits về đây; thêm `lane_too_narrow` vào PathStatus; VehicleConfig là nguồn duy nhất cho thông số xe, bề rộng ≤ 2,5 m kể cả gương; bỏ nhãn trạng thái |
-| 1.1 | 2026-11-10 | PathStatus gửi thêm tới Lateral Controller, để controller không lái khi không có chức năng nào đang lái |
-| 1.2 | 2026-11-10 | Bên nhận ghi `rx_us`, timeout tính từ đó; thêm contract gọi hàm của planner (`pp_state_size`, `pp_init`, `pp_step`); interface định nghĩa ở `interfaces/schema/`, sinh header C và kiểu Python |
-| 1.3 | 2026-11-10 | Trajectory: `pose.yaw` là hướng tiếp tuyến của path, không phải hướng thân xe; `lateral_velocity_mps` là ḋ so với reference line |
-| 1.4 | 2026-11-11 | EgoMotionQuery: `dx`, `dy` là chuyển động thật của `base_link`, kể cả trượt ngang |
-| 1.5 | 2026-11-11 | PathStatus `lateral_limit_reached`: trỏ theo SRS 1.3 |
-| 1.6 | 2026-11-11 | Contract gọi hàm: thêm `pp_version` để định danh bản build |
-| 1.7 | 2026-11-12 | Mục 5.6: `ROAD_EDGE` chọn nguồn biên cho ELK. Mục 6.2: tách pha LKA và ELK trong PathStatus |
-| 1.8 | 2026-11-12 | Mục 5.1: tầm nhìn riêng từng vạch và mép đường; planner nhận mọi tầm nhìn, dùng tối đa 126 m (PP-SWR-017) |
-| 1.9 | 2026-11-12 | Mục 6.1: Trajectory thêm `observed_horizon_s` |
-| 1.10 | 2026-11-13 | Mục 5.7: dải của `v`, `a` trong LongitudinalPlan; ngoài dải planner xử lý như chưa nhận (PP-SWR-156) |
-| 1.11 | 2026-11-14 | Mục 3, 4: kiểm counter của message pub/sub theo AUTOSAR E2E Profile 5, MaxDeltaCounter suy từ timeout nhận; bên nhận giữ message dùng được gần nhất; `valid = false` như mất message. Lý do: PP-PR-035, nghĩa của counter nhảy chưa rõ. Ảnh hưởng: PP-SWR-129, 130; Software Detailed Design T1; F15 |
-| 1.12 | 2026-11-14 | Mục 4: message đầu tiên sau khi message đang giữ quá timeout được nhận dù bước counter lớn hơn MaxDeltaCounter (bước 0 vẫn bỏ). Lý do: PP-PR-047. Ảnh hưởng: PP-SWR-153; T1 |
+| 1.0–1.10 | 2026-11-10–2026-11-13 | Baseline BL1; chuẩn hóa schema, API, timeout, quy ước chuyển động, tầm nhìn và các tín hiệu path. |
+| 1.11–1.12 | 2026-11-14 | Làm rõ kiểm counter và nhận lại message sau timeout theo AUTOSAR E2E Profile 5 (PP-PR-035, 047). |
 | 1.13 | 2026-11-18 | Hai planner. Mục 3, 4: contract gọi hàm theo từng planner (`pp_lcc_`, `pp_lkaelk_`), arbitrator nhận Trajectory của cả hai. Mục 5: thêm LeadTarget (5.9); ObjectList chỉ cho LCC planner; FunctionRequests đổi tên HWA thành LCC. Mục 6: PathStatus tách thành LccStatus (có `lcc_mode`, `follow_distance`) và InterventionStatus (`active_function` chỉ NONE, LKA, ELK); Trajectory thêm `planner_id`; LateralLimits chỉ từ LCC planner. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24, PP-ADR-016). Ảnh hưởng: PP-SWR-009, 019, 150, 170 đến 178, 180, 181; schema trong `interfaces/schema/` và C API cần sinh lại |

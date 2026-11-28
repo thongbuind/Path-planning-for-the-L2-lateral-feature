@@ -13,14 +13,14 @@
 
 - **Mục đích.** Hướng dẫn cài, chạy và dùng simulator, bên chấm và workbench của Path Planning, từ clone sạch tới ba hành trình dùng chính.
 - **Phạm vi.** Cài đặt, kiểm cài đặt, ba hành trình (H1 xem chất lượng planner, H2 xem cách xây nền tảng, H3 điều tra một hành vi lạ), lưu và khôi phục kết quả, gói bàn giao, thêm một SUT mới, xử lý sự cố, các việc để sau.
-- **Ngoài phạm vi.** Độ tin cậy của công cụ ([Simulation Handbook](report.html?doc=simulation-handbook&lang=vi)). Requirement và phép thử của planner (Software Requirements Specification, Software Qualification Test Specification).
+- **Ngoài phạm vi.** Độ tin cậy của công cụ ([Simulation Handbook](simulation-handbook.md)). Requirement và phép thử của planner (Software Requirements Specification, Software Qualification Test Specification).
 
 ## 2. References {#rb-references}
 
 | Tài liệu | Dùng cho |
 |---|---|
 | `README.md` | Điểm bắt đầu và cấu trúc mã nguồn |
-| [Simulation Handbook](report.html?doc=simulation-handbook&lang=vi) | Model, giả định, verification, validation, yêu cầu nền tảng |
+| [Simulation Handbook](simulation-handbook.md) | Model, giả định, verification, validation, yêu cầu nền tảng |
 | [Software Qualification Test Specification](report.html?doc=path-planner-software-qualification-test-specification&lang=vi) | Kịch bản, lỗi, tiêu chí đạt, kết luận |
 | `research/README.md` | Lần chạy chính thức, `PP-TS`, `PP-PR` |
 | `benchmark/README.md`, `benchmark/AUTHORING.md` | Viết kịch bản và lỗi |
@@ -217,6 +217,5 @@ Việc kèm theo: viết bộ planner mồi riêng cho SUT (`eval/bait/`), thêm
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.1 | 2026-11-21 | Bổ sung ghi, khôi phục và dọn kết quả suite |
-| 1.0 | 2026-11-19 | Bản đầu: cài đặt, kiểm cài đặt, ba hành trình, so sánh và campaign, lần chạy chính thức, gói bàn giao, thêm SUT mới, xử lý sự cố, việc để sau |
+| 1.0–1.1 | 2026-11-19–2026-11-21 | Bản đầu hướng dẫn cài đặt, chạy, so sánh, bàn giao và xử lý sự cố; bổ sung quản lý kết quả suite. |
 | 1.2 | 2026-11-23 | Mục 9: catalog ca kiểm đi kèm bản giao (`eval.catalog`) |

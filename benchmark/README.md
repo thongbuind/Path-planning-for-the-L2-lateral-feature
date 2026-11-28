@@ -8,7 +8,7 @@ Nguồn kịch bản là OpenSCENARIO XML 1.3.1; đường là OpenDRIVE 1.8.1. 
 | `scenarios/<ID>.anchors.xosc` | `ParameterValueDistribution` với các bộ giá trị neo đi cùng nhau; `variant` giữ mã a, b… |
 | `scenarios/<ID>.ranges.xosc` | `ParameterValueDistribution`, dùng `DistributionRange` hoặc `DistributionSet` |
 | `scenarios/<ID>.protocol.xosc` | Các bộ giá trị tường minh theo Euro NCAP LSS và EU 2021/646 |
-| `roads/<ID><variant>.xodr` | Hình học đường dùng chung giữa các neo khi phù hợp. Đường tham chiếu nằm ở tâm làn ego |
+| `roads/<ID><variant>.xodr` | Hình học đường dùng chung giữa các neo khi phù hợp. Đường tham chiếu đi qua tâm làn ego ở đầu đường |
 | `faults/<ID>*.xosc` | Cùng cấu trúc; mỗi ca lỗi chạy trên đường và thời lượng của từng neo trong `fault_hosts` của bộ chạy (S1a, S1c) |
 | `suites/{smoke,regression,full}.json` | Cách chọn, profile, seed chạy và seed lấy mẫu |
 | `schema/` | XSD nguyên bản tải từ ASAM; URL và SHA-256 trong `sources.json` |
@@ -48,7 +48,7 @@ python3 -m eval.report_html <thư-mục-suite> [--generation <manifest>] [--conf
 python3 -m eval.report_html <thư-mục-suite> --lang en
 ```
 
-`eval.run_full` sinh ca, chạy B0 rồi mọi lần chạy (`eval.suite --continue-after-b0`), và lập dashboard. B0 trượt hay một bộ B1–B8 trượt đều không dừng lần chạy. Mọi thứ nằm trong `build/benchmark/<thời-gian>-<suite>-<commit>/`: `concrete/` (ca), `suite/` (kết quả như `eval.suite`), `run.log` (đầu ra từng bước, có giờ), `report.html`. Dashboard là các slide 16:9, chỉ để xem và in PDF: tổng quan các bộ, B0, rồi một slide cho mỗi bộ B1–B8 (kết luận, số ca, biểu đồ chính, requirement trượt, ca tệ nhất). Bộ chạy dừng giữa chừng vẫn lập được dashboard, có ghi số lần chạy đã có. Full hiện có 7.322 lượt. Thời gian thực phụ thuộc số tiến trình, phần cứng và mức ghi MCAP. MCAP mặc định chỉ ghi lần chạy có trượt; `--mcap all` cho full tốn khoảng 15 GB.
+`eval.run_full` sinh ca, chạy B0 rồi mọi lần chạy (`eval.suite --continue-after-b0`), và lập dashboard. B0 trượt hay một bộ B1–B8 trượt đều không dừng lần chạy. Mọi thứ nằm trong `build/benchmark/<thời-gian>-<suite>-<commit>/`: `concrete/` (ca), `suite/` (kết quả như `eval.suite`), `run.log` (đầu ra từng bước, có giờ), `report.html`. Dashboard là các slide 16:9, chỉ để xem và in PDF: tổng quan các bộ, B0, rồi một slide cho mỗi bộ B1–B8 (kết luận, số ca, biểu đồ chính, requirement trượt, ca tệ nhất). Bộ chạy dừng giữa chừng vẫn lập được dashboard, có ghi số lần chạy đã có. Full hiện có 7.396 lượt. Thời gian thực phụ thuộc số tiến trình, phần cứng và mức ghi MCAP. MCAP mặc định chỉ ghi lần chạy có trượt; `--mcap all` cho full tốn khoảng 15 GB.
 
 Lệnh `--lang en` tạo `report-en.html` và `report-en-details.html` từ dữ liệu đã chạy. Hai trang dùng cùng ID ca, requirement và bằng chứng với bản tiếng Việt.
 
@@ -60,15 +60,19 @@ Thay `smoke` bằng `regression` hoặc `full` để sinh hai bộ còn lại. `
 
 | Bộ | Cách chọn | Profile | Seed | Lượt chạy hiện tại |
 |---|---|---|---|---|
-| Smoke | Mọi neo đã hỗ trợ trừ S19, S8 late và F04 trên ca LKA/ELK. Lỗi theo pha chọn F24a trên S20a, F24b trên S20d và F25b trên S22a | VP-0 | 1 | 311 (1,56 giờ mô phỏng) |
-| Regression | Neo, biên, lưới chuẩn | Neo kịch bản, lưới chuẩn, G01: VP-0…VP-5. Neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Ô có nhiễu: 1, 2 | 3.197 (16,96 giờ mô phỏng) |
-| Full | Neo, biên, pairwise, Latin hypercube, lưới chuẩn | Như regression | 1. Neo có nhiễu: 1…10; điểm lấy mẫu, ca theo pha có nhiễu: 1, 2 | 7.322 (40,17 giờ mô phỏng) |
+| Smoke | Mọi neo đã hỗ trợ trừ S19, S8 late và F04 trên ca LKA/ELK. Lỗi theo pha chọn F24a trên S20a, F24b trên S20d và F25b trên S22a | VP-0 | 1 | 317 (1,61 giờ mô phỏng) |
+| Regression | Neo, biên, lưới chuẩn | Neo kịch bản, lưới chuẩn, G01: VP-0…VP-5. Neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Ô có nhiễu: 1, 2 | 3.233 (17,23 giờ mô phỏng) |
+| Full | Neo, biên, pairwise, Latin hypercube, lưới chuẩn | Như regression | 1. Neo có nhiễu: 1…10; điểm lấy mẫu, ca theo pha có nhiễu: 1, 2 | 7.396 (40,67 giờ mô phỏng) |
 
 Ca lỗi chạy trên hai đường chủ S1a (cua nhẹ) và S1c (cua chạm aysmax), như M1; lỗi của `event_faults` chạy thêm trên S4a, S5a lúc pha ACTIVE và 0,2 s sau. Regression và full chạy thêm F24b/d trên S20d/e sau ACTIVE 0,2 s, với các ca S20d/e không lỗi cùng profile và seed làm đối chứng. F25b trên S22b ngắt LeadTarget 1,65 s sau khi LCC vào FOLLOW để kiểm giới hạn cộng dồn 30 m. Báo cáo ghi lượt chưa chấm khi không quan sát được lỗi ở đầu vào planner. Mã ca lỗi ghi đường chủ, ví dụ `F06-e-S1c-VP-0-<hash>`.
 
 Full có thêm S25 cho hành lang ô tô và xe máy, S26 cho làn bên kết thúc, S27 cho đổi xe dẫn khi mất vạch và S28 cho can thiệp qua điểm đổi chiều cong. Bốn họ có 16 neo trên sáu profile.
 
 Cả ba bộ có thêm S29–S41: làn hỗn hợp (S29), biên điều kiện bám xe (S30, S39), Euro NCAP Lane Departure Collisions v1.2 (S31–S34), xe trước phanh, cắt vào, cắt ra theo R171 (S35), đường Việt Nam (S36–S38, S40, S41). F26 (mép đường không ổn định) chỉ bơm theo pha ELK; F27 (vạch tạm chồng vạch cũ) và F28 (tầm nhìn kém) chạy trên S1a, S1c ở regression và full. Regression chỉ chạy neo của các mã mới (`anchor_only`); lưới `Euro NCAP LDC` của S31–S34 (152 hàng) chạy ở full. `fault_event_groups` thêm F01, F02, F04, F06, F20 lúc ELK trên S6a, S7b, S8b, S21a. `open_loop` chạy thêm vòng hở cho các neo và cặp lỗi, ca chủ khai trong file bộ chạy.
+
+S42 chạy trong cả ba bộ. Ego xuất phát giữa làn ngoài cùng bên trái, làn này thu về 0 và ba làn bên phải giữ nguyên. Các neo a–c có làn đích trống. Các neo d–f thử làn bị chặn, xe sau áp sát và xe chen. ACC và nguồn bản đồ SIL được bật trong các neo. Full lấy mẫu thêm tốc độ. Chạy riêng ca danh định bằng `python3 -m eval.runner S42 a --seed 1`.
+
+S41 gồm cua chữ S với góc mỗi nhánh khoảng 50°, 64°, 75° và 90°. S43 gồm cua tay áo 150°, 165° và 180°, có cả hai hướng ở 180°. Ca danh định chạy bằng `python3 -m eval.runner S43 a --seed 1`. Các mã S41c/d/e trong `S41.retired.anchors.xosc` phục vụ chạy lại kết quả cũ. Danh sách benchmark và Workbench dùng các neo đang hoạt động.
 
 S9a có lượt chạy chung và hai lượt độc lập cho PP-SWR-181. Để chạy lại một lượt độc lập, dùng `eval.runner` với `--planner-only lcc` hoặc `--planner-only lkaelk`.
 
@@ -90,7 +94,7 @@ S14 luôn có cả ACC đọc và bỏ qua LateralLimits. `eval.suite` chạy `-
 
 ## Supported simulator subset
 
-Adapter hỗ trợ một ego trên đường phẳng từ một đến ba làn mỗi phía; đường bề rộng không đổi có thể có mép đường và rào chắn, đường bề rộng đổi chỉ có vạch. Hình học dùng `line`, `arc`, `spiral` và biên cố định. Trạng thái ban đầu dùng `RoadPosition`, `Orientation`, `SpeedAction`. Kết thúc dùng `SimulationTimeCondition`.
+Adapter hỗ trợ một ego trên đường phẳng có tối đa bốn làn mỗi mặt cắt. Đường bề rộng không đổi có thể có mép đường và rào chắn, đường bề rộng đổi chỉ có vạch. Hình học dùng `line`, `arc`, `spiral` và biên cố định. Trạng thái ban đầu dùng `RoadPosition`, `Orientation`, `SpeedAction`. Kết thúc dùng `SimulationTimeCondition`.
 
 | Phần mở rộng | Ý nghĩa |
 |---|---|

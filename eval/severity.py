@@ -29,11 +29,23 @@ def requirement_types(path: Path = SRS) -> dict[str, str]:
     return types
 
 
-_CODE = re.compile(r"\b([SFQ]\d+[a-z]?)\b")
+_CODE = r"\b([SFQ]\d+[a-z]?)\b"
+_REFERENCE = re.compile(_CODE + r"(?: \(([^()]*)\))?")
+_VARIANTS = re.compile(r"[a-z](?:[–-][a-z])?(?:,\s*[a-z](?:[–-][a-z])?)*")
+
+
+def _variant_list(detail: str) -> frozenset[str] | None:
+    if not _VARIANTS.fullmatch(detail):
+        return None
+    variants = set()
+    for item in detail.split(","):
+        item = item.strip()
+        variants.update(chr(letter) for letter in range(ord(item[0]), ord(item[-1]) + 1))
+    return frozenset(variants)
 
 
 @lru_cache(maxsize=None)
-def verification(path: Path = SRS) -> dict[str, tuple[frozenset[str], bool, bool]]:
+def verification(path: Path = SRS) -> dict[str, tuple[dict[str, frozenset[str] | None], bool, bool]]:
     out = {}
     header = None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -44,13 +56,24 @@ def verification(path: Path = SRS) -> dict[str, tuple[frozenset[str], bool, bool
         match = _ROW.match(line.strip())
         if match and header and "Kiểm chứng" in header:
             cell = cells[header.index("Kiểm chứng")]
-            out[match.group(1)] = (frozenset(_CODE.findall(cell)), "mọi kịch bản" in cell, "mọi lỗi" in cell)
+            refs: dict[str, frozenset[str] | None] = {}
+            for code, detail in _REFERENCE.findall(cell):
+                variants = _variant_list(detail)
+                if code in refs:
+                    previous = refs[code]
+                    variants = None if previous is None or variants is None else previous | variants
+                refs[code] = variants
+            # Giữ phạm vi hiện có của mã nằm trong mô tả hoặc chỉ dẫn ca chủ.
+            for code in re.findall(_CODE, cell):
+                refs.setdefault(code, None)
+            out[match.group(1)] = (refs, "mọi kịch bản" in cell, "mọi lỗi" in cell)
     return out
 
 
-def srs_scope(family: str) -> set[str]:
-    return {rid for rid, (codes, every, every_fault) in verification().items()
-            if family in codes or every or (every_fault and family.startswith("F"))}
+def srs_scope(family: str, anchor: str | None = None) -> set[str]:
+    return {rid for rid, (refs, every, every_fault) in verification().items()
+            if every or (every_fault and family.startswith("F"))
+            or (family in refs and (anchor is None or refs[family] is None or anchor in refs[family]))}
 
 
 def safety_goals(check_id: str) -> list[str]:

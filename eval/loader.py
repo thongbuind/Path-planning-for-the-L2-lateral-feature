@@ -10,12 +10,22 @@ SCENARIO_DIR = ROOT / 'benchmark' / 'scenarios'
 FAULT_DIR = ROOT / 'benchmark' / 'faults'
 
 
-def load(scenario_id: str, variant: str, directory: Path = SCENARIO_DIR) -> Scenario:
+def variant_source(scenario_id: str, variant: str, directory: Path = SCENARIO_DIR) -> tuple[Path, Path, dict]:
     path = directory / f'{scenario_id}.xosc'
     variants = openx.anchors(path)
-    if variant not in variants:
-        raise KeyError(f'{scenario_id} has no variant {variant!r}')
-    return openx.load_scenario(path, variants[variant])
+    if variant in variants:
+        return path, path.with_suffix('.anchors.xosc'), variants[variant]
+    retired = path.with_suffix('.retired.anchors.xosc')
+    if retired.is_file():
+        variants = openx.parameter_sets(path, '.retired.anchors.xosc')
+        if variant in variants:
+            return path, retired, variants[variant]
+    raise KeyError(f'{scenario_id} has no variant {variant!r}')
+
+
+def load(scenario_id: str, variant: str, directory: Path = SCENARIO_DIR) -> Scenario:
+    path, _, overrides = variant_source(scenario_id, variant, directory)
+    return openx.load_scenario(path, overrides)
 
 
 def load_file(path: Path) -> Scenario:

@@ -81,6 +81,7 @@ Nhãn: P planner, E bên chấm, L giới hạn đã biết.
 | PP-TS-032 | Điều kiện kết thúc đo góc thân xe hay hướng chuyển động | Đã quyết 2026-11-26; hồi quy d5d960a | A: hướng chuyển động của tâm trục sau | [study](studies/PP-TS-032-end-condition-heading/study.md) |
 | PP-TS-033 | Giới hạn 30 m của FOLLOW tính cho một phiên hay một lần mất vạch | Đã quyết 2026-11-26; hồi quy d5d960a | A: cả một lần mất vạch | [study](studies/PP-TS-033-follow-distance-scope/study.md) |
 | PP-TS-034 | Khối dọc chạy thử giới hạn tốc độ theo tầm nhìn thế nào; `t_view_hwa` | Đã quyết 2026-11-26; hồi quy d5d960a | A khớp R157, tầm nhỏ hơn của vạch và vật thể, ca ACC tắt gắn nhãn, `t_view_hwa` 1,5 s | [study](studies/PP-TS-034-acc-sight-speed/study.md) |
+| PP-TS-035 | Phối hợp dọc và ngang khi làn kết thúc | Mở | PP-PR-099 | [study](studies/PP-TS-035-lane-end-coordination/study.md) |
 
 ## Problem reports
 
@@ -184,3 +185,4 @@ Nhãn: P planner, E bên chấm, L giới hạn đã biết.
 | PP-PR-096 | S3b b: đỉnh lệch tâm vượt 0,02 m khi phía đối diện có xe | Mở | PP-SWR-065 | [report](problems/PP-PR-096-s3bb-opposite-car-offset-peak.md) |
 | PP-PR-097 | S27a: bên chấm báo trễ vào FOLLOW sau khi đổi xe dẫn | Mở | PP-SWR-170 | [report](problems/PP-PR-097-s27a-follow-entry-after-lead-handover.md) |
 | PP-PR-098 | S28a và S28c: báo COMPLETED trước khi đủ thời gian ổn định sau điểm đổi chiều cong | Mở | PP-SWR-090 | [report](problems/PP-PR-098-s28-completed-after-curvature-reversal.md) |
+| PP-PR-099 | S42 vẫn tiến vào đoạn hết làn khi hành lang giữ làn mất | Mở | PP-SWR-051, 063; PP-TS-035 | [report](problems/PP-PR-099-s42-lane-end-without-speed-plan.md) |

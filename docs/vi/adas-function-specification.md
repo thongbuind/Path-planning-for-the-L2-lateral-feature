@@ -311,15 +311,6 @@ Phần lớn nhiễu đến từ c1 nhân tốc độ. Với `k_sigma` = 2, ban 
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-10 | Refactor thành ADAS Function Specification, baseline BL1. Mọi ngưỡng tự chọn thành calibration parameter (mục 13); HWA dùng được tâm làn suy ra, LKA và ELK cần vạch làn mình đủ tin (mentor); thêm `lane_too_narrow` vào điều kiện HWA; schema `FunctionRequests` chuyển sang Interface Control Document; ví dụ tính gom vào Appendix A; bỏ nhãn trạng thái và việc mở |
-| 1.1 | 2026-11-10 | Khối Chức năng ADAS tự tính trạng thái ngang và tự kiểm tính nhất quán, riêng với planner (PP-ADR-014); `conf_ego` chỉnh riêng, giới hạn 0–1 |
-| 1.2 | 2026-11-11 | Mục 9.1: bảng chuyển trạng thái của từng chức năng, gom từ mục 3, 7, 8, 9. HWA tự trở lại từ UNAVAILABLE; tắt vì tay rời hoặc tài xế tắt thì phải bấm nút lại (mục 9.1, 10) |
-| 1.3 | 2026-11-11 | Mục 9: xử lý COMPLETED theo chức năng, rút LKA REQUEST cùng phía khi ELK hoàn tất |
-| 1.4 | 2026-11-12 | Mục 7: điều kiện biên trực tiếp của ELK. Mục 9: rút LKA cùng phía từ ELK ACTIVE. Mục 13: chốt `t_conflict` trước kiểm chứng theo PP-TS-009 |
-| 1.5 | 2026-11-12 | Mục 7: HWA thêm điều kiện tầm nhìn theo thời gian nhìn trước, có thời gian giữ. Mục 13: thêm `t_view_hwa`, `t_view_hold` |
-| 1.6 | 2026-11-12 | Mục 13: `t_view_hwa` ≥ 0,7 s theo PP-ASM-021; dải quét 0,7–1,5 s |
-| 1.7 | 2026-11-12 | Mục 7, 13: `view_min` (20 m) thay bằng `t_view_min` (1,0 s, ≥ 0,7 s) để phần path quan sát đủ cho controller ở mọi tốc độ (PP-ASM-021) |
-| 1.8 | 2026-11-13 | Mục 6, bước 5: điều kiện xe sau xét ở mọi chu kỳ tới khi lốp trước qua vạch quá 0,3 m (PP-PR-027) |
-| 1.9 | 2026-11-18 | Hai planner: HWA gọi là LCC (HWA); bỏ arbitration khỏi phần việc của planner, arbitrator thuộc công ty (PP-ASM-022). Mục 7: LCC khả dụng khi planner báo `lcc_mode = FOLLOW`, không áp điều kiện tầm nhìn. Mục 9, 10, 11: sự kiện, cảnh báo và edge case 17 đến 19 cho bám xe trước và biên nhảy. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24). Ảnh hưởng: PP-SWR-124, 170 đến 177 |
-| 1.10 | 2026-11-18 | Mục 8: tốc độ quay vô lăng không tính là ý định tài xế khi LKA, ELK đang can thiệp (PP-PR-063) |
+| 1.0–1.8 | 2026-11-10–2026-11-13 | Baseline BL1; cập nhật trạng thái ngang, chuyển trạng thái và điều kiện HWA, LKA, ELK; bổ sung điều kiện tầm nhìn và xe sau (PP-ADR-014, PP-PR-027). |
+| 1.9–1.10 | 2026-11-18 | Tách hai planner và arbitrator của công ty theo yêu cầu mentor; cập nhật bám xe trước, xử lý biên nhảy và ý định tài xế (PP-ASM-022, PP-PR-063). |
 | 1.11 | 2026-11-26 | Mục 13: `t_view_hwa` từ 1,0 lên 1,5 s: ở 40 m LCC chỉ lái tới 96 km/h thay vì 144 km/h (PP-TS-034). Mục 7: tầm nhìn tính trên hai biên làn đang dùng, để LCC trở lại được khi tâm làn suy ra từ biên ngoài |

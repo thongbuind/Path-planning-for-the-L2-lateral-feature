@@ -42,6 +42,7 @@ typedef struct {
     bool width_valid;
     double width;
     pp_boundary_memory_t line[2];
+    bool outer_alias[2];
     pp_outer_boundary_memory_t outer[PP_OUTER_BOUNDARIES];
     bool ref_valid;
     bool ref_inferred;  /* COAST giữ nguồn và điều kiện hợp lệ của tâm làn cuối. */

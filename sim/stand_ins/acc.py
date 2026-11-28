@@ -1,7 +1,7 @@
 """Stand-in ACC thuộc bên chấm. Đọc LateralLimits và phát LongitudinalPlan theo ICD 6.3 và 5.7."""
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import hypot, sqrt
 
 from interfaces import (
@@ -238,10 +238,12 @@ class Acc:
         return a, mode
 
     def step(self, now_us: int, v: float, lead: Lead | None = None,
-             view_m: float | None = None) -> LongitudinalPlan:
+             view_m: float | None = None, speed_cap: float | None = None) -> LongitudinalPlan:
         dt = PERIOD_US * 1e-6
         self._lead = lead
         self._target = self._target_speed(now_us, view_m)
+        if speed_cap is not None:
+            self._target = min(self._target, speed_cap)
         limits = self._fresh_limits(now_us)
         self._update_curve(limits, v * dt)
         # Khi mất LateralLimits hoặc cờ giới hạn bật, ACC không tăng tốc (SQTS 4.7).
@@ -252,6 +254,15 @@ class Acc:
         a = min(self._last_cmd + JERK_MAX * dt, max(self._last_cmd - JERK_MAX * dt, a))
         self._last_cmd = self.command = a
         return self._plan(now_us, v, d, no_accel)
+
+    def coordinate(self, trajectory: Trajectory, command: float) -> LongitudinalPlan:
+        self._last_cmd = self.command = command
+        self.mode = LongitudinalMode.CRUISE
+        points = tuple(LongitudinalPoint(p.longitudinal_velocity_mps, p.acceleration_mps2)
+                       for p in trajectory.points)
+        plan = LongitudinalPlan(replace(trajectory.header, counter=self._counter), self.mode, points, 0)
+        self._counter = (self._counter + 1) % 256
+        return plan
 
     def _plan(self, now_us: int, v: float, d: float, no_accel: bool) -> LongitudinalPlan:
         """Chạy cùng luật điều khiển trên lưới dự báo 0,1 s, không áp độ trễ của actuator."""

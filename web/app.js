@@ -119,14 +119,19 @@
   var requestedDoc = route.get("doc");
 
   if (page && requestedDoc) {
+    var mergedReport;
     var redirectedReport = docCards().find(function (c) {
-      return [].concat(c.renamedFrom || []).indexOf(requestedDoc) >= 0 || c.mergedFrom?.doc === requestedDoc;
+      mergedReport = c.mergedFrom?.find(function (source) { return source.doc === requestedDoc; });
+      return mergedReport || [].concat(c.renamedFrom || []).includes(requestedDoc);
     });
     if (redirectedReport) {
       var destination = new URL(location.href);
       destination.searchParams.set("doc", redirectedReport.doc);
-      if (!destination.hash && redirectedReport.mergedFrom?.doc === requestedDoc) {
-        destination.hash = redirectedReport.mergedFrom.section;
+      if (mergedReport) {
+        var anchor = destination.hash.slice(1);
+        destination.hash = Object.hasOwn(mergedReport.anchors || {}, anchor)
+          ? mergedReport.anchors[anchor]
+          : anchor || mergedReport.section;
       }
       location.replace(destination);
       return;
@@ -153,7 +158,7 @@
     page: page,
     docId: currentDoc.doc,
     draftDoc: [].concat(currentDoc.renamedFrom || [])[0],
-    mergedDraftDoc: currentDoc.mergedFrom?.doc,
+    mergedDraftDocs: currentDoc.mergedFrom?.map(function (source) { return source.doc; }),
     staticSite: staticSite,
     tr: tr,
     reportTitle: function () { return tr(currentDoc.title); },

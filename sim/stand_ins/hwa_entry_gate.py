@@ -8,7 +8,9 @@ khi yêu cầu rời REQUEST (lần bấm sau). Tay trên vô lăng chưa có tr
 from dataclasses import dataclass, replace
 from math import atan, degrees
 
-from interfaces import FunctionRequest, LaneModel, LineStatus, RequestState, Side, VehicleConfig
+from interfaces import EgoMotionResponse, FunctionRequest, LaneModel, LineStatus, RequestState, Side, VehicleConfig
+from sim.stand_ins.adas_observation import EGO_LINE_INDEX, SIDES, VehicleMotion, clearance
+from sim.stand_ins.lateral_controller import PREVIEW_S
 
 LEFT_EGO, RIGHT_EGO = 1, 2
 _US_PER_S = 1_000_000
@@ -30,7 +32,7 @@ class HwaEntryGate:
     def __init__(self, vehicle: VehicleConfig, cal: HwaEntryCalibration = HwaEntryCalibration()) -> None:
         self.vehicle = vehicle
         self.cal = cal
-        self.state: str | None = None  # None, "pending", "accepted", "refused"
+        self.state: str | None = None
         self._since_us = 0
 
     def entry_ok(self, lane: LaneModel) -> bool | None:
@@ -46,16 +48,37 @@ class HwaEntryGate:
         return (min(dlc_left, dlc_right) >= self.cal.hwa_entry_dlc
                 and offset <= self.cal.hwa_entry_offset and heading <= self.cal.hwa_entry_heading_deg)
 
+    def _resume_clearance_ok(self, lane: LaneModel, frame: EgoMotionResponse | None,
+                             motion: VehicleMotion | None) -> bool:
+        if frame is None or not frame.valid or motion is None:
+            return False
+        response_s = PREVIEW_S + self.vehicle.actuator_delay
+        for side in SIDES:
+            gap = clearance(lane.lines[EGO_LINE_INDEX[side]], side, frame, self.vehicle, motion)
+            if gap is None or gap.dlc - max(0.0, gap.outward_speed) * response_s < self.cal.hwa_entry_dlc:
+                return False
+        return True
+
     def apply(self, request: FunctionRequest, now_us: int, lane: LaneModel | None,
-              indicator: Side = Side.NONE) -> FunctionRequest:
+              indicator: Side = Side.NONE, *, lane_too_narrow: bool = False,
+              frame: EgoMotionResponse | None = None, motion: VehicleMotion | None = None) -> FunctionRequest:
         if request.state != RequestState.REQUEST:
             self.state = None
             return request
+        standby = replace(request, state=RequestState.STANDBY)
+        unavailable = replace(request, state=RequestState.UNAVAILABLE)
+        if self.state == "refused":
+            return unavailable if lane_too_narrow else standby
+        if lane_too_narrow:
+            self.state = "narrow" if self.state in ("accepted", "narrow") else "refused"
+            return unavailable
+        if self.state == "narrow":
+            if (lane is None or indicator != Side.NONE or not self.entry_ok(lane)
+                    or not self._resume_clearance_ok(lane, frame, motion)):
+                return unavailable
+            self.state = "accepted"
         if self.state == "accepted":
             return request
-        standby = replace(request, state=RequestState.STANDBY)
-        if self.state == "refused":
-            return standby
         if self.state is None:
             self.state, self._since_us = "pending", now_us
         ok = self.entry_ok(lane) if lane is not None else None

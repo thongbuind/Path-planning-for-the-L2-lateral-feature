@@ -18,6 +18,7 @@
   let road = null, sHint = -1;
   let ego = { x: 0, y: 0, c: 1, s: 0 };
   let rain = [];
+  let dragView = null;
 
   function readColors() {
     const cs = getComputedStyle(document.documentElement);
@@ -127,6 +128,11 @@
     if (!road.lines[3] && !road.edges[1]) lo -= road.w;
     return [lo - 0.5, hi + 0.5];
   }
+  function viewLine(s) {
+    const [lo, hi] = extents();
+    const halfWidth = (hi - lo) / 2;
+    return [Q(...toEgo(...roadPt(s, hi + halfWidth))), Q(...toEgo(...roadPt(s, lo - halfWidth)))];
+  }
   const isDash = (t) => /DASH/i.test(t || '');
   const isDouble = (t) => /DOUBLE/i.test(t || '');
   // Vạch thật và vạch lane model dùng chung pha nét đứt tính theo s.
@@ -235,7 +241,7 @@
     const [A, B] = asphalt(sA, sB);
     if (polyPath(A, B)) { ctx.fillStyle = C.road; ctx.fill(); }
 
-    const view = d.view[k] != null ? d.view[k] : 80;
+    const view = dragView != null ? dragView : (d.view[k] != null ? d.view[k] : 80);
     const nf = d.faults.length, lostNow = new Set();
     for (let i = 0; i < nf; i++) {
       const f = d.faults[i];
@@ -254,7 +260,8 @@
 
     road.lines.forEach((ln, i) => {
       if (!ln) return;
-      const lost = lostNow.has(i);
+      const slot = ln.i ?? i;
+      const lost = lostNow.has(slot);
       if (ln.segs) paintPoly(ln, lost, sE); else paintStrips(ln, lost, sA, sB);
       if (lost) {
         const m = toEgo(...roadPt(sE + 33, ln.o));
@@ -263,19 +270,19 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = C.lm;
         ctx.globalAlpha = 0.95;
-        ctx.fillText((document.documentElement.lang === 'en' ? 'lane model lost marking ' : 'lane model mất vạch ') + ['L2', 'L1', 'R1', 'R2'][i], p[0], p[1] + (i < 2 ? -13 : 22));
+        ctx.fillText((document.documentElement.lang === 'en' ? 'lane model lost marking ' : 'lane model mất vạch ') + ['L2', 'L1', 'R1', 'R2'][slot], p[0], p[1] + (slot < 2 ? -13 : 22));
         ctx.globalAlpha = 1;
       }
     });
 
-    const vx = Q(view, 0)[0];
-    if (vx < W) {
-      ctx.fillStyle = 'rgba(0,0,0,.30)';
-      ctx.fillRect(vx, 0, W - vx, H);
+    // Đường giới hạn theo pháp tuyến của tim đường tại khoảng nhìn.
+    const viewS = sE + view;
+    if (viewS >= 0 && viewS <= road.len) {
+      const [left, right] = viewLine(viewS);
       ctx.strokeStyle = C.text2;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.5;
       ctx.setLineDash([3, 4]);
-      ctx.beginPath(); ctx.moveTo(Math.round(vx) + 0.5, 0); ctx.lineTo(Math.round(vx) + 0.5, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(...left); ctx.lineTo(...right); ctx.stroke();
       ctx.setLineDash([]);
     }
   }
@@ -345,6 +352,8 @@
       const px = d.traj[base + 2 * i] / 100, py = d.traj[base + 2 * i + 1] / 100;
       pts.push(toEgo(d.ego.x[k] + px * c - py * s, d.ego.y[k] + px * s + py * c));
     }
+    const merge = d.merge?.[k];
+    if (merge) drawMergeFootprint(d, merge, pts, col);
     const M = pts.map((p) => Q(p[0], p[1]));
     ctx.globalAlpha = fn === 0 ? 0.55 : 1;
     ctx.strokeStyle = col;
@@ -366,6 +375,32 @@
       ctx.fillText(sec + ' s', p[0], p[1] - 10);
       ctx.globalAlpha = 1;
     }
+  }
+
+  function drawMergeFootprint(d, merge, points, color) {
+    const length = d.veh.wb + CAR_FRONT + CAR_REAR;
+    const offset = (d.veh.wb + CAR_FRONT - CAR_REAR) / 2;
+    ctx.globalAlpha = 0.17;
+    const boxes = points.map(([x, y], i) => {
+      const yaw = merge.yaw[i];
+      return rectPath(x + offset * Math.cos(yaw), y + offset * Math.sin(yaw), yaw, length, d.veh.w);
+    });
+    fillPoly(boxes[0], color);
+    for (let i = 1; i < boxes.length; i++) {
+      const before = boxes[i - 1], after = boxes[i];
+      fillPoly([before[0], before[1], after[2], after[3]], color);
+    }
+    ctx.globalAlpha = 1;
+    if (!merge.stop) return;
+    const [x, y] = Q(...toEgo(...merge.stop));
+    ctx.strokeStyle = C.text;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = C.text;
+    ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+    ctx.fillText('Điểm dừng', x + 8, y + 14);
   }
 
   function rectPath(cx, cy, yaw, L, Wd) {
@@ -489,6 +524,41 @@
     drawMini(d, k);
   }
 
+  function nearestViewPoint(x, y) {
+    const sE = nearestS(ego.x, ego.y);
+    let best = null, distance = Infinity;
+    for (let v = 5; v <= 120 && sE + v <= road.len; v++) {
+      const p = Q(...toEgo(...roadPt(sE + v, 0)));
+      const dist = Math.hypot(p[0] - x, p[1] - y);
+      if (dist < distance) { distance = dist; best = v; }
+    }
+    return best;
+  }
+  function point(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  cv.addEventListener('pointerdown', (e) => {
+    if (!cur || curK < 0 || !PP.scene.canAdjustView || !PP.scene.canAdjustView()) return;
+    const [x, y] = point(e), sE = nearestS(ego.x, ego.y);
+    const view = cur.view[curK];
+    if (view == null || sE + view > road.len) return;
+    const [a, b] = viewLine(sE + view);
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+    const t = len ? PP.clamp(((x-a[0])*dx + (y-a[1])*dy) / len, 0, 1) : 0;
+    if (Math.hypot(x - a[0] - t*dx, y - a[1] - t*dy) > 14) return;
+    dragView = view; cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (dragView == null) return;
+    const value = nearestViewPoint(...point(e));
+    if (value != null) { dragView = value; render(cur, curK); }
+  });
+  function finishDrag(e, cancelled) {
+    if (dragView == null) return;
+    const value = dragView; dragView = null;
+    if (!cancelled && PP.scene.onAdjustView) PP.scene.onAdjustView(value);
+    render(cur, curK);
+  }
+  cv.addEventListener('pointerup', (e) => finishDrag(e, false));
+  cv.addEventListener('pointercancel', (e) => finishDrag(e, true));
   PP.scene = { setCase, render, clear, resize, readColors };
   PP.reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   readColors();

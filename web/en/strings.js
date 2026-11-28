@@ -97,7 +97,7 @@ window.SPEC_EN = {
   "Xem bảng chi tiết trong tài liệu": "View the detailed table in the document",
   "Không vẽ được sơ đồ: {reason}": "Could not draw the diagram. {reason}",
 
-  "Mentor Report tuần 2": "Week 2 Mentor Report",
+  "Mentor Report tuần 3": "Week 3 Mentor Report",
   "Tổng quan dự án từ tài liệu kỹ thuật đến framework, SIL, path planner, kết quả benchmark và các hướng nghiên cứu đang mở.": "Project overview covering the technical documents, framework, SIL, path planner, benchmark results, and open research questions.",
   "Requirement, performance target, ODD, giả định và giới hạn calibration parameter; căn cứ để chấm planner.": "Requirements, performance targets, ODD, assumptions, and calibration parameter limits; the basis for evaluating the planner.",
   "Thành phần, chu kỳ, reference line, arbitration, path HWA, LKA, ELK, fault handling và calibration parameter.": "Components, execution cycle, reference line, arbitration, HWA, LKA, and ELK paths, fault handling, and calibration parameters.",
@@ -107,7 +107,7 @@ window.SPEC_EN = {
   "Khi nào HWA, LKA, ELK được yêu cầu: khả dụng, ý định tài xế, kích hoạt, cảnh báo, theo UN R79, EU ELKS và Euro NCAP.": "When HWA, LKA, and ELK are requested: availability, driver intent, activation, and warnings under UN R79, EU ELKS, and Euro NCAP.",
   "Item definition, hazard, S, E, C và ASIL đề xuất, safety goal, SOTIF; bản gửi phòng an toàn.": "Item definition, hazards, proposed S, E, C, and ASIL ratings, safety goals, and SOTIF; prepared for the safety department.",
   "Chờ review": "Awaiting review",
-  "Simulator, vehicle profiles, test case, fault injection, tiêu chí đạt, chỉ số và flexibility.": "Simulator, vehicle profiles, test cases, fault injection, pass criteria, metrics, and flexibility.",
+  "Benchmark SIL, fault injection, tiêu chí đạt, ca kiểm unit và tích hợp unit.": "SIL benchmark, fault injection, pass criteria, and unit and unit integration test cases.",
   "ACC chạy thử": "ACC stub",
   "Nhận đường mục tiêu và tính lệnh lái.": "Receives the target path and computes the steering command.",
   "Cung cấp hình học và chất lượng của các vạch làn.": "Provides lane marking geometry and quality.",

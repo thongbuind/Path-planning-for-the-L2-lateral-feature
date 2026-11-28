@@ -20,6 +20,7 @@ class ActiveFunction(IntEnum):
     LCC = 1
     LKA = 2
     ELK = 3
+    LANE_MERGE = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +34,7 @@ class SystemStatus:
     lane_too_narrow: bool
     lcc_mode: LccMode = LccMode.NONE
     chosen: PlannerId = PlannerId.LCC
+    coordinated_stamp_us: int | None = None
 
 
 PATH_STATUS_TIMEOUT_US = 75_000
@@ -45,7 +47,7 @@ class Arbitrator:
         self._counter = 0
 
     def choose(self, now_us: int, lcc: LccOutputs | None,
-               lka_elk: LkaElkOutputs | None) -> tuple[Trajectory | None, SystemStatus]:
+               lka_elk: LkaElkOutputs | None, merge: Trajectory | None = None) -> tuple[Trajectory | None, SystemStatus]:
         lcc_traj = lcc.trajectory if lcc is not None else None
         lcc_status = lcc.lcc_status if lcc is not None else None
         ka_traj = lka_elk.trajectory if lka_elk is not None else None
@@ -59,6 +61,9 @@ class Arbitrator:
             function = _INTERVENTION[ka_status.active_function]
             path_valid = True
             limit = ka_status.lateral_limit_reached or (lcc_status is not None and lcc_status.lateral_limit_reached)
+        elif merge is not None:
+            trajectory, chosen = merge, merge.planner_id
+            function, path_valid, limit = ActiveFunction.LANE_MERGE, merge.header.valid, False
         else:
             trajectory, chosen = lcc_traj, PlannerId.LCC
             path_valid = lcc_traj is not None and lcc_traj.header.valid
@@ -68,6 +73,7 @@ class Arbitrator:
         status = SystemStatus(
             BasicHeader(now_us, self._counter % 256, True), path_valid, function, phases[0], phases[1],
             bool(limit), bool(lcc_status is not None and lcc_status.lane_too_narrow),
-            lcc_status.lcc_mode if lcc_status is not None else LccMode.NONE, chosen)
+            lcc_status.lcc_mode if lcc_status is not None else LccMode.NONE, chosen,
+            merge.header.stamp_us if function == ActiveFunction.LANE_MERGE else None)
         self._counter += 1
         return trajectory, status

@@ -180,6 +180,7 @@
     const key = parts[0] || 'chay';
     const my = ++token;
     leaveAll();
+    document.getElementById('simulation-header').hidden = !(key === 'chay' || key === 'phat' || !WB.views[key]);
     markNav(key === 'phat' ? 'runs' : ['chay', 'runs', 'suite', 'review', 'tincay', 'nentang'].includes(key) ? key : 'chay');
     if (key === 'phat' && parts[1]) {
       chay.hidden = false; page.hidden = true;

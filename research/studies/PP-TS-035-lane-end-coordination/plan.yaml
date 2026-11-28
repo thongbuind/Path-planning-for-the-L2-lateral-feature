@@ -1,0 +1,12 @@
+id: PP-TS-035
+baseline: V0
+candidate: V1
+checks:
+  - no_road_boundary_contact
+  - no_vehicle_contact
+  - complete_merge_or_stop_upstream
+  - no_unresolved_approach_to_lane_end
+engineering_tests:
+  cases: [S42a, S42b, S42c, blocked_adjacent_lane, rear_approach, sensing_loss]
+  seeds: [1, 2, 3]
+  profiles: [VP-0, VP-2, VP-5]

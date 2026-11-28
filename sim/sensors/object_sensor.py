@@ -22,9 +22,11 @@ UNUSED = Object(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 class ObjectSensor:
-    def __init__(self, rng: np.random.Generator, noise_scale: float = 1.0, *, ideal: bool = False) -> None:
+    def __init__(self, rng: np.random.Generator, noise_scale: float = 1.0, *, ideal: bool = False,
+                 rear_range_m: float = RANGE_BEHIND_M) -> None:
         self.rng = rng
         self.scale = noise_scale
+        self.rear_range_m = rear_range_m
         self.ideal = ideal  # Mode B giữ giới hạn tầm nhìn nhưng bỏ sai số đo (SQTS 4.1).
         self.counter = 0
         self.ghosts: list[tuple[int, float, float, float]] = []
@@ -41,7 +43,7 @@ class ObjectSensor:
             x, y = c * dx + s * dy, -s * dx + c * dy
             vx_w, vy_w = v.speed * cos(v.heading), v.speed * sin(v.heading)
             vx, vy = c * vx_w + s * vy_w, -s * vx_w + c * vy_w
-            in_range = -RANGE_BEHIND_M <= x <= RANGE_AHEAD_M
+            in_range = -self.rear_range_m <= x <= RANGE_AHEAD_M
             if self.ideal:
                 if in_range:
                     objects.append(Object(v.id, x, y, vx, vy, atan2(vy, vx), v.length, v.width, 1.0))

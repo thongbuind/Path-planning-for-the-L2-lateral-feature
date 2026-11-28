@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="8" name="S43a" version="1.0" />
+  <road name="S43a" length="338.5" id="1" junction="-1" rule="RHT">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.0" length="40.0">
+        <line />
+      </geometry>
+      <geometry s="40.0" x="40.0" y="0.0" hdg="0.0" length="20.0">
+        <spiral curvStart="0.0" curvEnd="0.0400202885807617" />
+      </geometry>
+      <geometry s="60.0" x="59.68204172392469" y="2.637651761989452" hdg="0.400202885807617" length="58.5">
+        <arc curvature="0.0400202885807617" />
+      </geometry>
+      <geometry s="118.5" x="59.6820417239247" y="48.66340521118466" hdg="2.7413897677821764" length="20.0">
+        <spiral curvStart="0.0400202885807617" curvEnd="0.0" />
+      </geometry>
+      <geometry s="138.5" x="40.00000000000001" y="51.30105697317411" hdg="3.141592653589793" length="200.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0" a="5.25" b="0" c="0" d="0" />
+      <laneSection s="0">
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid solid" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>

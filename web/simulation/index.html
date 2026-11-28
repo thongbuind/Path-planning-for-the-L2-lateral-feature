@@ -32,13 +32,22 @@
 
 <a class="wb-skip" href="#wb-content">Bỏ qua điều hướng</a>
 <div class="wb">
+<header class="wb-header">
 <nav class="wb-nav" id="wb-nav" aria-label="Không gian làm việc">
   <div class="wb-brand">
     <svg width="20" height="20" aria-hidden="true"><use href="#i-logo"/></svg>
     <div><b>Path Planner Workbench</b><span class="wb-mono" id="wb-ver"></span></div>
   </div>
   <div class="wb-groups" id="wb-groups"></div>
+  <div class="top" id="simulation-header">
+    <div class="brand"><b>Chạy mới</b><span>SIL, chạy thời gian thực</span></div>
+    <div class="crumb" id="crumb" aria-live="polite"></div>
+    <div class="top-actions">
+      <span id="ver" class="num"></span>
+    </div>
+  </div>
   <div class="wb-foot">
+    <details class="wb-status"><summary>Trạng thái</summary>
     <div class="wb-srv"><i class="wb-led" id="wb-led"></i><span>Workbench <span class="wb-mono" id="wb-host"></span></span></div>
     <div class="wb-srv-sub" id="wb-slots" aria-live="polite"></div>
     <div class="wb-legend">
@@ -46,23 +55,16 @@
       <span><svg aria-hidden="true"><use href="#i-half"/></svg>Một phần: có dữ liệu, thiếu giao diện</span>
       <span><svg aria-hidden="true"><use href="#i-wait"/></svg>Backlog, chưa cam kết</span>
     </div>
+    </details>
     <button class="icon-btn" id="theme" type="button" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối">
       <svg id="theme-ico"><use href="#i-moon"/></svg>
     </button>
   </div>
 </nav>
+</header>
 <div class="wb-main" id="wb-content" tabindex="-1">
 <div class="view" id="v-chay">
 <div class="app">
-
-  <header class="top">
-    <div class="brand"><b>Chạy mới</b><span>SIL, chạy thời gian thực</span></div>
-    <div class="crumb" id="crumb" aria-live="polite"></div>
-    <div class="top-actions">
-      <span id="ver" class="num"></span>
-    </div>
-  </header>
-
   <nav class="menu" aria-label="Chọn ca mô phỏng">
     <div class="runbox">
       <button class="run-btn" id="run" type="button">Chạy planner</button>
@@ -117,7 +119,7 @@
 
   <main class="stage">
     <section class="screen idle" id="screen" aria-label="Màn hình mô phỏng">
-      <canvas id="scene"></canvas>
+      <canvas id="scene" title="Kéo vạch nét đứt để giới hạn tầm nhìn lane model khi đang chạy"></canvas>
       <div class="hud hud-tl">
         <span class="chip" id="chip-fn" data-fn="NONE"><i class="dot"></i><span id="chip-fn-t">NONE</span><small id="chip-fn-s"></small></span>
         <span class="chip" id="chip-path"><span id="chip-path-t"></span></span>
@@ -158,7 +160,7 @@
     <section class="charts" aria-label="Biểu đồ theo thời gian">
       <div class="legend" id="legend"></div>
       <div class="plot" id="plot">
-        <svg id="chart" role="img" aria-label="Biểu đồ chức năng, lệch tâm làn, a_y, góc vô lăng và thời gian tính, vẽ dần theo thời gian chạy"></svg>
+        <svg id="chart" role="img" aria-label="Biểu đồ chức năng, lệch tâm làn, a_y, và góc vô lăng, vẽ dần theo thời gian chạy"></svg>
         <div class="tip" id="tip" hidden></div>
         <div class="tablebox" id="tablebox" hidden></div>
       </div>

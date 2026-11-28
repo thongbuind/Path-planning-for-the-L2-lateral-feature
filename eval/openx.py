@@ -361,10 +361,14 @@ def _variable_layout(road):
                     raise ValueError('expected consecutive supported lane IDs on each side')
                 if any(int(link.attrib['id']) != lane_id for link in lane.findall('./link/*')):
                     raise ValueError('variable-width lane links must keep their lane ID')
+                direction = lane.get('direction', 'standard')
+                standard_forward = (sign < 0) == (road.get('rule', 'RHT') == 'RHT')
+                forward = ((direction == 'standard' and standard_forward)
+                           or (direction == 'reversed' and not standard_forward))
                 bands.append(Lane(lane_id, _width_polynomials(lane, stop - start),
-                                  _lane_paint(lane), kind in driving))
-        if not 1 <= len(bands) <= 3:
-            raise ValueError('expected one to three lanes per section')
+                                  _lane_paint(lane), kind in driving, forward))
+        if not 1 <= len(bands) <= 4:
+            raise ValueError('expected one to four lanes per section')
         sections.append(LaneSection(start, offset, tuple(bands), _lane_paint(centers[0])))
     entry = sections[0]
     ego = []
@@ -375,8 +379,8 @@ def _variable_layout(road):
     if len(ego) != 1:
         raise ValueError('the ego lane must be centred on the reference line at entry')
     ego_id, width = ego[0]
-    if any(not any(lane.id == ego_id and lane.driving for lane in section.lanes) for section in sections):
-        raise ValueError('the reference lane must continue through all sections')
+    if any(lane.id == ego_id and not lane.driving for section in sections for lane in section.lanes):
+        raise ValueError('the reference lane must be a driving lane wherever it exists')
     for before, after in zip(sections, sections[1:]):
         at = after.start_m
         # Làn chỉ xuất hiện hoặc biến mất ở bề rộng bằng 0 để mép chung liên tục.
@@ -590,6 +594,8 @@ def load_scenario(path, overrides=None):
     required = {'pp:adapter', 'pp:profile', 'pp:acc', 'pp:hwa_request_s', 'pp:hold_until_hwa'}
     optional = {'pp:camera_view_m', 'pp:camera_view_start_m', 'pp:adas_mode', 'pp:lka_enabled', 'pp:elk_enabled',
                 'pp:expect_intervention', 'pp:protocol', 'pp:hwa_view_gate', 'pp:expected_outcome',
+                'pp:lane_merge_preview_m', 'pp:object_rear_view_m', 'pp:merge_expected',
+                'pp:merge_complete_by_station_m',
                 'pp:can_bus', 'pp:realism', 'pp:loop', 'pp:faults', 'pp:acc_set_mps'} | set(SIM_PROPERTIES)
     if not required <= set(properties) <= required | optional:
         raise ValueError('unsupported or missing simulator properties')
@@ -704,6 +710,16 @@ def load_scenario(path, overrides=None):
     if outcome not in ('', 'drive', 'drive_limited', 'refuse'):
         raise ValueError('unknown expected outcome (Software Qualification Test Specification 5.3)')
     notes = {'description': params.get('description', '')}
+    merge_expected = properties.get('pp:merge_expected', '')
+    if merge_expected not in ('', 'merge', 'stop', 'either'):
+        raise ValueError('unknown lane merge expectation')
+    if merge_expected:
+        notes['merge_expected'] = merge_expected
+    merge_deadline = number(properties.get('pp:merge_complete_by_station_m', 0.0))
+    if merge_deadline < 0:
+        raise ValueError('invalid lane merge completion station')
+    if merge_deadline:
+        notes['merge_complete_by_station_m'] = merge_deadline
     if outcome:
         notes['expected_outcome'] = outcome
     if properties.get('pp:faults'):
@@ -724,6 +740,8 @@ def load_scenario(path, overrides=None):
         can_bus=flag('can_bus'), realism=flag('realism'), loop=properties.get('pp:loop', 'closed') or 'closed',
         camera_view_m=number(properties.get('pp:camera_view_m', 80.0)),
         camera_view_start_m=number(properties.get('pp:camera_view_start_m', 0.0)),
+        lane_merge_preview_m=number(properties.get('pp:lane_merge_preview_m', 0.0)),
+        object_rear_view_m=number(properties.get('pp:object_rear_view_m', 80.0)),
         traffic=tuple(traffic),
         notes=notes, road_layout=layout, adas_mode=properties.get('pp:adas_mode', 'scripted'),
         lka_enabled=flag('lka_enabled'), elk_enabled=flag('elk_enabled'),
@@ -774,7 +792,8 @@ def scenario_xml(params, fault=False):
     node(properties, 'Property', name='pp:adapter', value='single-ego-v1')
     for key in ('profile', 'acc', 'hwa_request_s', 'hold_until_hwa', 'camera_view_m', 'camera_view_start_m',
                 'adas_mode', 'lka_enabled', 'elk_enabled', 'expect_intervention', 'protocol', 'hwa_view_gate',
-                'expected_outcome', 'can_bus', 'realism', 'loop', *SIM_PROPERTIES_FIELDS):
+                'expected_outcome', 'can_bus', 'realism', 'loop', 'lane_merge_preview_m',
+                'object_rear_view_m', 'merge_expected', 'merge_complete_by_station_m', *SIM_PROPERTIES_FIELDS):
         if key in params:
             node(properties, 'Property', name='pp:' + key, value='$' + key)
     story = node(root, 'Storyboard')

@@ -36,9 +36,11 @@ typedef struct {
     uint64_t stamp_us;
     double width;
     double rate;
+    double projected_rate;
 } pp_width_history_t;
 
 bool pp_measured_lane_narrow(pp_width_history_t *history, const pp_lane_model_t *lane,
-                                 uint64_t now_us, double min_width);
+                             uint64_t now_us, double min_width, double lookahead_s,
+                             const pp_calibration_t *cal);
 
 #endif

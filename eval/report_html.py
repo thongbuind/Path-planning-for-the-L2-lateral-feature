@@ -36,6 +36,7 @@ FONT_SANS = '-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,"Helveti
 BLUE, GRAY = ACCENT, MUTE
 LEVEL_COLOR = {severity.BLOCKER: CRIT, severity.MAJOR: SERIOUS, severity.MINOR: WARN}
 WARN_MARK = 0.8
+SUITE_LEGEND_COLUMNS = "grid-template-columns:repeat(4,minmax(0,1fr)) 260px"
 CSS_VARS = (f":root{{--ink:{INK};--ink2:{INK2};--ink3:{INK3};--rule:{RULE};--grid:{GRID};--axis:{AXIS};"
             f"--panel:{PANEL};--accent:{ACCENT};--good-text:{GOOD_TEXT};--crit-text:{CRIT_TEXT}}}")
 REPORT_VERSION = "2.0"
@@ -99,7 +100,14 @@ REQ_SHORT = {"PP-SWR-100": "Hai path liên tiếp lệch ngang trong ngưỡng",
              "PP-SWR-055": "Dời xa xe lớn khi khoảng hở nhỏ", "PP-SWR-058": "Bắt đầu dời trước khi xe lớn ngang hàng",
              "PP-SWR-080": "LKA, ELK: điểm đầu path khớp xe", "PP-SWR-049": "LKA, ELK: độ cong điểm đầu khớp xe", "PP-SWR-018": "observed_horizon_s không quá tầm nhìn",
              "PP-SWR-130": "Counter nhảy, đứng yên, valid sai, CRC sai: output như ca mất message",
-             "PP-SWR-142": "IMU, tốc độ, góc lái không hợp lệ: path_valid = false trong ≤ 1 chu kỳ"}
+             "PP-SWR-142": "IMU, tốc độ, góc lái không hợp lệ: path_valid = false trong ≤ 1 chu kỳ",
+             "PP-SWR-084": "DLC và lệch tâm khi LKA hoặc ELK báo COMPLETED",
+             "PP-SWR-089": "Không khởi động can thiệp khi ELK REQUEST quá muộn",
+             "PP-SWR-094": "DLC không giảm quá 0,10 m sau khi đã hồi phục",
+             "PP-SWR-147": "Giữ path hợp lệ khi còn biên làn đủ tin",
+             "PP-SWR-170": "Vào FOLLOW khi đủ điều kiện",
+             "PP-SWR-171": "Từ chối vào FOLLOW khi thiếu điều kiện",
+             "PP-SWR-172": "Rời FOLLOW khi thiếu điều kiện duy trì"}
 def srs_text(lang="vi") -> dict[str, str]:
     try:
         text_ = (ROOT / "docs" / lang / SRS).read_text(encoding="utf-8")
@@ -350,14 +358,19 @@ REVIEW_CSS = """
 .group-C2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
 .check-row{padding:7px 0}.group-C2 .check-row{min-height:58px;display:block;position:relative;padding-right:0}
 .group-C2 .check-row>div{padding-right:38px}.group-C2 .status{position:absolute;right:0;top:8px}
-#B4 .data-table td:first-child{white-space:nowrap}
-[lang="en"] #B4 .b4-table th,[lang="en"] #B4 .b4-table td{padding-block:2px}
+#B4 .b4-small td:nth-child(n+2),#B4 .b4-small th:nth-child(n+2){width:1%;white-space:nowrap;text-align:right}
+@media print{
+  #B4 .grid{gap:3mm}
+  #B4 .card{padding-block:2mm}
+  #B4 .b4-table :is(th,td),#B4 .b4-small :is(th,td){padding-block:1px}
+  #B4 .b4-small{line-height:1.15}
+  #B4 .fcell{height:13px}
+}
 #B5 .data-table td:nth-child(n+3),#B5 .data-table th:nth-child(n+3){white-space:nowrap;min-width:42px;text-align:right}
 #B5 .data-table{font-size:9pt}#B5 .data-table td{padding:8px 5px}
 #B6 .data-table td{padding:1px 6px;font-size:8pt;line-height:1.25}#B6 .data-table th{padding:1px 6px;font-size:7.5pt}#B6 .card .cap{margin-bottom:1mm}#B6 .card .body{align-items:flex-start}#B6 .card .body svg{height:auto;max-height:100%;max-width:470px}
 #B6 .comfort-summary{display:flex;flex-direction:column;gap:3mm;width:100%;height:100%;font-size:10pt;line-height:1.35}#B6 .comfort-summary .value{font-size:19pt;font-weight:700;color:var(--ink)}#B6 .comfort-summary .minor{color:var(--ink2);font-size:9pt}#B6 .comfort-summary a{color:var(--accent)}#B6 .comfort-summary svg{width:100%;height:auto;max-height:none}#B6 .comfort-summary .chart{flex:1;display:flex;align-items:center}#B6 .comfort-summary .chart-foot{border-top:1px solid var(--rule);padding-top:3mm}
 #B7 .data-table td{padding-top:9px;padding-bottom:9px;font-size:9pt}#B7 .data-table td:nth-child(n+2){white-space:nowrap}
-[lang="en"] #B5 .data-table td,[lang="en"] #B7 .data-table td{padding-block:7px}
 .margin-table td{padding:2px 3px;font-size:8pt}.margin-table th{padding:3px;font-size:7.5pt;white-space:nowrap}
 .margin-table .limit-bar{min-width:64px;font-size:7.5pt;padding:1px 2px}
 .tile-count strong{margin-right:5px}
@@ -385,7 +398,7 @@ a{color:inherit;text-underline-offset:2px} .top .meta a,.foot a{text-decoration:
 .flow-next{padding:7px 0 0;font-size:9pt;color:var(--ink2)}.overview-tile{text-decoration:none;padding:13px}
 .tile-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-size:10pt}
 .tile-focus{font-size:10pt;font-weight:600;margin-top:8px}.tile-desc{font-size:8.5pt;color:var(--ink2);margin-top:5px}
-.tile-count{margin-top:auto;font-size:8.5pt;color:var(--ink2);padding-top:10px}.tile-count strong{font-size:20pt;color:var(--ink)}
+.tile-count{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:auto;font-size:8.5pt;color:var(--ink2);padding-top:10px}.tile-rate{white-space:nowrap;flex:none}.tile-rate b{white-space:nowrap}.tile-count strong{font-size:18pt;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .definitions{grid-column:1/-1;font-size:8.5pt;color:var(--ink2);line-height:1.5}
 .b0-summary{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding:4px 0 10px;font-size:11pt}
 .b0-summary p{font-size:9pt;margin:6px 0 0}.check-list{width:100%}.check-row{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:5px 0;border-bottom:1px solid var(--grid);font-size:9pt}
@@ -400,7 +413,7 @@ a{color:inherit;text-underline-offset:2px} .top .meta a,.foot a{text-decoration:
 .b4-table{font-size:9pt}.b4-table td,.b4-table th{padding:3px 5px}.b4-table td:first-child{padding-left:0}
 .b4-table .gname{font-weight:700;white-space:nowrap}.b4-table tr.grp td{border-top:1px solid var(--axis)}
 .fcell{border-radius:3px;height:16px;line-height:1;display:flex;align-items:center;justify-content:center;font-size:8pt;font-weight:650;min-width:30px}
-.b4-names{font-size:7.5pt;color:var(--ink2);line-height:1.3;margin-top:4px}.b4-small td,.b4-small th{padding:3px 4px;font-size:8.5pt}
+.b4-small td,.b4-small th{padding:3px 4px;font-size:8.5pt}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;width:100%;align-self:flex-start}
 .crow{display:flex;justify-content:space-between;gap:6px;font-size:8.5pt;padding:2px 0;border-bottom:1px solid var(--grid)}
 .howto{margin:0;padding-left:14px;font-size:8.5pt;line-height:1.45;color:var(--ink2)}
@@ -416,6 +429,11 @@ body{{padding:20px 0}}
 .page{{width:1280px;height:720px;margin:0 auto 24px;background:{SURFACE};padding:28px 36px 20px;display:flex;flex-direction:column;gap:4mm;
 box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 28px rgba(0,0,0,.08);overflow:hidden}}
 @media screen{{.page{{zoom:var(--slide-zoom,1)}}}}
+/* Regulatory results can outgrow a slide as new tests are added. */
+@media screen{{#B2{{height:auto;min-height:720px;overflow:visible}} #B2 .grid{{flex:none;grid-template-rows:auto auto !important}}}}
+/* Dense result tables can grow inside their pages. */
+@media screen{{#B4,#B5{{height:auto;min-height:720px}} #B4 .card,#B5 .card{{min-height:min-content}}}}
+@media screen{{#metadata{{height:auto;min-height:720px;overflow:visible}} #metadata .grid{{flex:none;grid-template-rows:auto auto auto !important}} #metadata .card{{min-height:min-content}}}}
 .top{{display:flex;align-items:center;gap:5mm;padding-bottom:3mm;border-bottom:1px solid {RULE}}}
 .top .title{{font-size:20pt;font-weight:680;letter-spacing:-.01em}}
 .top .sub{{color:{INK3};font-size:8pt}}
@@ -493,7 +511,7 @@ def names_from_sqts(lang="vi"):
     for m in re.finditer(r"^\| (S\d+[bc]?) \| ([^|]+) \|", text_, re.M):
         names.setdefault(m.group(1), m.group(2).strip())
     for m in re.finditer(r"^\| (F\d\d) \| ([^|]+) \| ([^|]+) \|", text_, re.M):
-        names[m.group(1)], groups[m.group(1)] = m.group(3).strip(), m.group(2).strip()
+        names[m.group(1)], groups[m.group(1)] = translate(lang, m.group(3).strip()), m.group(2).strip()
     for m in re.finditer(r"^\| (G\d+) \| ([^|]+) \|", text_, re.M):
         names[m.group(1)] = m.group(2).strip()
         groups[m.group(1)] = translate(lang, "Ghép lỗi")
@@ -576,9 +594,11 @@ INFO_KEPT = ("vehicle_offset_max_m", "compute_hist", "no_impact", "compute_time_
 def _slim(r: dict) -> dict:
     """Chỉ giữ trường dùng cho báo cáo để có thể đọc suite lớn trên máy 8 GB RAM."""
     if "_fail" not in r:
-        inside, outside, _ = conclusion.run_failures(r)
+        inside, outside, not_judged = conclusion.run_failures(r)
         r["_fail"] = [{"requirement": f["requirement"], "level": f["level"]} for f in inside]
         r["_oos"] = sorted({f["requirement"] for f in outside})
+        if not_judged:
+            r["_not_judged"] = not_judged
     result = r.get("result")
     if result is not None:
         r["_requirement_coverage"] = presentation.requirement_coverage(r, failures=r["_fail"])
@@ -671,7 +691,7 @@ def _derive(case: dict, case_dir: Path) -> tuple[list[str], dict]:
 
 def run_levels(r):
     if "_fail" in r:
-        return r["_fail"], []
+        return r["_fail"], r.get("_not_judged", [])
     inside, _, not_judged = conclusion.run_failures(r)
     return [{"requirement": f["requirement"], "level": f["level"]} for f in inside], not_judged
 
@@ -744,7 +764,7 @@ class Report:
 
     def label(self, code, n=34):
         name = self.names.get(code, "")
-        name = name[:n - 1] + "…" if len(name) > n else name
+        name = name[:n - 1] + "…" if n is not None and len(name) > n else name
         return f"{code}: {name}" if name else code
 
     def page(self, title, sub, grid, cards, *, anchor=None):
@@ -757,14 +777,15 @@ class Report:
 
     def overview(self):
         recs = self.d["records"]
+        passed = sum(not (failed or unchecked) for failed, unchecked in map(run_levels, recs))
         d = self.d["generation"].get("definition", {})
         summary = self.tr("{scenarios} tình huống lái · {faults} loại lỗi · {profiles} mẫu xe",
                           scenarios=len(d.get("scenarios", [])),
                           faults=len(d.get("faults", [])) + len(d.get("combinations", [])),
                           profiles=len(d.get("profiles", [])))
         intro = (f'<div class="overview-intro"><div><b>{self.tr("Path planner · HWA / LKA / ELK · Vòng kín SIL")}</b>'
-                 f'<p>{summary}</p></div><div><b>{fmt_n(len(recs), lang=self.lang)} / {fmt_n(self.planned, lang=self.lang)}</b>'
-                 f'<br>{self.tr("lần chạy / kế hoạch")}</div></div>')
+                 f'<p>{summary}</p></div><div><b>{fmt_n(passed, lang=self.lang)} / {fmt_n(len(recs), lang=self.lang)}</b>'
+                 f'<br>{self.tr("lần chạy đạt / tổng số lần chạy")}</div></div>')
         b0 = self.d["b0"]
         note = self.tr("Chưa chạy")
         if b0 is not None:
@@ -778,10 +799,13 @@ class Report:
         for k, title, focus, what in ASPECTS:
             focus, what = self.tr(focus), self.tr(what)
             sub = self.by_aspect.get(k, [])
+            passed = sum(not (failed or unchecked) for failed, unchecked in map(run_levels, sub))
+            rate = f'{vn(passed / len(sub) * 100, 1, lang=self.lang)} %' if sub else "—"
             kind, _ = SCORING[k]
             tiles.append(f'<a class="card overview-tile" href="#{k}"><div class="tile-top"><b>{k} · {E(title)}</b>{chip(kind, self.lang)}</div>'
                          f'<div class="tile-focus">{E(focus)}</div><div class="tile-desc">{E(what)}</div>'
-                         f'<div class="tile-count"><strong>{fmt_n(len(sub), lang=self.lang)}</strong> {self.tr("lần chạy đã có dữ liệu")}</div></a>')
+                         f'<div class="tile-count"><span class="tile-rate">{self.tr("Tỷ lệ đạt")}: <b>{rate}</b></span>'
+                         f'<strong>{fmt_n(passed, lang=self.lang)} / {fmt_n(len(sub), lang=self.lang)}</strong></div></a>')
         counts = self.tr("Tình huống = họ S/F/G. Ca = một cấu hình cụ thể, đã gồm mẫu xe. Lần chạy = ca × seed.")
         overlap = self.tr("Một ca có thể thuộc nhiều bộ; không cộng tổng các thẻ. Đạt/trượt theo requirement; hiệu năng chỉ đo, không có ngưỡng đạt.")
         definitions = f'<div class="definitions"><b>{self.tr("Cách đếm:")}</b> {counts}<br>{overlap}</div>'
@@ -974,7 +998,7 @@ class Report:
                     key="",
                     style="grid-column:1 / span 2;grid-row:2")
 
-    def what_card(self, recs, used):
+    def what_card(self, recs, used, *, style="grid-column:3 / span 2;grid-row:2 / span 2"):
         cells, req_level = Counter(), {}
         for r in recs:
             for f in {(f["requirement"], f["level"]) for f in run_levels(r)[0]}:
@@ -982,10 +1006,12 @@ class Report:
                 req_level[f[0]] = f[1]
         if not cells:
             return card(self.tr("Trượt cái gì"), f'<div style="font-size:11pt;color:{GOOD_TEXT};font-weight:650">{self.tr("Không có requirement nào trượt")}</div>',
-                        style="grid-column:3 / span 2;grid-row:2 / span 2")
-        reqs = sorted(req_level, key=lambda q: (list(LEVEL_COLOR).index(req_level[q]), -sum(v for (a, _), v in cells.items() if a == q)))
+                        style=style)
+        reqs = sorted(req_level, key=lambda q: (list(LEVEL_COLOR).index(req_level[q]),
+                                                -sum(v for (a, _), v in cells.items() if a == q), q))
         cell_h = max(2.8, min(5.6, 72 / len(reqs)))
-        fams = sorted({f for _, f in cells}, key=lambda f: -sum(v for (_, b), v in cells.items() if b == f))
+        fams = sorted({f for _, f in cells}, key=lambda f: (-sum(v for (_, b), v in cells.items() if b == f), f))
+        used["S"].update(fams)
         used["R"].update(reqs)
         vmax = max(cells.values())
         head = "".join(f'<th style="font-size:8pt;font-weight:600;color:{INK2};padding:0 .8mm 1mm;text-align:center">{E(f)}</th>' for f in fams)
@@ -999,13 +1025,12 @@ class Report:
                 tds += (f'<td style="padding:.4mm"><div style="background:{bg};border-radius:3px;height:{cell_h:.1f}mm;display:flex;align-items:center;'
                         f'justify-content:center;font-size:{min(8.5, cell_h * 1.6):.1f}pt;font-weight:650;color:{"#fff" if v / vmax > .45 else INK}">{fmt_n(v, lang=self.lang) if v else ""}</div></td>')
             body += (f'<tr><td style="font-size:{min(8.5, cell_h * 1.6):.1f}pt;font-weight:600;padding-right:2mm;white-space:nowrap;width:1%">'
-                     f'<i class="sw" style="background:{col};margin-right:1.2mm"></i>{E(q.replace("PP-SWR-", ""))}</td>{tds}</tr>')
+                     f'<i class="sw" style="background:{LEVEL_COLOR[req_level[q]]};margin-right:1.2mm"></i>{E(q.replace("PP-SWR-", ""))}</td>{tds}</tr>')
         return card(self.tr("Trượt cái gì"), f'<div style="width:100%;align-self:flex-start"><table style="border-collapse:collapse;width:100%">'
                     f'<tr><th></th>{head}</tr>{body}</table></div>',
                     [self.tr("Số lần chạy trượt, theo requirement (hàng) và tình huống (cột)."),
                      self.tr("Một lần chạy trượt nhiều requirement được tính ở nhiều hàng, nên các ô không cộng thành số lần chạy trượt.")],
-                    key="",
-                    style="grid-column:3 / span 2;grid-row:2 / span 2")
+                    style=style)
 
     def margin_card(self, k, used, rows=4):
         """Mốc cảnh báo 80% chỉ dùng để trình bày phần còn cách giới hạn bao xa."""
@@ -1051,7 +1076,7 @@ class Report:
                     + "".join(f'<div style="display:grid;grid-template-columns:8.5mm 1fr;gap:1mm;font-size:var(--lf);line-height:var(--lh,1.22);margin:var(--lm,.4mm) 0">'
                               f'<b style="white-space:nowrap">{c}</b><span style="color:{INK2}">{E(t)}</span></div>' for c, t in rows))
         body = block(title_s, scen) + block(self.tr("REQUIREMENT (MÃ PP-SWR-XXX)"), reqs)
-        return (f'<div class="card fit" style="grid-column:5;grid-row:1 / span 4;background:{PANEL};--lf:7.6pt">'
+        return (f'<div class="card fit" style="grid-column:5;grid-row:1 / -1;background:{PANEL};--lf:7.6pt">'
                 f'<h3>{self.tr("Chú giải")}</h3><div style="min-width:0">{body}</div></div>')
 
     def suite_subtitle(self, focus, coverage):
@@ -1087,7 +1112,7 @@ class Report:
                 runs_kpi, fam_kpi,
                 kpi(self.tr("Requirement trượt"), str(len(st["failed_req"])), ", ".join(f"{levels[lv]} {lv}" for lv in LEVEL_COLOR if levels[lv]) or self.tr("không có"))]
         cards = [self.where_card(recs, used, success_view=success_view, **where), self.what_card(recs, used), self.margin_card(k, used)]
-        self.page(f"{k} · {title}", subtitle, "grid-template-columns:repeat(4,1fr) 260px;grid-template-rows:auto 1.3fr 1fr auto",
+        self.page(f"{k} · {title}", subtitle, SUITE_LEGEND_COLUMNS + ";grid-template-rows:auto 1.3fr 1fr auto",
                   head + cards + [self.legend_card(used)])
 
     def b2_slide(self, title, focus, what):
@@ -1138,8 +1163,9 @@ class Report:
             f'<div style="font-size:9pt;font-weight:650;color:{INK2}">{E(d)}</div>'
             f'<div style="font-size:15pt;font-weight:680;line-height:1.2">{n_ok} / {n_all} <span style="font-size:9pt;font-weight:500">{self.tr("bài thử đạt")}</span></div>'
             f'<div style="font-size:7.5pt;color:{INK3}">{n_all - n_run} {self.tr("bài chưa có lần chạy")}</div>'
-            + (f'<div style="font-size:7.3pt;color:{INK2};margin-top:1mm;line-height:1.3"><b>{self.tr("Tình huống")}:</b> {E(DOC_DESC[d][0])}'
-               f'<br><b>{self.tr("Kiểm")}:</b> {E(DOC_DESC[d][1])}</div>' if self.lang == "vi" and d in DOC_DESC else "")
+            f'<div class="regulatory-summary" style="font-size:7.3pt;color:{INK2};margin-top:1mm;line-height:1.3">'
+            f'<b>{self.tr("Tình huống")}:</b> {E(self.tr(DOC_DESC[d][0]))}'
+            f'<br><b>{self.tr("Kiểm")}:</b> {E(self.tr(DOC_DESC[d][1]))}</div>'
             + '</div>' for d, n_ok, n_run, n_all in per_doc)
         table = card(self.tr("Kết quả theo bài thử của văn bản"),
                      f'<div style="width:100%;align-self:flex-start">{"".join(rows)}</div>',
@@ -1206,13 +1232,15 @@ class Report:
         total = Counter()
         for f in failing:
             total.update(faults[f]['reqs'])
-        top = [q for q, _ in total.most_common(6)]
+        top = sorted(total, key=lambda q: (-total[q], q))[:6]
         used_runs = sum(x['runs'] for x in faults.values())
         planned_runs = sum(max(planned.get(f, 0), x['runs']) for f, x in faults.items())
         vmax = max([v for f in failing for q, v in faults[f]['reqs'].items() if q in top] or [1])
 
+        has_other = any(q not in top for q in total)
         head = ''.join(f'<th title="{E(self.req_name(q, 60))}" style="text-align:center">{self.details_link(q, q.replace("PP-SWR-", ""))}</th>' for q in top)
-        head += f'<th style="text-align:center">{E(self.tr("Khác"))}</th>' if any(q not in top for f in failing for q in faults[f]['reqs']) else ''
+        if has_other:
+            head += f'<th style="text-align:center">{E(self.tr("Khác"))}</th>'
         body, last_group = '', None
         for f in failing:
             x, g = faults[f], group_of(f)
@@ -1225,22 +1253,18 @@ class Report:
                 bg = f'color-mix(in srgb, {CRIT} {25 + 75 * v / vmax:.0f}%, white)' if v else GRID
                 cells += (f'<td style="padding:1px 2px"><div class="fcell" style="background:{bg};'
                           f'color:{"#fff" if v / vmax > .45 else INK}">{n_(v) if v else ""}</div></td>')
-            if any(q not in top for q in x['reqs']):
+            if has_other:
                 other = sum(1 for q in x['reqs'] if q not in top)
-                cells += f'<td style="padding:1px 2px"><div class="fcell" style="background:{GRID}">{other}</div></td>'
-            elif head.endswith('</th>') and self.tr("Khác") in head:
-                cells += f'<td style="padding:1px 2px"><div class="fcell" style="background:{GRID}"></div></td>'
+                cells += f'<td style="padding:1px 2px"><div class="fcell" style="background:{GRID}">{other or ""}</div></td>'
             first = g != last_group
             last_group = g
             body += (f'<tr class="{"grp" if first else ""}"><td class="gname">{E(g) if first else ""}</td>'
-                     f'<td style="white-space:nowrap">{E(self.label(f, 44))}</td><td>{bar}</td>'
+                     f'<td>{E(f)}</td><td>{bar}</td>'
                      f'<td style="white-space:nowrap"><b>{vn(100 * x["bad"] / max(x["runs"], 1), 0, lang=self.lang)} %</b> '
                      f'<span class="muted">{n_(x["bad"])} / {n_(x["runs"])}</span></td>{cells}</tr>')
         matrix = (f'<table class="data-table b4-table"><thead><tr><th>{E(self.tr("Nhóm"))}</th><th>{E(self.tr("Lỗi bơm vào"))}</th>'
                   f'<th>{E(self.tr("Kết quả"))}</th><th>{E(self.tr("Trượt"))}</th>{head}</tr></thead><tbody>{body}</tbody></table>'
                   if failing else self.tr("Không lỗi nào làm planner trượt requirement."))
-        names = ' · '.join(f'<b>{E(q.replace("PP-SWR-", ""))}</b> '
-                           f'{E(self.tr(REQ_SHORT.get(q, "")) or self.req_name(q, 120).split(" ", 1)[-1])}' for q in top)
         key = (f'<span><i class="sw" style="background:{GOOD}"></i> {E(self.tr("thành công"))}</span>'
                f'<span><i class="sw" style="background:{CRIT}"></i> {E(self.tr("trượt"))}</span>'
                f'<span><i class="sw" style="background:{MUTE}"></i> {E(self.tr("chưa chạy"))}</span>')
@@ -1248,32 +1272,35 @@ class Report:
                  and not r['_case'].get('inject')]
         host_ok = sum(not run_levels(r)[0] for r in hosts)
         cap = [self.tr("Mỗi hàng một lỗi bơm vào input; ô số = số lần chạy trượt requirement đó. Chỉ gồm lỗi có trượt."),
+               self.tr("Cột Khác đếm số requirement trượt ngoài các cột có mã.") if has_other else "",
                (self.tr("Host S1a, S1c không bơm lỗi: {ok} / {n} lần chạy đạt, nên trượt trên các host này do lỗi gây ra.", ok=host_ok, n=len(hosts))
                 if hosts and host_ok == len(hosts) else
                 self.tr("Host S1a, S1c không bơm lỗi: {ok} / {n} lần chạy đạt; trượt có thể có sẵn từ host.", ok=host_ok, n=len(hosts)) if hosts else "")]
         main = card(self.tr("Lỗi nào làm planner trượt, và trượt requirement nào"),
-                    f'<div style="width:100%;align-self:flex-start">{matrix}<div class="b4-names">{names}</div></div>', cap, key=key,
-                    style='grid-column:1 / span 3;grid-row:2 / span 2')
+                    f'<div style="width:100%">{matrix}</div>', cap, key=key,
+                    style='grid-column:1 / span 4;grid-row:2')
 
         control_rows = []
         for f in sorted({r['_family'] for r in controls}):
             rs = [r for r in controls if r['_family'] == f]
             bad = sum(bool(run_levels(r)[0]) for r in rs)
-            control_rows.append([E(self.label(f, 80)), n_(len(rs)), f'<b style="color:{CRIT_TEXT}">{n_(bad)}</b>' if bad else '0'])
+            control_rows.append([E(self.label(f, n=None)), n_(len(rs)), f'<b style="color:{CRIT_TEXT}">{n_(bad)}</b>' if bad else '0'])
         control = (table([self.tr("Tình huống"), self.tr("Chạy"), self.tr("Trượt")], control_rows, 'data-table b4-small')
                    if control_rows else self.tr("Chưa có ca không bơm lỗi trong phần đã chạy."))
         controls_card = card(self.tr("Ca không bơm lỗi"), control,
-                             [self.tr("Môi trường xấu hoặc ca đặc biệt, không phải ca đối chứng sạch."),
-                              self.tr("Không cộng vào các lỗi bên trái.")], style='grid-column:4;grid-row:2')
+                             self.tr("Môi trường xấu hoặc ca đặc biệt. Các lần chạy được đếm riêng với nhóm bơm lỗi."),
+                             style='grid-column:1 / span 2;grid-row:3')
         clean_rows = ''.join(f'<div class="crow" title="{E(self.label(f, 60))}"><span>{E(f)}</span><b>{n_(faults[f]["runs"])}</b></div>' for f in clean)
         clean_rows += ''.join(f'<div class="crow" title="{E(self.label(f, 60))}"><span>{E(f)}</span><b style="color:{INK3}">{self.tr("chưa chạy")}</b></div>' for f in unrun)
         clean_card = card(self.tr("Không trượt lần nào"), f'<div class="cgrid">{clean_rows or E(self.tr("Không có."))}</div>',
                           [self.tr("{n} lỗi, số lần chạy.", n=len(clean)) + (self.tr(" Chưa chạy: {n}.", n=len(unrun)) if unrun else "")],
-                          style='grid-column:4;grid-row:3')
+                          style='grid-column:3 / span 2;grid-row:3')
+        cards = self.suite_head('B4') + [main, controls_card, clean_card]
+        if faults:
+            cards.append(self.legend_card({"S": set(faults), "R": set(top)}))
         coverage = self.tr("Phủ: {a} / {b} lần chạy bơm lỗi", a=n_(used_runs), b=n_(planned_runs))
         self.page('B4 · Robustness', self.tr("Khi có lỗi cảm biến, thời gian, toàn vẹn, planner có làm đúng không? ") + coverage + '.',
-                  'grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr)',
-                  self.suite_head('B4') + [main, controls_card, clean_card])
+                  SUITE_LEGEND_COLUMNS + ';grid-template-rows:auto auto auto', cards)
 
     def b5_slide(self):
         recs = self.by_aspect.get('B5', [])
@@ -1295,14 +1322,15 @@ class Report:
                 else: bad += 1
             rows.append([f'{self.details_link(rid, rid.replace("PP-SWR-", ""))}<br>{E(condition)}', E(expected),
                          f'<b class="good">{fmt_n(ok, lang=self.lang)}</b>', f'<b class="{"bad" if bad else "neutral"}">{fmt_n(bad, lang=self.lang)}</b>', fmt_n(not_observed, lang=self.lang)])
-        used = {'S': set(), 'R': set(), 'V': set()}
-        reqs = self.what_card(recs, used).replace('grid-column:3 / span 2;grid-row:2 / span 2', 'grid-column:3 / span 2;grid-row:2')
+        used = {'S': set(), 'R': {rid for rid, _, _ in rules}}
+        reqs = self.what_card(recs, used, style='grid-column:3 / span 2;grid-row:2')
         comparison = card(self.tr("Hành vi mong đợi → quan sát qua phép kiểm"), table([self.tr("Điều kiện / ID"), self.tr("Mong đợi"), self.tr("Phù hợp"), self.tr("Sai lệch"), '—'], rows),
                           self.tr("Đếm lần chạy. —: không áp dụng hoặc chưa có phép kiểm; không suy ra hành vi từ nhãn ca."), style='grid-column:1 / span 2;grid-row:2')
         refs = self.details_link('requirements', self.tr("Mở tên đầy đủ và bảng requirement"))
+        refs = f'<div class="definitions" style="grid-column:1 / span 4;grid-row:3">{refs}</div>'
         self.page('B5 · Degradation and refusal', self.tr("Đối chiếu hành vi bằng các phép kiểm đã lưu trong log"),
-                  'grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto 1fr auto',
-                  self.suite_head('B5') + [comparison, reqs, f'<div class="definitions">{refs}</div>'])
+                  SUITE_LEGEND_COLUMNS + ';grid-template-rows:auto 1fr auto',
+                  self.suite_head('B5') + [comparison, reqs, refs, self.legend_card(used)])
 
     def b6_slide(self):
         recs = self.by_aspect.get('B6', [])
@@ -1316,7 +1344,7 @@ class Report:
         cards, rows, summaries = [], [], []
         for (rid, metric), samples in sorted(series.items(), key=lambda kv: (COMFORT_TARGETS.index(kv[0][0]), kv[0][1])):
             name, fallback_unit = COMFORT_LABELS[rid]
-            if metrics_of[rid] > 1 or (self.lang == "en" and rid == "PP-SWR-004"):
+            if metrics_of[rid] > 1 or rid == "PP-SWR-004":
                 name = METRIC_SHORT.get(metric, metric)
             name = self.tr(name)
             unit = next((t.get('unit') for _, r in samples[:1] for t in r['result']['targets'] if t['id'] == rid and t['metric'] == metric and t.get('unit')), None) or fallback_unit
@@ -1496,8 +1524,8 @@ class Report:
                 (self.tr("Tạo báo cáo"), self.generated), (self.tr("Phiên bản trình bày"), REPORT_VERSION),
                 ('Planner', version or self.tr("Chưa ghi nhận")), (self.tr("Nguồn nhận diện planner"), version_source),
                 ('SHA-256 binary', lib.get('sha256') or self.tr("Chưa ghi nhận cho lượt chạy này")),
-                (self.tr("Simulator"), credibility.simulator_text(m['simulator']) if m.get('simulator') else self.tr("Chưa ghi nhận cho lượt chạy này")),
-                (self.tr("Validation của model"), '; '.join(f"{x['name']}: {x['validation']}" for x in m['simulator']['models']) if m.get('simulator') else self.tr("Chưa ghi nhận cho lượt chạy này")),
+                (self.tr("Simulator"), credibility.simulator_text(m['simulator'], lang=self.lang) if m.get('simulator') else self.tr("Chưa ghi nhận cho lượt chạy này")),
+                (self.tr("Validation của model"), '; '.join(f"{self.tr(x['name'])}: {self.tr(x['validation'])}" for x in m['simulator']['models']) if m.get('simulator') else self.tr("Chưa ghi nhận cho lượt chạy này")),
                 ('Benchmark commit', (m.get('git') or {}).get('commit') or self.tr("Chưa ghi nhận cho lượt chạy này")),
                 (self.tr("Dấu vân tay bộ đầu vào"), fingerprint + self.tr(" (SHA-256 của danh sách hash trong generation)")),
                 ('Calibration', build.get('calibration') or self.d['generation'].get('inputs',{}).get('planner/calibration/calibration.yaml',self.tr("Chưa ghi nhận"))),
@@ -1546,12 +1574,11 @@ class Report:
         for rid, name in sorted(self.srs.items()):
             body.append(f'<section id="{E(rid)}"><h3>{E(rid)}</h3><p>{E(name)}</p></section>')
         body.append(f'<h2>{self.tr("Các lần chạy được dẫn chiếu")}</h2>')
-        if self.lang == "en":
-            manifest = self.d['folder'] / 'generation.json'
-            if not manifest.is_file():
-                manifest = self.d['manifest'].get('generation', {}).get('manifest')
-            if manifest:
-                body.append(f'<p><a href="{self.href(manifest)}">Source case manifest</a></p>')
+        manifest = self.d['folder'] / 'generation.json'
+        if not manifest.is_file():
+            manifest = self.d['manifest'].get('generation', {}).get('manifest')
+        if manifest:
+            body.append(f'<p><a href="{self.href(manifest)}">{self.tr("Manifest sinh ca")}</a></p>')
         # Chỉ xuất chi tiết ca được dẫn chiếu để tránh tăng kích thước HTML theo toàn bộ suite.
         referenced = set(re.findall(r'#(run-[^"<>]+)', ''.join(self.pages) + ''.join(content for _, _, content in self.detail_sections)))
         for r in self.d['records']:
@@ -1559,11 +1586,8 @@ class Report:
             if html.escape(anchor) not in referenced: continue
             parameters = r['_case'].get('parameters')
             targets = (r.get('result') or {}).get('targets')
-            if self.lang == 'en':
-                if parameters:
-                    parameters = {k: v for k, v in parameters.items() if k != 'description'}
-                if targets:
-                    targets = [{**t, 'metric': self.tr(t['metric'])} if t.get('metric') else t for t in targets]
+            if targets:
+                targets = [{**t, 'metric': self.tr(t['metric'])} if t.get('metric') else t for t in targets]
             details = {'case': r['case'], 'seed': r['seed'], 'profile':r.get('profile'),
                        'parameters':parameters, 'targets':targets,
                        'failures_in_scope':r.get('_fail'), 'rerun':r.get('rerun'), 'mcap':r.get('mcap')}

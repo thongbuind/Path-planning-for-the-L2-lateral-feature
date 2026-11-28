@@ -178,11 +178,13 @@ void pp_lane_correct_stitch_heading(pp_lane_yaw_t *state, pp_frame_t *f, uint64_
 }
 
 bool pp_measured_lane_narrow(pp_width_history_t *history, const pp_lane_model_t *lane,
-                                 uint64_t now_us, double min_width)
+                             uint64_t now_us, double min_width, double lookahead_s,
+                             const pp_calibration_t *cal)
 {
     if (lane == NULL || lane->lane_change != PP_SIDE_NONE
         || lane->lane_width_source != PP_LANE_WIDTH_SOURCE_MEASURED
-        || !isfinite(lane->lane_width) || lane->lane_width < PP_LANE_WIDTH_MIN_M
+        || !isfinite(lane->lane_width) || lane->lane_width < 0.0F
+        || (lane->lane_width == 0.0F && (!history->valid || history->width >= min_width))
         || lane->lane_width > PP_LANE_WIDTH_MAX_M || lane->header.stamp_us > now_us) {
         history->valid = false;
         return false;
@@ -190,19 +192,26 @@ bool pp_measured_lane_narrow(pp_width_history_t *history, const pp_lane_model_t 
     const double width = lane->lane_width;
     const uint64_t stamp = lane->header.stamp_us;
     if (!history->valid || stamp != history->stamp_us) {
+        const double previous_rate = history->rate;
         history->rate = 0.0;
+        history->projected_rate = 0.0;
         if (history->valid && stamp > history->stamp_us
             && stamp - history->stamp_us >= PP_PLANNER_PERIOD_US
             && stamp - history->stamp_us <= PP_LANE_MODEL_MAX_AGE_US) {
             const double interval = (double)(stamp - history->stamp_us) / PP_US_PER_S;
             history->rate = (width - history->width) / interval;
+            /* Xác nhận hai lần giảm bằng ngưỡng nhảy vạch của T2. Không ngoại suy
+             * một lần đổi vạch đột ngột thành tốc độ thu hẹp của làn. */
+            const double expected = history->width + previous_rate * interval;
+            const double jump = (double)cal->k_jump * (double)cal->sigma_mem0;
+            if (previous_rate < 0.0 && history->rate < 0.0 && fabs(width - expected) <= jump) {
+                history->projected_rate = history->rate;
+            }
         }
         history->stamp_us = stamp;
         history->width = width;
         history->valid = true;
     }
-    /* The reported width is at capture time. A narrowing lane can cross the
-     * clearance threshold before the next planner tick. */
-    const double age = (double)(now_us - stamp + PP_PLANNER_PERIOD_US) / PP_US_PER_S;
-    return width + fmin(0.0, history->rate) * age < min_width;
+    const double age = (double)(now_us - stamp + PP_PLANNER_PERIOD_US) / PP_US_PER_S + lookahead_s;
+    return width + history->projected_rate * age < min_width;
 }

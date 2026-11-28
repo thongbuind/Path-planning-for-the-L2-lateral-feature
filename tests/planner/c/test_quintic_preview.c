@@ -91,13 +91,42 @@ static void test_spatial_preview(double sign)
 static void test_width_at_capture(void)
 {
     pp_width_history_t history = {0};
-    pp_lane_model_t lane = {.lane_width = 2.75F, .lane_width_source = PP_LANE_WIDTH_SOURCE_MEASURED};
-    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 50000U, 2.7));
+    pp_lane_model_t lane = {.lane_width = 4.35F, .lane_width_source = PP_LANE_WIDTH_SOURCE_MEASURED};
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 0U, 2.7, 0.3, &pp_calibration));
     lane.header.stamp_us = 50000U;
+    lane.lane_width = 2.95F;
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 50000U, 2.7, 0.3, &pp_calibration));
+
+    history = (pp_width_history_t){0};
+    lane.header.stamp_us = 0U;
+    lane.lane_width = 4.5003F;
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 0U, 2.7, 0.3, &pp_calibration));
+    lane.header.stamp_us = 50000U;
+    lane.lane_width = 4.5002F;
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 50000U, 2.7, 0.3, &pp_calibration));
+    lane.header.stamp_us = 100000U;
+    lane.lane_width = 3.1F;
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 100000U, 2.7, 0.3, &pp_calibration));
+
+    history = (pp_width_history_t){0};
+    lane.header.stamp_us = 0U;
+    lane.lane_width = 2.78F;
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 0U, 2.7, 0.0, &pp_calibration));
+    lane.header.stamp_us = 50000U;
+    lane.lane_width = 2.75F;
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 50000U, 2.7, 0.05, &pp_calibration));
+    lane.header.stamp_us = 100000U;
     lane.lane_width = 2.72F;
-    PP_CHECK(pp_measured_lane_narrow(&history, &lane, 100000U, 2.7));
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 100000U, 2.7, 0.0, &pp_calibration));
+    PP_CHECK(pp_measured_lane_narrow(&history, &lane, 100000U, 2.7, 0.05, &pp_calibration));
+    lane.header.stamp_us = 150000U;
+    lane.lane_width = 2.05F;
+    PP_CHECK(pp_measured_lane_narrow(&history, &lane, 150000U, 2.1, 0.0, &pp_calibration));
+    lane.header.stamp_us = 200000U;
+    lane.lane_width = 0.0F;
+    PP_CHECK(pp_measured_lane_narrow(&history, &lane, 200000U, 2.1, 0.0, &pp_calibration));
     lane.lane_width_source = PP_LANE_WIDTH_SOURCE_REMEMBERED;
-    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 100000U, 2.7));
+    PP_CHECK(!pp_measured_lane_narrow(&history, &lane, 200000U, 2.1, 0.0, &pp_calibration));
 }
 
 static void test_yaw_recovery(double sign)

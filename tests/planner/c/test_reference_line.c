@@ -78,6 +78,35 @@ static void test_no_trusted_line(void)
     PP_CHECK(!ref.valid);
 }
 
+static void test_persistent_outer_alias_keeps_ego_lane(size_t side)
+{
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_reference_memory_reset(&mem);
+    const pp_motion_t motion = {.dx = 1.0};
+    const size_t ego = PP_LINE_L1 + side;
+    const size_t outer = side == 0U ? PP_LINE_L2 : PP_LINE_R2;
+    const double sign = side == 0U ? 1.0 : -1.0;
+    pp_lane_at_t0_t lane = two_lines(2.95, 0.0);
+    lane.boundary[outer] = line_at(sign * 2.875, 0.0, 0.0);
+    pp_reference_line_update(&mem, &lane, NULL, &pp_calibration, 1.9, DT, &ref);
+
+    pp_lane_at_t0_t fault = lane;
+    fault.boundary[ego] = lane.boundary[outer];
+    fault.boundary[outer].status = PP_LINE_STATUS_LOST;
+    fault.boundary[outer].present = false;
+    /* Giữ lỗi qua T_confirm và cả sau khi đoạn vạch cũ đã chạy qua xe. */
+    for (size_t i = 0U; i < 160U; i++) {
+        pp_reference_line_update(&mem, &fault, &motion, &pp_calibration, 1.9, DT, &ref);
+        PP_CHECK(ref.valid && ref.line_rejected[side]);
+        PP_CHECK_NEAR(ref.width, 2.95, 1e-12);
+        PP_CHECK_NEAR(ref.centre.c[0], 0.0, 1e-12);
+    }
+    pp_reference_line_update(&mem, &lane, &motion, &pp_calibration, 1.9, DT, &ref);
+    PP_CHECK(ref.valid && !ref.line_rejected[side]);
+    PP_CHECK_NEAR(ref.width, 2.95, 1e-12);
+}
+
 static void test_width_memory_filters_and_rejects(void)
 {
     pp_reference_memory_t mem;
@@ -628,6 +657,8 @@ int main(void)
     test_centre_between_lines();
     test_one_line_uses_remembered_width();
     test_no_trusted_line();
+    test_persistent_outer_alias_keeps_ego_lane(0U);
+    test_persistent_outer_alias_keeps_ego_lane(1U);
     test_inferred_centre_uses_remembered_offsets();
     test_inference_needs_a_known_boundary();
     test_rejected_ego_line_coasts_before_inference();

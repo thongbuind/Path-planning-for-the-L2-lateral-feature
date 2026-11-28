@@ -74,8 +74,8 @@ def scope(suite: dict, run: list) -> set[str]:
     spec, _ = sweep.split_run(run)
     table = _base_table(suite)
     out = set(table["always"])
-    for key in [spec[0]] + spec[2:3]:
-        out |= set(table.get(key, [])) | set(suite.get("extra_scope", {}).get(key, [])) | srs_scope(key)
+    for key, anchor in zip(spec[::2], spec[1::2], strict=True):
+        out |= set(table.get(key, [])) | set(suite.get("extra_scope", {}).get(key, [])) | srs_scope(key, anchor)
     host = SCOPE.get("hosts", {}).get(spec[0], {}).get(spec[1])
     if host is not None:
         out |= scope(suite, list(host))

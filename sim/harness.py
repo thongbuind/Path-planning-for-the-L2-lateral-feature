@@ -36,6 +36,7 @@ from interfaces import (
     PlannerFactory,
     PlannerId,
     Received,
+    RequestState,
     Trajectory,
     VehicleConfig,
 )
@@ -65,6 +66,7 @@ from sim.sensors import chassis, lane_camera, state_estimator
 from sim.sensors.chassis import ChassisSensors, restamp
 from sim.sensors.ego_motion import EgoMotion
 from sim.sensors.lane_camera import CameraPose, LaneCamera
+from sim.sensors.lane_topology import LaneTopologySensor
 from sim.sensors import object_sensor
 from sim.sensors.object_sensor import ObjectSensor
 from sim.sensors.lead_sensor import LeadSensor
@@ -72,11 +74,12 @@ from sim.world.traffic import Traffic
 from sim.sensors.state_estimator import StateEstimator
 from sim.stand_ins import scripted
 from sim.stand_ins.adas_function import AdasFunction, AdasInputs, PathFeedback
-from sim.stand_ins.adas_observation import VehicleMotion
+from sim.stand_ins.adas_observation import VehicleMotion, motion_since
 from sim.stand_ins.arbitrator import PATH_STATUS_TIMEOUT_US, ActiveFunction, Arbitrator, SystemStatus
 from sim.stand_ins.eps import Eps
 from sim.stand_ins.hwa_entry_gate import HwaEntryGate
 from sim.stand_ins.hwa_view_gate import HwaViewGate
+from sim.stand_ins.lane_merge import LaneMerge, MergeEgo, MergePlan, TrafficTrack
 from sim.stand_ins.lateral_controller import CONTROLLER_PERIOD_US, EgoState, LateralController
 from sim.stand_ins.acc import EGO_LENGTH_M, Acc, LeadSelector, LongitudinalActuator
 from sim.stand_ins.scripted import ScriptedFunctionRequests, ScriptedLongitudinal
@@ -117,6 +120,7 @@ class PlannerCycle:
     compute_lcc_ns: int = 0
     compute_ka_ns: int = 0
     lead_target: Received[LeadTarget] | None = None
+    merge_plan: MergePlan | None = None
 
 
 FUTURE_STAMP_TOLERANCE_US = 10_000
@@ -202,6 +206,7 @@ class RunLog:
     events: dict[str, list[int]] = field(default_factory=dict)
     planner_only: str | None = None
     fault_frames: dict[str, list[int]] = field(default_factory=dict)
+    a_x: list[float] = field(default_factory=list)
 
 
 def _lane_view_end(lane: LaneModel) -> float | None:
@@ -267,7 +272,8 @@ class Harness:
         self.lane_faults = LaneFaultInjector(tuple(resolve_side(f, drift) for f in scenario.lane_faults),
                                              self.rngs["lane_camera"])
         self.traffic = Traffic(self.road, scenario.traffic)
-        self.objects = ObjectSensor(self.rngs["perception"], scenario.perception_noise_scale)
+        self.objects = ObjectSensor(self.rngs["perception"], scenario.perception_noise_scale,
+                                    rear_range_m=scenario.object_rear_view_m)
         self.lead_sensor = LeadSensor(np.random.default_rng(self.rngs["perception"].integers(0, 2**63)),
                                       self.vehicle_config.wheelbase / 2 + EGO_LENGTH_M / 2,
                                       scenario.perception_noise_scale)
@@ -316,6 +322,11 @@ class Harness:
         self.acc = (Acc(scenario.acc_set_mps or scenario.speed_mps, read_limits=scenario.acc == "on")
                     if scenario.acc != "off" else None)
         self.long_act = LongitudinalActuator(scenario.speed_mps)
+        self._lane_merge = self._topology_sensor = self._merge_plan = None
+        if scenario.loop == "closed" and self.acc is not None and scenario.lane_merge_preview_m:
+            self._lane_merge = LaneMerge(self.vehicle_config)
+            self._topology_sensor = LaneTopologySensor(self.road, scenario.lane_merge_preview_m,
+                                                      self.vehicle_config.wheelbase + 2.0)
         self._lead = LeadSelector(self.vehicle_config.vehicle_width, self.vehicle_config.wheelbase)
 
         camera_us = round(scenario.camera_latency_ms * 1000)
@@ -356,6 +367,8 @@ class Harness:
             "intervention_status": Channel("intervention_status"),
             "steering_request": Channel("steering_request"),
         }
+        if self._topology_sensor is not None:
+            self.ch["lane_topology"] = Channel("lane_topology", latency_us=camera_us)
         self.ch["imu"].subscribers.append(
             lambda m, rx: m.header.valid and self.ego_motion.on_yaw_rate(m.yaw_rate_rps, rx))
         self.ch["speed"].subscribers.append(
@@ -415,7 +428,7 @@ class Harness:
         camera_phase = phase(lane_camera.PERIOD_US)
         sched.add_sensor("lane_camera", lane_camera.PERIOD_US, self._camera, camera_phase)
         sched.add_sensor("imu", chassis.IMU_PERIOD_US, self._imu, phase(chassis.IMU_PERIOD_US))
-        if self.scenario.traffic or self._adas_modes is not None:
+        if self.scenario.traffic or self._adas_modes is not None or self._lane_merge is not None:
             sched.add_sensor("object_sensor", object_sensor.PERIOD_US, self._objects,
                              phase(object_sensor.PERIOD_US))
         elif self.scenario.object_list_on_empty_road:
@@ -478,6 +491,7 @@ class Harness:
             self.eps.driver_torque = self._driver.torque_nm
             self.vehicle.external_force_y = force
         delta = self.eps.step(now_us, dt)
+        old_speed = self.vehicle.v_x
         if not self._holding:
             speed = self.long_act.step(now_us, dt) if self.acc is not None else self.scenario.speed_mps
             self.vehicle.step(dt, delta, speed)
@@ -490,6 +504,7 @@ class Harness:
             log.rear.append(rear)
             log.front.append(self.vehicle.front_axle())
             log.a_y.append(self.vehicle.a_y)
+            log.a_x.append((self.vehicle.v_x - old_speed) / dt)
             log.speed.append(self.vehicle.v_x)
             log.wheel_angle.append(delta)
             log.eps_controlling.append(self.eps.controlling)
@@ -519,6 +534,8 @@ class Harness:
         for stamp in [t for t in self._observed_view if t < sent.header.stamp_us - 1_000_000]:
             del self._observed_view[stamp]
         self.ch["lane_model"].publish(sent, now_us)
+        if self._topology_sensor is not None:
+            self.ch["lane_topology"].publish(self._topology_sensor.capture(now_us, self._s_hint), now_us)
         if self._adas_modes is not None:
             self._ideal_lane = self._ideal_camera.capture(now_us, pose)
 
@@ -620,7 +637,13 @@ class Harness:
 
     def _gated_hwa(self, hwa: FunctionRequest, now_us: int) -> FunctionRequest:
         lane = _fresh(self.ch["lane_model"].latest, now_us, LANE_MODEL_TIMEOUT_US, LANE_MODEL_MAX_AGE_US)
-        hwa = self._hwa_entry_gate.apply(hwa, now_us, lane, self._driver.indicator)
+        status = _fresh(self.ch["path_status"].latest, now_us, PATH_STATUS_TIMEOUT_US)
+        narrow = status is not None and status.lane_too_narrow
+        recovering = self._hwa_entry_gate.state == "narrow" and not narrow and lane is not None
+        frame = motion_since(lane.header.stamp_us, now_us, self.ego_motion.query) if recovering else None
+        motion = self._measured_motion(now_us) if recovering else None
+        hwa = self._hwa_entry_gate.apply(hwa, now_us, lane, self._driver.indicator,
+                                         lane_too_narrow=narrow, frame=frame, motion=motion)
         if (self._hwa_entry_gate.state == "refused" and self.scenario.driver is None
                 and not self._holding and not self._held_after_refusal):
             # LCC bị từ chối và kịch bản không có mô hình tài xế: tài xế tự lái bám làn như lúc
@@ -684,8 +707,54 @@ class Harness:
         self.log.adas.append(AdasComparison(now_us, message_a, message_b, measured_adas.tlc_s, ideal_adas.tlc_s))
         return message_a if select_measured else message_b
 
+    def _coordinate_merge(self, now_us: int) -> MergePlan | None:
+        merge = self._lane_merge
+        if merge is None:
+            return None
+        ch = self.ch
+        topology = ch["lane_topology"].latest
+        lane = _fresh(ch["lane_model"].latest, now_us, LANE_MODEL_TIMEOUT_US, LANE_MODEL_MAX_AGE_US)
+        objects = _fresh(ch["object_list"].latest, now_us, OBJECT_LIST_TIMEOUT_US, OBJECT_LIST_MAX_AGE_US)
+        request = _fresh(ch["function_requests"].latest, now_us, FUNCTION_REQUESTS_TIMEOUT_US)
+        measured_speed = _fresh(ch["speed"].latest, now_us, SPEED_TIMEOUT_US)
+        enabled = not self._holding and (request is None or not request.driver_override)
+        can_steer = (request is not None
+                     and (request.requests[0].state == RequestState.REQUEST
+                          or merge.last_limit is not None and request.requests[0].state == RequestState.UNAVAILABLE))
+        self._merge_can_steer = can_steer
+        self._merge_speed_guard_enabled = enabled
+        x, y, yaw = self.vehicle.rear_axle()
+        ray = self.road.project(x, y, self._s_hint)
+        ego = MergeEgo(ray.s, ray.d, (x, y, yaw), self.vehicle.v_x if measured_speed is None else measured_speed.speed_mps,
+                       self.long_act.accel, self.acc.command)
+        tracks = {}
+        stamp = None
+        forward_range = 0.0
+        if objects is not None:
+            capture = self.clocks["camera"].to_global(objects.header.stamp_us)
+            motion = self.ego_motion.query(EgoMotionRequest(capture, now_us))
+            if motion.valid:
+                stamp = capture
+                forward_range = object_sensor.RANGE_AHEAD_M - max(0.0, motion.dx)
+                frame_yaw = yaw - motion.dyaw
+                c, s = cos(frame_yaw), sin(frame_yaw)
+                ox = x - motion.dx * c + motion.dy * s
+                oy = y - motion.dx * s - motion.dy * c
+                tracks = {o.id: TrafficTrack(capture, ox + o.x*c - o.y*s, oy + o.x*s + o.y*c,
+                                             o.vx*c - o.vy*s, o.vx*s + o.vy*c, frame_yaw + o.heading,
+                                             o.length, o.width)
+                          for o in objects.objects[:objects.num_objects]}
+        observed = measured_speed is not None and lane is not None and all(
+            v.status == LineStatus.MEASURED for v in lane.lines[1:3])
+        return merge.update(now_us, ego, topology.message if topology is not None else None, tracks, stamp,
+                            forward_range, self.objects.rear_range_m, observed, enabled, can_steer)
+
     def _longitudinal(self, now_us: int) -> None:
-        if self.acc is None:
+        self._merge_plan = self._coordinate_merge(now_us)
+        if self._merge_plan is not None:
+            plan = self._merge_plan
+            msg = self.acc.coordinate(plan.trajectory, plan.command)
+        elif self.acc is None:
             msg = self.longitudinal.message(now_us)
         else:
             ch = self.ch
@@ -698,7 +767,9 @@ class Harness:
             view = None if lane is None else _lane_view_end(lane)
             if view is not None:
                 view = min(view, object_sensor.RANGE_AHEAD_M)  # Tầm nhỏ hơn của vạch và cảm biến vật thể.
-            msg = self.acc.step(now_us, self.vehicle.v_x, lead, view)
+            cap = (self._lane_merge.limited_view_speed(now_us, self._s_hint)
+                   if self._lane_merge is not None and self._merge_speed_guard_enabled else None)
+            msg = self.acc.step(now_us, self.vehicle.v_x, lead, view, cap)
             self.long_act.command(now_us, self.acc.command)
         self.ch["longitudinal_plan"].publish(msg, now_us)
 
@@ -740,7 +811,16 @@ class Harness:
         if self.planners.lka_elk is None:
             compute_ka_ns = 0
         compute_ns = max(compute_lcc_ns, compute_ka_ns)
-        trajectory, status = self.arbitrator.choose(now_us, lcc_out, ka_out)
+        paired = self._merge_plan
+        merge = paired if paired is not None and self._merge_can_steer and (
+            0 <= now_us - paired.trajectory.header.stamp_us <= PLANNER_PERIOD_US) else None
+        trajectory, status = self.arbitrator.choose(now_us, lcc_out, ka_out,
+                                                    merge.trajectory if merge is not None else None)
+        if paired is not None:
+            command = paired.command if status.coordinated_stamp_us is not None else min(0.0, paired.command)
+            self.long_act.command(now_us, command)
+        if status.coordinated_stamp_us is None:
+            merge = None
         self._lcc_following = lcc_out.lcc_status is not None and lcc_out.lcc_status.lcc_mode == LccMode.FOLLOW
         if trajectory is not None:
             ch["trajectory"].publish(trajectory, now_us)
@@ -777,7 +857,7 @@ class Harness:
                                             times, boundaries, inputs.longitudinal_plan,
                                             lcc_out.trajectory, lcc_out.lcc_status, ka_out.trajectory,
                                             ka_out.intervention_status, compute_lcc_ns, compute_ka_ns,
-                                            inputs.lead_target))
+                                            inputs.lead_target, merge))
         if self.scenario.loop == "open":
             self._open_loop_path(now_us)
         if self.observer is not None:

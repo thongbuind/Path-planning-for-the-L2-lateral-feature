@@ -51,6 +51,17 @@ def write(log, path: Path, run: dict[str, str] | None = None) -> Path:
                 out.message("/planner/trajectory", ns, _trajectory(c.trajectory))
             if c.path_status is not None:
                 out.message("/planner/path_status", ns, _plain(c.path_status))
+            if c.merge_plan is not None:
+                plan = c.merge_plan
+                out.message("/adas/lane_merge", ns, {
+                    "plan_us": plan.trajectory.header.stamp_us,
+                    "phase": plan.phase,
+                    "target_lane": plan.target_lane,
+                    "signal": plan.signal,
+                    "verified": plan.verified,
+                    "command_mps2": plan.command,
+                    "stop_station_m": plan.stop_station_m,
+                })
             if c.lcc_status is not None:
                 out.message("/planner/lcc_status", ns, _plain(c.lcc_status))
             if c.intervention_status is not None:
@@ -75,7 +86,8 @@ def write(log, path: Path, run: dict[str, str] | None = None) -> Path:
             s_rear, s_front = pr.s, pf.s
             out.message("/truth/vehicle", log.t_us[k] * 1000, {
                 "x": _num(rear[0]), "y": _num(rear[1]), "yaw": _num(rear[2]), "speed": _num(log.speed[k]),
-                "a_y": _num(log.a_y[k]), "wheel_angle": _num(log.wheel_angle[k]),
+                "a_y": _num(log.a_y[k]), "a_x": _num(log.a_x[k]) if k < len(log.a_x) else None,
+                "wheel_angle": _num(log.wheel_angle[k]),
                 "eps_controlling": bool(log.eps_controlling[k]) if k < len(log.eps_controlling) else None,
                 "lane_offset_m": _num(pr.d), "lane_width_m": _num(road.lane_width),
                 "dlc_left_m": _num(half_lane - pf.d - half_car), "dlc_right_m": _num(half_lane + pf.d - half_car)})

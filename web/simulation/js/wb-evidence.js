@@ -88,17 +88,14 @@
     const checks = card('', lbl('Kiểm bên chấm'),
       li('i-check', 'ok-ico', 'Selfcheck: bên chấm phải bắt được lỗi cố ý', 'python3 -m eval.selfcheck'),
       li('i-check', 'ok-ico', 'Conformance B0, chạy trong CI', 'python3 -m eval.conformance'),
-      li('i-check', 'ok-ico', 'Tool confidence: TI, TD, TCL theo ISO 26262-8 mục 11', 'Simulation Handbook mục 11'));
+      li('i-check', 'ok-ico', 'Tool confidence: TI, TD, TCL theo ISO 26262-8 mục 11'));
     const verif = card('dash', h('div', { style: 'display:flex;gap:10px;align-items:center;padding-bottom:6px' }, lbl('Verification')),
       li('i-check', 'ok-ico', 'Ca giải tích yaw rate ổn định: so r = v·δ / (L + K·v²) trên VP-0', 'tests/sim/test_vehicle.py'),
       li('i-check', 'ok-ico', 'Sai số rời rạc hóa ở bước 1; 0,5; 0,25 ms: dưới 1,5 mm trên ba ca vòng kín', 'python3 -m eval.verify_sim calculation'),
       li('i-check', 'ok-ico', 'Sensitivity ±20 % của C_f, C_r, I_z, trễ EPS: không đổi kết luận trên 24 lượt', 'python3 -m eval.verify_sim sensitivity'),
       li('i-wait', 'dim', 'Quét K, steering ratio, actuator delay theo dải có nguồn (backlog)'));
-    const hb = card('dash', h('div', { style: 'display:flex;gap:10px;align-items:center;padding-bottom:6px' }, lbl('Simulation Handbook'), mono('docs/vi/simulation-handbook.md', { style: 'font-size:12px' })),
-      h('p', { class: 'wb-sub' }, '18 mục theo R171 Annex 5, mỗi model có một mục riêng ghi mục đích, giả định, nguồn tham số, miền dùng, verification và trạng thái validation. Chưa có dữ liệu xe thật nên cả 9 model ghi "chưa validation". Mọi báo cáo kết luận ghi phiên bản simulator và trạng thái này.'));
-
-    return page(head('Độ tin cậy', 'Kết quả của simulator tin được tới đâu: tất định, kiểm bên chấm, verification và hồ sơ theo R171 Annex 5. Chưa có dữ liệu xe thật nên validation ghi "chưa đánh giá".'),
-      golden, h('div', { class: 'wb-cols' }, h('div', { class: 'a', style: 'flex:1 1 360px' }, checks), h('div', { class: 'b', style: 'flex:1 1 360px' }, verif)), hb);
+    return page(head('Độ tin cậy', 'Kết quả của simulator tin được tới đâu: tất định, kiểm bên chấm và verification. Chưa có dữ liệu xe thật nên validation ghi "chưa đánh giá".'),
+      golden, h('div', { class: 'wb-cols' }, h('div', { class: 'a', style: 'flex:1 1 360px' }, checks), h('div', { class: 'b', style: 'flex:1 1 360px' }, verif)));
   }
 
   function platformView() {

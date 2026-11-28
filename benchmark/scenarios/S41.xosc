@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <OpenSCENARIO>
-  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="Đèo: cua chữ S R = 80 m, 40 km/h" revMajor="1" revMinor="3" />
+  <FileHeader author="Path Planner" date="2026-11-27T00:00:00Z" description="Cua chữ S trên đường đèo, 40 km/h" revMajor="1" revMinor="3" />
   <ParameterDeclarations>
     <ParameterDeclaration name="lane_width_m" parameterType="double" value="3.5" />
     <ParameterDeclaration name="profile" parameterType="string" value="VP-0" />
@@ -16,7 +16,7 @@
     <ParameterDeclaration name="direction" parameterType="double" value="1.0" />
     <ParameterDeclaration name="scenario_id" parameterType="string" value="S41" />
     <ParameterDeclaration name="variant" parameterType="string" value="a" />
-    <ParameterDeclaration name="description" parameterType="string" value="Đèo: cua chữ S R = 80 m, 40 km/h" />
+    <ParameterDeclaration name="description" parameterType="string" value="Cua chữ S trên đường đèo, 40 km/h" />
     <ParameterDeclaration name="road_file" parameterType="string" value="../roads/S41a.xodr" />
     <ParameterDeclaration name="expected_outcome" parameterType="string" value="drive" />
     <ParameterDeclaration name="camera_view_m" parameterType="double" value="40.0" />

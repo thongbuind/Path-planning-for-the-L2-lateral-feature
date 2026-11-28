@@ -14,6 +14,7 @@ from latest_benchmark import latest_benchmark
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(ROOT)
 DOCS = Path(PROJECT) / "docs"
+DOCS_ONLY = {"simulation-handbook", "simulation-runbook"}
 DOC_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 EN_DOCUMENT = re.compile(r"/en/(versions\.json|[a-z0-9][a-z0-9-]{0,63}\.md)")
 MAX_BODY = 2 * 1024 * 1024
@@ -48,9 +49,12 @@ def benchmark_file(path):
 
 def doc_path(path):
     m = re.fullmatch(r"/api/docs/([^/?#]+)", path)
-    if not m or not DOC_ID.match(m.group(1)):
+    if not m:
         return None
-    p = str(DOCS / "vi" / (m.group(1) + ".md"))
+    doc_id = m.group(1)
+    if not DOC_ID.fullmatch(doc_id) or doc_id in DOCS_ONLY:
+        return None
+    p = str(DOCS / "vi" / (doc_id + ".md"))
     return p if os.path.isfile(p) else None
 
 
@@ -137,7 +141,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(404)
             return super().send_head()
         if EN_DOCUMENT.fullmatch(self.path.partition("?")[0]):
-            if target.parent != (DOCS / "en").resolve():
+            if target.parent != (DOCS / "en").resolve() or target.stem in DOCS_ONLY:
                 return self.send_error(404)
             return super().send_head()
         if not target.is_relative_to(STATIC_ROOT):

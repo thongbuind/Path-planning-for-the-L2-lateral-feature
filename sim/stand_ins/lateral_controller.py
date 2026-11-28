@@ -136,6 +136,9 @@ class LateralController:
             return None
         if not (trajectory.header.valid and status.header.valid and status.path_valid):
             return None
+        if (status.coordinated_stamp_us is not None
+                and status.coordinated_stamp_us != trajectory.header.stamp_us):
+            return None
         if status.active_function == ActiveFunction.NONE:
             return None
         return trajectory
@@ -143,7 +146,8 @@ class LateralController:
     def _controlling_hwa(self, state: EgoState) -> bool:
         status, trajectory = self._status, self._trajectory
         return (not state.driver_override and status is not None and trajectory is not None
-                and status.active_function == ActiveFunction.LCC and status.chosen == PlannerId.LCC
+                and status.active_function in (ActiveFunction.LCC, ActiveFunction.LANE_MERGE)
+                and status.chosen == PlannerId.LCC
                 and trajectory.planner_id == PlannerId.LCC)
 
     def _limit_wheel_angle(self, now_us: int, state: EgoState, wheel_angle: float) -> float:
@@ -152,6 +156,8 @@ class LateralController:
     def _command(self, now_us: int, state: EgoState, ego_motion: EgoMotionQuery) -> float | None:
         trajectory = self._usable_trajectory(now_us)
         if trajectory is None:
+            return None
+        if state.driver_override and self._status.active_function == ActiveFunction.LANE_MERGE:
             return None
         stamp_us = trajectory.header.stamp_us
         if now_us < stamp_us:

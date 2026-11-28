@@ -113,9 +113,8 @@ def _rel(path: Path) -> str:
 def inputs(recipe: dict) -> dict[str, str]:
     files: list[Path] = []
     if recipe["kind"] == "catalog":
-        scenario = loader.SCENARIO_DIR / f"{recipe['sid']}.xosc"
-        files += [scenario, scenario.with_suffix(".anchors.xosc")]
-        files.append(_road_of(scenario, openx.anchors(scenario).get(recipe["v"])))
+        scenario, variants, overrides = loader.variant_source(recipe["sid"], recipe["v"])
+        files += [scenario, variants, _road_of(scenario, overrides)]
     else:
         path = _path(recipe)
         files += [path, _road_of(path)]
