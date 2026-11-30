@@ -131,7 +131,12 @@ def plan(name):
             raw = openx.parse(path)
             nominal = openx.declarations(raw)
             space = {k: d for k, d in domains(path).items() if k != 'profile'}
-            family_profiles = suite.get('fault_profiles', suite['profiles']) if folder == 'faults' else suite['profiles']
+            if folder == 'faults':
+                family_profiles = suite.get('fault_profiles', suite['profiles'])
+            elif sid in suite.get('full_profile_scenarios', []):
+                family_profiles = suite['profiles']
+            else:
+                family_profiles = suite.get('scenario_profiles', suite['profiles'])
             if factor and sid not in OWN_PROFILE:
                 if nominal['profile'] not in family_profiles:
                     raise ValueError(f'{sid}: nominal profile outside the suite profiles')
@@ -182,8 +187,12 @@ def plan(name):
             for method, params, host in selections:
                 acc_modes = ('on', 'ignore_limits') if sid in ACC_BOTH else (params['acc'],)
                 sampled = method not in ('anchor', 'protocol')
-                profiles = ([params['profile']] if sid in OWN_PROFILE or (sampled and factor)
-                            else family_profiles)
+                if sid in OWN_PROFILE or (sampled and factor):
+                    profiles = [params['profile']]
+                elif method == 'protocol':
+                    profiles = suite.get('protocol_profiles', family_profiles)
+                else:
+                    profiles = family_profiles
                 for profile, acc in product(profiles, acc_modes):
                     concrete_params = {**params, 'profile': profile, 'acc': acc}
                     # Ca anchor giữ hậu tố a, b…; ca lấy mẫu dùng hash nội dung để đặt tên.

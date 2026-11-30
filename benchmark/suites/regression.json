@@ -86,6 +86,26 @@
     "VP-5"
   ],
   "sampling_profiles": "factor",
+  "scenario_profiles": [
+    "VP-0",
+    "VP-1",
+    "VP-5"
+  ],
+  "full_profile_scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S13"
+  ],
+  "protocol_profiles": [
+    "VP-0",
+    "VP-1",
+    "VP-5"
+  ],
   "fault_profiles": [
     "VP-0",
     "VP-1",
@@ -101,10 +121,6 @@
   "lhs_count": 24,
   "sampling_seed": 20261111,
   "fault_hosts": [
-    [
-      "S1",
-      "a"
-    ],
     [
       "S1",
       "c"
@@ -199,6 +215,10 @@
     "F06_elk": {"fault": "F06", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a", "b"]},
     "F20_elk": {"fault": "F20", "hosts": [["S6", "a", "elk_active"], ["S7", "b", "elk_active"], ["S8", "b", "elk_active"], ["S21", "a", "elk_active"]], "offsets_s": [0.0, 0.2], "anchors": ["a"]}
   },
-  "anchor_only": ["S29", "S30", "S31", "S32", "S33", "S34", "S35", "S36", "S37", "S38", "S39", "S40", "S41", "S42", "S43", "F27", "F28"],
-  "open_loop": {"profile": "VP-0", "anchors": [["S1", "a"], ["S1", "c"], ["S4", "a"], ["S4", "c"], ["S5", "a"], ["S5", "c"], ["S7", "a"], ["S7", "b"]], "faulted": {"faults": ["F01", "F02", "F04", "F06"], "hosts": ["S1a", "S1c", "S4a", "S5a", "S7b"]}}
+  "anchor_only": [
+    "S29", "S30", "S31", "S32", "S33", "S34", "S35", "S36", "S37", "S38", "S39", "S40", "S41", "S42", "S43",
+    "F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F10", "F11", "F12", "F13", "F14", "F15", "F16",
+    "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F25", "F27", "F28"
+  ],
+  "open_loop": {"profile": "VP-0", "anchors": [["S1", "a"], ["S1", "c"], ["S4", "a"], ["S4", "c"], ["S5", "a"], ["S5", "c"], ["S7", "a"], ["S7", "b"]]}
 }

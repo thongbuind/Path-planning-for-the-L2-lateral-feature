@@ -338,9 +338,24 @@ def test_full_profile_reduction_keeps_profile_coverage():
 def test_regression_profiles_and_suite_depth_order():
     p = generate.plan('regression')
     d = p['definition']
+    full_scenarios = set(d['full_profile_scenarios'])
     for c in p['cases']:
         if 'inject' not in c and c['host'] and c['anchor']:
             assert c['parameters']['profile'] in d['fault_profiles']
+        if c['methods'] == ['protocol']:
+            assert c['parameters']['profile'] in d['protocol_profiles']
+        if c.get('loop') == 'open':
+            assert c['host'] is None
+    assert not any(c['host'] and 'inject' not in c and c['methods'] == ['boundary'] for c in p['cases'])
+    for sid in d['scenarios']:
+        if sid in generate.OWN_PROFILE:
+            continue
+        expected = set(d['profiles'] if sid in full_scenarios else d['scenario_profiles'])
+        profs = {
+            c['parameters']['profile'] for c in p['cases']
+            if c['family'] == sid and c['anchor'] and not c['host'] and 'inject' not in c and c.get('loop') != 'open'
+        }
+        assert profs == expected
     events = [c for c in p['cases'] if c.get('inject', {}).get('trigger')]
     for fid in d['event_faults']:
         assert {c['parameters']['profile'] for c in events if c['family'] == fid} == set(d['profiles'])
@@ -359,7 +374,7 @@ def test_lane_faults_run_on_every_host_anchor():
     for name in ('smoke', 'regression', 'full'):
         p = generate.plan(name)
         hosts = {f'{sid}{v}' for sid, v in p['definition']['fault_hosts']}
-        assert hosts == {'S1a', 'S1c'}
+        assert hosts == ({'S1c'} if name == 'regression' else {'S1a', 'S1c'})
         overrides = p['definition'].get('fault_host_overrides', {})
         for fid in p['definition']['faults']:
             anchors = openx.anchors(BENCHMARK / 'faults' / f'{fid}.xosc')

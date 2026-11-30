@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.64 |
+| Phiên bản | 1.65 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -334,22 +334,23 @@ Tham số riêng (bán kính, v_lat, xe khác…) và dải của chúng khai tr
 | Bộ chạy | Gồm | Dùng khi |
 |---|---|---|
 | Smoke | Neo; VP-0; một seed | Mỗi lần sửa code |
-| Hồi quy | Neo và biên; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
+| Hồi quy | Neo và biên kịch bản (trừ S29–S43), lưới chuẩn S4–S8; ca lỗi chỉ chạy neo trên S1c (và S22a cho F25); vòng hở 8 neo sạch; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
 | Đầy đủ | Bốn cách chọn; profile và seed theo bảng dưới | Trước mỗi baseline |
 
-Bộ Hồi quy chỉ chạy neo của S29–S43, F27 và F28; biên, lưới chuẩn và lấy mẫu của các mã này chạy ở bộ Đầy đủ (nhóm tự thống nhất).
+Bộ Hồi quy chỉ chạy neo của S29–S43 và toàn bộ họ lỗi F01–F28 (trên ca chủ S1c, trừ F25 trên S22a); biên của các mã này, ca chủ S1a cho lỗi, vòng hở có lỗi, lưới Euro NCAP LDC và lấy mẫu ghép đôi/ngẫu nhiên chạy ở bộ Đầy đủ (nhóm tự thống nhất).
 
 Profile ở bộ Hồi quy và Đầy đủ; seed ở bộ Đầy đủ (nhóm tự thống nhất):
 
-| Loại ca | Profile | Seed khi có nhiễu, bộ Đầy đủ |
-|---|---|---|
-| Neo kịch bản, lưới chuẩn, ca ghép (mục 6.2) | VP-0 đến VP-5 | 10 |
-| Neo của lỗi (mục 6) | Bộ profile biên (mục 4.4) | 10 |
-| Biên, ghép đôi, Latin hypercube | Profile là một tham số của cách chọn: VP-0 đến VP-5 với kịch bản, bộ profile biên với lỗi. Mỗi điểm một profile; ghép đôi có mọi cặp giá trị của tham số và profile | 2 |
-| Lỗi bơm theo pha của planner (mục 6) | Một profile mỗi ca, lần lượt VP-0 đến VP-5 | 2 |
+| Loại ca | Profile (Hồi quy) | Profile (Đầy đủ) | Seed khi có nhiễu, bộ Đầy đủ |
+|---|---|---|---|
+| Neo kịch bản S1–S7, S13 và ca ghép (mục 6.2) | VP-0 đến VP-5 | VP-0 đến VP-5 | 10 |
+| Neo kịch bản còn lại (trừ S19 tự cố định profile) và lưới chuẩn | Bộ profile biên (mục 4.4) | VP-0 đến VP-5 | 10 |
+| Neo của lỗi (mục 6) | Bộ profile biên (mục 4.4) | Bộ profile biên (mục 4.4) | 10 |
+| Biên, ghép đôi, Latin hypercube | Chỉ lấy mẫu biên cho kịch bản: một profile mỗi điểm (VP-0 đến VP-5 cho S1–S7, S13; bộ profile biên cho kịch bản còn lại); không lấy mẫu lỗi | Profile là một tham số của cách chọn: VP-0 đến VP-5 với kịch bản, bộ profile biên với lỗi. Mỗi điểm một profile; ghép đôi có mọi cặp giá trị của tham số và profile | 2 |
+| Lỗi bơm theo pha của planner (mục 6) | Một profile mỗi ca, lần lượt VP-0 đến VP-5 | Một profile mỗi ca, lần lượt VP-0 đến VP-5 | 2 |
 
-- Neo kịch bản giữ đủ sáu profile để thấy hành vi không đơn điệu giữa các profile.
-- Ca lỗi dùng bộ profile biên vì profile chỉ khác nhau theo các trục ở mục 4.4.
+- Ở bộ Hồi quy, nhóm Flexibility (S1–S7, S19) và S13 giữ đủ sáu profile để thấy hành vi không đơn điệu giữa các profile; ở bộ Đầy đủ, toàn bộ neo kịch bản và lưới chuẩn giữ đủ sáu profile.
+- Ca lỗi, neo kịch bản còn lại và lưới chuẩn ở Hồi quy dùng bộ profile biên vì profile chỉ khác nhau theo các trục ở mục 4.4.
 
 Ba bộ chạy này là độ sâu. Mục 5.3 là khía cạnh. Mỗi khía cạnh chạy được ở cả ba độ sâu.
 
@@ -459,7 +460,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 
 ### 6.2 Ghép lỗi
 
-1. Lỗi bơm một lỗi một lần. Bộ chạy bơm lỗi trên ca chủ ở bảng đầu mục 6, không phải trên mọi kịch bản. Vòng hở: neo S1 (a, c), S4 (a, c), S5 (a, c), S7 (a, b) và F01, F02, F04, F06 trên S1 (a, c), S4 (a), S5 (a), S7 (b), profile VP-0; còn lại chạy vòng kín. Lỗi nhiều mức chạy đủ mức trên ca chủ của mục 6.
+1. Lỗi bơm một lỗi một lần. Bộ chạy bơm lỗi trên ca chủ ở bảng đầu mục 6 (cả S1a và S1c ở smoke và bộ Đầy đủ; chỉ S1c ở bộ Hồi quy), không phải trên mọi kịch bản. Vòng hở: 8 neo sạch S1 (a, c), S4 (a, c), S5 (a, c), S7 (a, b) chạy ở bộ Hồi quy và Đầy đủ, còn F01, F02, F04, F06 trên S1 (a, c), S4 (a), S5 (a), S7 (b) chạy thêm ở bộ Đầy đủ, profile VP-0; còn lại chạy vòng kín. Lỗi nhiều mức chạy đủ mức trên ca chủ của mục 6.
 2. Ca gộp, mã cố định:
 
 | Mã | Ca | Lỗi và điều kiện | Ca chủ |
@@ -1054,3 +1055,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.60–1.62 | 2026-11-27 | Bổ sung S42 hết làn, S43 cua tay áo và điều phối nhập làn ở cấp hệ thống (PP-PR-099, PP-TS-035). |
 | 1.63 | 2026-11-28 | Gộp đặc tả kiểm unit và tích hợp unit vào mục 13–16, kèm kết quả độ phủ và phân tích tĩnh |
 | 1.64 | 2026-11-30 | Mục 4.8: điều kiện vào LCC trên cặp mép theo ADAS Function Specification mục 7 (E1 đến E8), không theo thiết kế planner (PP-PR-100). Mục 8.1: hết làn báo theo ADAS-LE-001 đến 005, cấp hệ thống, tách khỏi kết luận của planner (PP-TS-035). Lệnh build theo `research/generator/` |
+| 1.65 | 2026-11-30 | Giảm bộ Hồi quy từ 3.233 xuống 1.830 lượt: ca lỗi chỉ chạy neo trên S1c (F25 trên S22a), neo kịch bản ngoài S1–S7, S13 và lưới chuẩn dùng bộ profile biên, vòng hở có lỗi chỉ chạy ở bộ Đầy đủ |
