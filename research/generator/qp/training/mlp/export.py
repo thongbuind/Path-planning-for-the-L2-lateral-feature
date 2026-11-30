@@ -3,12 +3,14 @@
 """
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
 
 import common
 import model as mlp
+import scenarios
 import train
 from common import F, N, OUT
 
@@ -87,6 +89,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Export the trained MLP to C headers")
     parser.add_argument("--model", default=str(OUT / "model.npz"))
     parser.add_argument("--dataset", default=str(OUT / "dataset.npz"), help="Dataset the model was trained on")
+    parser.add_argument("--manifest", default=str(OUT / "manifest.json"),
+                        help="Scenario manifest of the dataset, recorded as the training provenance")
     args = parser.parse_args()
     m = train.load_model(args.model)
     data = train.load(args.dataset)
@@ -102,7 +106,12 @@ def main() -> None:
     (folder / "model").mkdir(exist_ok=True)
     (folder / "model" / "weights.h").write_text(weights_header(m, model_hash, data_hash, str(Path(args.model).resolve().relative_to(OUT))), encoding="utf-8")
     (folder / "tests" / "mlp_fixture.h").write_text(fixture_header(m, data), encoding="utf-8")
-    print(f"wrote {folder / 'model' / 'weights.h'}")
+    weights = folder / "model" / "weights.h"
+    manifest_file = Path(args.manifest)
+    record = scenarios.provenance_record(json.loads(manifest_file.read_text(encoding="utf-8")),
+                                         common.sha256_file(manifest_file), common.sha256_file(weights))
+    weights.with_name("training_provenance.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {weights} and training_provenance.json")
     assert F == 28 and N == 30
 
 

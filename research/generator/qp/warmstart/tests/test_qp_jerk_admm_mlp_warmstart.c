@@ -137,47 +137,6 @@ static void test_out_of_domain_shift_fallback(void)
     PP_CHECK(memcmp(ws.qp.y, plain.y, sizeof(plain.y)) == 0);
 }
 
-/* qmw_seed_mode = 1: chu kỳ đầu (không có nghiệm trước) dùng MLP; chu kỳ sau dịch được nên bỏ qua MLP
- * (QMW_SHIFT_PREFERRED, không phép nhân nào) và trùng từng bit với bản dịch của luồng A. */
-static void test_seed_mode_prefers_shift(void)
-{
-    fixture_t fx;
-    pp_trajectory_point_t mine[PP_TRAJECTORY_POINTS];
-    pp_trajectory_point_t base[PP_TRAJECTORY_POINTS];
-    pp_ref_samples_t samples;
-    pp_qp_problem_t pb;
-    pp_lateral_path_t lateral;
-    double features[MLP_FEATURES];
-    double seed[PP_QP_N];
-    setup(&fx, 0.3, 0.002, 25.0);
-    pp_calibration_t cal = pp_calibration;
-    cal.qp_iters = 25.0F;
-    cal.qmw_seed_mode = 1.0F;
-    pp_t7_reset(&ws);
-    PP_CHECK(pp_t7_generate(&ws, &cal, &fx.in, mine, &samples));
-    PP_CHECK(ws.fallback == MLP_OK);
-    pp_t7_qp_problem(&cal, &fx.in, &pb);
-    mlp_features(&pb, features);
-    PP_CHECK(mlp_jerk(&MLP_MODEL, features, seed, NULL) == MLP_OK);
-    (void)mlp_clamp_jerk(&pb, seed);
-    pp_qp_reset(&plain);
-    PP_CHECK(pp_generate_qp_seeded(&plain, &cal, &pb, seed, &lateral));
-    fx.in.from_old = true;
-    fx.old.valid = true;
-    fx.old.shift_s = 0.05;
-    PP_CHECK(pp_t7_generate(&ws, &cal, &fx.in, mine, &samples));
-    PP_CHECK(ws.fallback == QMW_SHIFT_PREFERRED);
-    PP_CHECK(ws.infer_ops == 0U);
-    PP_CHECK(ws.shifted);
-    for (size_t b = 0U; b < 3U; b++) {
-        PP_CHECK(sws_shift_hold(&plain.x[b * PP_QP_N], &plain.x[b * PP_QP_N], PP_QP_N, PP_GRID_STEP_S, 0.05));
-    }
-    pp_t7_qp_problem(&cal, &fx.in, &pb);
-    PP_CHECK(pp_generate_qp(&plain, &cal, &pb, &lateral));
-    PP_CHECK(pp_output_points(fx.in.ref, &lateral, fx.in.speed, (double)VP0.wheelbase, base, &samples));
-    PP_CHECK(memcmp(mine, base, sizeof(mine)) == 0);
-}
-
 /* Warm start MLP gần nghiệm hơn khởi động lạnh: sau 10 vòng, lệch jerk so với nghiệm 1000 vòng nhỏ hơn. */
 static void test_seed_helps_at_ten_iterations(void)
 {
@@ -214,7 +173,6 @@ int main(void)
     test_mlp_seed_and_exact_iterations();
     test_out_of_domain_falls_back();
     test_out_of_domain_shift_fallback();
-    test_seed_mode_prefers_shift();
     test_seed_helps_at_ten_iterations();
     return PP_TEST_RESULT();
 }

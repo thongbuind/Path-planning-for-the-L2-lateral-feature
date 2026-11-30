@@ -37,11 +37,11 @@ static bool can_shift(const pp_t7_ws_t *ws, const pp_t7_input_t *in)
            && (in->old->shift_s > 0.0);
 }
 
-/* Dịch các khối N phần tử của x từ khối first (0 jerk, 1 nới a_y, 2 nới hành lang). Chỉ dịch biến gốc:
+/* Dịch ba khối N phần tử của x (jerk, nới a_y, nới hành lang). Chỉ dịch biến gốc:
  * luồng A đo được dịch cả biến đối ngẫu y làm warm start tệ hơn, nên y giữ nguyên như qp_jerk_admm. */
-static void shift(pp_qp_ws_t *qp, size_t first, double dt)
+static void shift(pp_qp_ws_t *qp, double dt)
 {
-    for (size_t b = first; b < 3U; b++) {
+    for (size_t b = 0U; b < 3U; b++) {
         (void)sws_shift_hold(&qp->x[b * N], &qp->x[b * N], N, PP_GRID_STEP_S, dt);
     }
 }
@@ -55,28 +55,19 @@ bool pp_t7_generate(pp_t7_ws_t *ws, const pp_calibration_t *cal, const pp_t7_inp
     double seed[N];
     pp_t7_qp_problem(cal, in, &pb);
     const bool shiftable = can_shift(ws, in);
-    /* qmw_seed_mode = 1: chỉ suy luận khi không có nghiệm trước dịch được (khởi động, override, đổi follow). */
-    if ((cal->qmw_seed_mode > 0.5F) && shiftable) {
-        ws->fallback = QMW_SHIFT_PREFERRED;
-        ws->infer_ops = 0U;
-    } else {
-        mlp_features(&pb, features);
-        ws->fallback = mlp_jerk(&MLP_MODEL, features, seed, &ws->infer_ops);
-    }
+    mlp_features(&pb, features);
+    ws->fallback = mlp_jerk(&MLP_MODEL, features, seed, &ws->infer_ops);
     bool solved = false;
     if (ws->fallback == MLP_OK) {
         (void)mlp_clamp_jerk(&pb, seed);
-        ws->shifted = shiftable && (cal->qmw_slack_shift > 0.5F);
-        if (ws->shifted) {
-            shift(&ws->qp, 1U, in->old->shift_s);  /* Jerk lấy từ MLP; chỉ dịch hai khối biến nới. */
-        }
+        ws->shifted = false;
         solved = pp_generate_qp_seeded(&ws->qp, cal, &pb, seed, &lateral);
     } else {
-        /* Ngoài miền hoặc QMW_SHIFT_PREFERRED: warm start dịch thời gian của luồng A (sws_shift_vars = 1: ba
-         * khối x, không dịch y). */
+        /* Ngoài miền: warm start dịch thời gian của luồng A (ba khối x, không dịch y), hoặc warm start của
+         * qp_jerk_admm khi không dịch được. */
         ws->shifted = shiftable;
         if (shiftable) {
-            shift(&ws->qp, 0U, in->old->shift_s);
+            shift(&ws->qp, in->old->shift_s);
         }
         solved = pp_generate_qp(&ws->qp, cal, &pb, &lateral);
     }

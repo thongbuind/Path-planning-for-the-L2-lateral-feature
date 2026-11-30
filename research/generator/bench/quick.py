@@ -1,6 +1,7 @@
 """Quick bench (tầng L1) cho generator T7: build nháp, chạy một phần nhỏ của tuning PP-T7.
 
-Chỉ dùng để dò. Kết quả nằm trong build/lab/, không trích trong study (research/generator/README.md).
+Chỉ dùng để chỉnh MỘT ứng viên so với kết quả cũ của chính nó. Không so Quintic với MLP bằng quick bench: việc đó
+dùng bench/regression.py. Kết quả nằm trong build/lab/, không trích trong study (research/generator/README.md).
 Từ chối seed và dòng không thuộc phần tuning của PP-T7, để dữ liệu test không ảnh hưởng tới lúc dò.
 """
 
@@ -152,6 +153,9 @@ def main() -> None:
     against = None
     if args.against:
         other = json.loads((OUT / args.against / "quick.json").read_text(encoding="utf-8"))
+        if other.get("generator") != args.generator:
+            raise SystemExit(f"--against {args.against} is a {other.get('generator')} result: quick bench only compares "
+                             f"a generator with its own earlier runs. Use bench/regression.py to compare Quintic with MLP")
         against = {(r["run"], r["seed"]): r for r in other["rows"]}
         for r in rows:
             o = against.get((r["run"], r["seed"]))

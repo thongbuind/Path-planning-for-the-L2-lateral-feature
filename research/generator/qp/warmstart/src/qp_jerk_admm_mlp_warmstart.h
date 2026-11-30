@@ -14,9 +14,6 @@
 
 #define PP_T7_SUPPORT_FLOOR (0)  /* Giống qp_jerk_admm. */
 
-/* Mã fallback thêm vào mã của mlp_infer.h: qmw_seed_mode = 1 và nghiệm trước dịch được, nên không suy luận. */
-#define QMW_SHIFT_PREFERRED (3U)
-
 typedef struct {
     pp_qp_ws_t qp;
     bool follow_last;  /* follow của lần giải gần nhất (điều kiện dịch, như luồng A). */

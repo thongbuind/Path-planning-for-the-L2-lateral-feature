@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -62,16 +63,61 @@ def test_gradient_matches_finite_difference():
         assert abs((mlp.loss_and_grad(q, norm, x, y, w, 1e-3)[0] - loss) / 1e-6 - grads[key][idx]) < 1e-4
 
 
-def test_pp_t7_geometry_is_excluded():
+def _curve_spec(source):
+    return dict(id="t", family="single_curve", noise="N0", split="train", seed=100, speed_mps=source.speed_mps,
+                profile="VP-0", lane_width=source.lane_width, acc="off", loop="closed", overrides=[],
+                segments=[(s.kind, s.length, s.curvature_end) for s in source.segments])
+
+
+def test_regression_geometry_is_excluded():
+    """Kịch bản trùng hình học của một ca regression bị loại, kể cả khi khác tốc độ."""
     from eval import sweep
-    sigs = scenarios.pp_t7_signatures()
     s1d = sweep.load_run(["S1", "d"])
-    spec = dict(id="t", family="single_curve", noise="N0", split="train", seed=100, speed_mps=s1d.speed_mps,
-                profile="VP-0", lane_width=s1d.lane_width, acc="off", loop="closed", overrides=[],
-                segments=[(s.kind, s.length, s.curvature_end) for s in s1d.segments])
+    import overlap
+    sigs = [overlap.signature(s1d)]
+    spec = _curve_spec(s1d)
     assert scenarios.excluded(spec, sigs)
     spec["speed_mps"] = s1d.speed_mps + 3.0
+    assert scenarios.excluded(spec, sigs)  # Cùng hình học, khác tốc độ: mức geometry.
+    spec["segments"] = [(k, l, c * 1.5) for k, l, c in spec["segments"]]
     assert not scenarios.excluded(spec, sigs)
+
+
+def test_exclusion_comes_from_the_current_regression_plan():
+    """Plan có thêm một ca thì kịch bản trùng ca đó bị loại; không có ca đó thì giữ."""
+    from eval import sweep
+    import overlap
+    s1d = sweep.load_run(["S1", "d"])
+    fake_case = {"id": "c", "source": "x", "parameters": {}}
+    plan = {"cases": [fake_case], "runs": []}
+    original = overlap.case_signature
+    overlap.case_signature = lambda case: overlap.signature(s1d)
+    try:
+        sigs, info = scenarios.exclusion_signatures(plan)
+    finally:
+        overlap.case_signature = original
+    assert info["regression_cases"] == 1 and info["regression_signatures"] == 1
+    assert scenarios.excluded(_curve_spec(s1d), sigs)
+    assert not scenarios.excluded(_curve_spec(s1d), [])
+
+
+def test_unbuildable_regression_case_stops_collection():
+    import overlap
+    original = overlap.case_signature
+    overlap.case_signature = lambda case: None
+    try:
+        with pytest.raises(RuntimeError, match="cannot build the signature"):
+            scenarios.exclusion_signatures({"cases": [{"id": "c", "source": "x", "parameters": {}}], "runs": []})
+    finally:
+        overlap.case_signature = original
+
+
+def test_training_provenance_matches_the_current_weights():
+    """Hồ sơ huấn luyện cạnh weights.h ghi đúng sha256 của trọng số hiện tại và đủ ba tập kịch bản."""
+    import overlap
+    record, why = overlap.load_provenance()
+    assert why is None
+    assert record["scenarios"] and {s["split"] for s in record["scenarios"]} == {"train", "validation", "ood"}
 
 
 def test_split_cells_cover_every_family_and_noise():

@@ -82,7 +82,13 @@ def main() -> None:
     args = parser.parse_args()
     import slots
     from eval import isolation
-    specs = json.loads(open(args.manifest, encoding="utf-8").read())["scenarios"]
+    import scenarios
+    full = json.loads(open(args.manifest, encoding="utf-8").read())
+    leaked = scenarios.leaks(full)
+    if leaked:
+        raise SystemExit(f"{len(leaked)} scenarios of the manifest match the current regression plan (first: "
+                         f"{leaked[0]}). Regenerate it with scenarios.py before collecting.")
+    specs = full["scenarios"]
     if args.limit:
         chosen = []
         for split in ("train", "validation", "ood"):

@@ -11,7 +11,7 @@ Công cụ (kind: tool) sinh nhãn cho luồng C. Mỗi lần gọi generator:
 - ghi vào đầu ws một bản ghi float64 (`TR_*` trong `src/qp_jerk_admm_teacher.h`): đặc trưng MLP, nhãn, jerk của bản lái,
   bài toán QP đóng gói (để giải lại offline), residual primal/dual, vi phạm hàng cứng a_y và jerk, các cờ đầu vào.
 
-`mlp/collect.py` đọc bản ghi qua `eval.telemetry.Recording(capture=...)`, không cần sửa planner hay contract.
+`../mlp/collect.py` đọc bản ghi qua `eval.telemetry.Recording(capture=...)`, không cần sửa planner hay contract.
 
 ## Quyết định
 

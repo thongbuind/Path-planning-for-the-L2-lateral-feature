@@ -5,7 +5,7 @@
   110–130 km/h với VP-0/1/2, và 40–100 km/h với VP-3/5.
 - Chia train/validation theo ô (họ đường, cấu hình nhiễu) trước khi trích cửa sổ: mỗi họ có đúng một cấu hình
   nhiễu ở validation, mỗi cấu hình nhiễu có ở validation ít nhất một họ; validation không có ô nào của train.
-- Loại tường minh mọi ca giống ca, anchor hay biến thể của PP-T7 (excluded()).
+- Loại tường minh mọi kịch bản trùng một ca của regression plan hiện tại (và PP-T7 cũ): exclusion_signatures(), excluded().
 """
 
 import argparse
@@ -144,53 +144,45 @@ def to_scenario(spec: dict):
                     notes={"expected_outcome": "drive"})
 
 
-# --- Loại PP-T7 tường minh ---------------------------------------------------------------------------
+# --- Loại các ca của regression (và PP-T7 cũ) ---------------------------------------------------------
 
-def _signature(sc) -> dict:
-    return dict(kinds=[s.kind for s in sc.segments], kappa=[s.curvature_end for s in sc.segments],
-                length=[s.length for s in sc.segments], v=sc.speed_mps, lane=sc.lane_width,
-                traffic=sorted((t.speed, t.d) for t in sc.traffic))
-
-
-def pp_t7_signatures() -> list[dict]:
-    """Mọi lượt của PP-T7 (tuning và test) và mọi anchor của các kịch bản PP-T7 dùng."""
-    from eval import loader, openx, sweep
+def exclusion_signatures(plan: dict | None = None) -> tuple[list[dict], dict]:
+    """Chữ ký mọi ca của regression plan hiện tại, cộng mọi lượt và anchor của PP-T7 cũ. Quy tắc loại và nhãn
+    seen/unseen của regression dùng chung bench/overlap.py. Không dựng được chữ ký của một ca thì dừng: thà
+    không có dữ liệu còn hơn dữ liệu có thể trùng."""
+    import overlap
+    from eval import generate, loader, openx, sweep
+    plan = plan if plan is not None else generate.plan("regression")
+    by_case = overlap.plan_signatures(plan)
+    missing = sorted(case for case, sig in by_case.items() if sig is None)
+    if missing:
+        raise RuntimeError(f"cannot build the signature of {len(missing)} regression cases, first {missing[0]}")
+    unique = {json.dumps(sig, sort_keys=True): sig for sig in by_case.values()}
+    sigs = list(unique.values())
+    regression = len(sigs)
     suite = sweep.load_suite("PP-T7")
-    sigs, families = [], set()
+    families = set()
     for part in ("tuning", "test"):
         for run in suite[part]["runs"]:
-            sigs.append(_signature(sweep.load_run(run)))
+            sigs.append(overlap.signature(sweep.load_run(run)))
             families.add(sweep.split_run(run)[0][0])
     for fam in sorted(families):
         for variant in openx.anchors(ROOT / "benchmark" / "scenarios" / f"{fam}.xosc"):
-            sigs.append(_signature(loader.load(fam, variant)))
-    return sigs
-
-
-def _close(a: float, b: float, rel: float, abs_: float) -> bool:
-    return abs(a - b) <= max(abs_, rel * max(abs(a), abs(b)))
+            sigs.append(overlap.signature(loader.load(fam, variant)))
+    plan_hash = sha256_json({"cases": [[c["id"], c["parameters"]] for c in plan["cases"]]})
+    return sigs, {"regression_cases": len(plan["cases"]), "regression_signatures": regression,
+                  "regression_plan_sha256": plan_hash, "pp_t7_signatures": len(sigs) - regression}
 
 
 def excluded(spec: dict, sigs: list[dict]) -> bool:
-    """Trùng một ca PP-T7 khi cùng chuỗi loại đoạn, độ cong và chiều dài lệch ≤ 5 %, tốc độ ≤ 1 km/h, làn ≤ 0,1 m.
-    Ngoài ra loại mọi ca thẳng có xe tải mà tốc độ và chênh tốc độ gần S3 (≤ 1 km/h, ≤ 0,5 m/s)."""
-    sc = to_scenario(spec)
-    mine = _signature(sc)
-    for s in sigs:
-        if not (_close(mine["v"], s["v"], 0.0, 1.0 / 3.6) and _close(mine["lane"], s["lane"], 0.0, 0.1)):
-            continue
-        if mine["kinds"] == s["kinds"] and all(_close(a, b, 0.05, 1e-6) for a, b in zip(mine["kappa"], s["kappa"])) \
-                and all(_close(a, b, 0.05, 1.0) for a, b in zip(mine["length"][:-1], s["length"][:-1])):
-            return True
-        if mine["traffic"] and s["traffic"] and all(k == "straight" for k in mine["kinds"]) and any(
-                abs((mine["v"] - mt[0]) - (s["v"] - st[0])) <= 0.5 for mt in mine["traffic"] for st in s["traffic"]):
-            return True
-    return False
+    """Trùng một ca regression hay PP-T7 (overlap.excluded): cùng ca, cùng anchor, hoặc cùng hình học cong."""
+    import overlap
+    return overlap.excluded(overlap.signature(to_scenario(spec)), sigs)
 
 
-def manifest(per_cell: int, ood_count: int) -> dict:
+def manifest(per_cell: int, ood_count: int, plan: dict | None = None) -> dict:
     rng = np.random.default_rng(MASTER_SEED)
-    sigs = pp_t7_signatures()
+    sigs, info = exclusion_signatures(plan)
     specs, rejected = [], []
     index = 0
     for family in FAMILIES:
@@ -215,8 +207,24 @@ def manifest(per_cell: int, ood_count: int) -> dict:
             continue
         specs.append(spec)
     return {"master_seed": MASTER_SEED, "families": list(FAMILIES), "noise": {k: v for k, v in NOISE.items()},
-            "validation_cells": sorted(map(list, VALIDATION_CELLS)), "pp_t7_signatures": len(sigs),
-            "excluded_as_pp_t7": rejected, "scenarios": specs}
+            "validation_cells": sorted(map(list, VALIDATION_CELLS)), "exclusion": info,
+            "excluded": rejected, "scenarios": specs}
+
+
+def leaks(m: dict, plan: dict | None = None) -> list[str]:
+    """Id các kịch bản của manifest trùng một ca của regression plan hiện tại (rỗng nếu manifest còn sạch)."""
+    sigs, _ = exclusion_signatures(plan)
+    return [spec["id"] for spec in m["scenarios"] if excluded(spec, sigs)]
+
+
+def provenance_record(m: dict, manifest_sha256: str, weights_sha256: str) -> dict:
+    """Hồ sơ huấn luyện ghi cạnh weights.h: bench/overlap.py đọc nó để gắn nhãn seen/unseen."""
+    import overlap
+    return {"format": overlap.FORMAT, "weights_sha256": weights_sha256, "manifest_sha256": manifest_sha256,
+            "master_seed": m["master_seed"], "exclusion": m.get("exclusion"),
+            "scenarios": [{"id": s["id"], "split": s["split"], "family": s["family"], "noise": s["noise"],
+                           "seed": s["seed"], "signature": overlap.signature(to_scenario(s))}
+                          for s in m["scenarios"]]}
 
 
 def main() -> None:
@@ -232,7 +240,7 @@ def main() -> None:
     by = {}
     for s in m["scenarios"]:
         by[s["split"]] = by.get(s["split"], 0) + 1
-    print(f"{args.out}: {by}; excluded as PP-T7: {len(m['excluded_as_pp_t7'])}; hash {sha256_json(m)[:12]}")
+    print(f"{args.out}: {by}; excluded: {len(m['excluded'])}; hash {sha256_json(m)[:12]}")
 
 
 if __name__ == "__main__":

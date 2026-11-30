@@ -7,14 +7,14 @@ từng tệp ở `data_card.md`.
 
 | Tệp | Việc |
 |---|---|
-| `scenarios.py` | Bộ sinh kịch bản riêng: 5 họ đường × 4 mức nhiễu, chia train/validation theo ô (họ, nhiễu) trước khi cắt cửa sổ; bộ ngoài miền riêng; loại mọi ca PP-T7 |
+| `scenarios.py` | Bộ sinh kịch bản riêng: 5 họ đường × 4 mức nhiễu, chia train/validation theo ô (họ, nhiễu) trước khi cắt cửa sổ; bộ ngoài miền riêng; loại mọi ca trùng regression plan hiện tại (và PP-T7 cũ) |
 | `collect.py` | Chạy teacher (`qp_jerk_admm_teacher`) trong tiến trình con, lấy mẫu chu kỳ, ghi `build/lab/mlp/raw/` (float64) |
 | `label.py` | Lọc nhãn theo ngưỡng, ghi `dataset.npz`, `rejected.npz`, `list_*.txt`; trần 10 000 cửa sổ |
 | `model.py`, `train.py` | MLP 2 × 32 ReLU đối xứng gương, numpy, Adam; chuẩn hóa đóng băng theo train |
 | `export.py` | Ghi `model/weights.h` và `tests/mlp_fixture.h` của generator; kiểm float32 kiểu C so với float64 |
 | `c/` | Đặc trưng, suy luận, kẹp jerk (C11, không heap, không global ngoài trọng số const); `mlp_l0.h` là L0 chung |
 | `bench_summary.py` | Tóm tắt quick bench: lệch output so với nhãn tham chiếu, p99 trên phần chung của các nhãn |
-| `tests/test_pipeline.py` | 6 pytest: gương, export, gradient, loại PP-T7, chia ô, tích phân |
+| `tests/test_pipeline.py` | pytest: gương, export, gradient, loại ca regression, hồ sơ huấn luyện, chia ô, tích phân |
 
 ## Quyết định (cần người duyệt)
 

@@ -5,6 +5,7 @@ from collections import Counter
 from hashlib import sha256
 from html import escape
 import json
+import os
 from pathlib import Path
 from statistics import median
 
@@ -39,6 +40,16 @@ STRINGS = {
         "unchanged": "Các cặp đã đánh giá không có requirement trượt trong phạm vi chấm.",
         "manifest": "SHA-256 của concrete manifest", "open": "Vòng hở", "closed": "Vòng kín",
         "language": "English",
+        "training": "Theo dữ liệu huấn luyện của MLP", "unseen": "Chưa thấy khi huấn luyện",
+        "seen": "Đã thấy khi huấn luyện", "unknown": "Không rõ", "all_pairs": "Mọi cặp",
+        "training_note": "Nhãn theo hồ sơ huấn luyện ghi cạnh trọng số: unseen là cặp không trùng kịch bản huấn luyện "
+                         "hay chọn epoch ở mức cùng ca, cùng anchor hoặc cùng hình học (đường chỉ có đoạn thẳng "
+                         "tính là đã thấy). Cặp thiếu hồ sơ là unknown và không bao giờ được tính là unseen.",
+        "training_missing": "Không dùng được hồ sơ huấn luyện", "level": "Mức trùng",
+        "timing_ok": "Thời gian tính đo ở hai thời điểm; probe máy tương đương nhưng chỉ để tham khảo.",
+        "timing_bad": "Thời gian tính của hai ứng viên KHÔNG so sánh được: đo ở hai thời điểm, máy khác tải",
+        "resumed": "Ứng viên dùng lại từ lần chạy trước", "system": "Trượt cấp hệ thống (ADAS-LE), không tính vào planner",
+        "pairs_with_system": "Cặp có trượt cấp hệ thống",
         "PP-SWR-070": "DLC nhỏ nhất", "PP-SWR-068": "Gia tốc ngang",
         "PP-SWR-069": "Jerk ngang", "PP-SWR-050": "Lệch ngang của path 0–1 s, lớn nhất", "PP-SWR-016": "Thời gian tính p99",
     },
@@ -67,6 +78,17 @@ STRINGS = {
         "unchanged": "No evaluated pair failed an in-scope requirement.",
         "manifest": "Concrete manifest SHA-256", "open": "Open loop", "closed": "Closed loop",
         "language": "Tiếng Việt",
+        "training": "By MLP training data", "unseen": "Unseen in training",
+        "seen": "Seen in training", "unknown": "Unknown", "all_pairs": "All pairs",
+        "training_note": "Labels follow the training provenance stored next to the weights: unseen means the pair matches "
+                         "no training or epoch-selection scenario at exact-case, anchor or geometry level (roads "
+                         "with straight segments only count as seen). A pair without provenance is unknown and is "
+                         "never counted as unseen.",
+        "training_missing": "Training provenance unavailable", "level": "Overlap level",
+        "timing_ok": "Compute time was measured at two different times; the machine probes agree but the numbers stay indicative.",
+        "timing_bad": "Compute times of the two candidates are NOT comparable: measured at different times under different load",
+        "resumed": "Candidate reused from an earlier run", "system": "System-level failures (ADAS-LE), not counted for the planner",
+        "pairs_with_system": "Pairs with a system-level failure",
         "PP-SWR-070": "Minimum DLC", "PP-SWR-068": "Lateral acceleration",
         "PP-SWR-069": "Lateral jerk", "PP-SWR-050": "Maximum path offset from lane center, 0–1 s", "PP-SWR-016": "Planner timing p99",
     },
@@ -142,7 +164,13 @@ def distribution(points, unit):
             f'<g fill="#216ca5" fill-opacity=".35">{"".join(dots)}</g></svg>')
 
 
-def performance(metrics, runs, text):
+def timing_warning(data):
+    """Chỉ số thời gian tính không so sánh được khi hai ứng viên đo ở hai thời điểm khác tải máy."""
+    timing = data.get("timing")
+    return {"PP-SWR-016"} if timing and not timing.get("comparable") else set()
+
+
+def performance(metrics, runs, text, warn=()):
     rows = []
     for rid, (label, unit) in metrics.items():
         available = []
@@ -150,7 +178,8 @@ def performance(metrics, runs, text):
             a, b = (pair["results"][name]["metrics"].get(rid) for name in CANDIDATES)
             if a is not None and b is not None:
                 available.append((a, b, pair))
-        metric = f"{escape(text.get(rid, label))} [{escape(unit)}]<br><small>{escape(rid)}</small>"
+        mark = " ⚠" if rid in warn else ""
+        metric = f"{escape(text.get(rid, label))} [{escape(unit)}]{mark}<br><small>{escape(rid)}</small>"
         if not available:
             rows.append([metric, 0, "—", "—", "—", "—"])
             continue
@@ -220,6 +249,63 @@ def requirements(data, text):
             + table([text[k] for k in ("requirement", "resolved", "introduced", "shared")], rows))
 
 
+def status_counts(pairs, text):
+    rows = []
+    for name, label, color in zip(CANDIDATES, LABELS, COLORS):
+        counts = Counter(pair["results"][name]["status"] for pair in pairs)
+        rows.append([f"<strong style='color:{color}'>{label}</strong>", *(counts[s] for s in STATUSES)])
+    return table(["Generator", *(text[s] for s in STATUSES)], rows)
+
+
+def training(data, text):
+    info = data.get("training_overlap") or {}
+    pairs = data["pairs"]
+
+    def label_of(pair):
+        return (pair.get("training") or {}).get("label", "unknown")
+
+    parts = [f'<p class="footnote">{text["training_note"]}</p>']
+    if not info.get("available"):
+        parts.append(f'<p><strong>{text["training_missing"]}</strong>: {escape(str(info.get("reason")))}</p>')
+    levels = Counter((pair.get("training") or {}).get("level") for pair in pairs)
+    parts.append(table([text["level"], text["pairs"]],
+                       [[escape(str(k or "—")), v] for k, v in sorted(levels.items(), key=lambda i: str(i[0]))]))
+    for key, title in (("unseen", "unseen"), ("seen", "seen"), (None, "all_pairs"), ("unknown", "unknown")):
+        subset = pairs if key is None else [p for p in pairs if label_of(p) == key]
+        if key == "unknown" and not subset:
+            continue
+        block = f'<h3>{text[title]} · {len(subset)}</h3>'
+        if subset:
+            block += status_counts(subset, text) + pair_outcomes(subset, text)
+            if key != "unknown":
+                block += performance(data["metrics"], subset, text, timing_warning(data))
+        parts.append(block)
+    return "".join(parts)
+
+
+def timing_block(data, text):
+    timing = data.get("timing")
+    if not timing:
+        return ""
+    if timing.get("comparable"):
+        note = text["timing_ok"]
+    else:
+        note = f'{text["timing_bad"]} ({escape("; ".join(timing.get("reasons", [])))}).'
+    probes = ", ".join(f"{escape(n)} {v:.1f} ms" for n, v in (timing.get("probe_median_ms") or {}).items() if v)
+    return f'<p class="footnote">{note} Probe: {probes}</p>'
+
+
+def system_block(data, text):
+    rows = []
+    for name, label in zip(CANDIDATES, LABELS):
+        ids = Counter(rid for pair in data["pairs"] for rid in pair["results"][name].get("system") or [])
+        rows.append([label, sum(1 for pair in data["pairs"] if pair["results"][name].get("system")),
+                     escape(", ".join(f"{k} ×{v}" for k, v in sorted(ids.items())) or "—")])
+    if not any(row[1] for row in rows):
+        return ""
+    return section(text["system"], table(["Generator", text["pairs_with_system"], "ADAS-LE"], rows))
+
+
 def render(data, lang):
     text = STRINGS[lang]
     other = "index.en.html" if lang == "vi" else "index.html"
@@ -240,12 +326,17 @@ def render(data, lang):
                 f'{text["manifest"]} <code>{digest}</code></p></header>'
                 + section(text["suite"], verdict(data, text, lang))
                 + section(text["b0"], b0(data, text))
+                + section(text["training"], training(data, text))
                 + section(text["pair_matrix"], pair_outcomes(data["pairs"], text))
-                + section(text["performance"], performance(data["metrics"], data["pairs"], text))
+                + section(text["performance"], performance(data["metrics"], data["pairs"], text, timing_warning(data)))
                 + section(text["active"], f'<p>{len(active)} / {total} · {text["active_note"]}</p>'
-                          + performance(data["metrics"], active, text))
+                          + performance(data["metrics"], active, text, timing_warning(data)))
                 + section(text["groups"], groups(data, text))
                 + section(text["changes"], requirements(data, text))
+                + system_block(data, text)
+                + "".join(f'<p class="footnote">{text["resumed"]}: <code>{escape(n)}</code></p>'
+                          for n in data.get("resumed") or [])
+                + timing_block(data, text)
                 + f'<p class="footnote">{text["fallback_note"]}</p>')
     return (f'<!doctype html><html lang="{lang}"><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -253,12 +344,23 @@ def render(data, lang):
 
 
 def write(out, data=None):
-    if data is not None and (data.get("format") != 1 or data.get("suite") != "regression"
+    if data is not None and (data.get("format") not in (1, 2) or data.get("suite") != "regression"
                              or set(data.get("candidates", {})) != set(CANDIDATES)):
         raise ValueError("Expected paired SIL regression data for the two T7 candidates")
     out.mkdir(parents=True, exist_ok=True)
-    for lang, filename in (("vi", "index.html"), ("en", "index.en.html")):
-        (out / filename).write_text(render(data, lang), encoding="utf-8")
+    # Dựng cả hai trang trước, rồi thay từng file bằng rename: lỗi giữa chừng không để lại trang dở.
+    pages = [(filename, render(data, lang)) for lang, filename in (("vi", "index.html"), ("en", "index.en.html"))]
+    staged = []
+    try:
+        for filename, html in pages:
+            temp = out / f".{filename}.tmp"
+            temp.write_text(html, encoding="utf-8")
+            staged.append((temp, out / filename))
+        for temp, final in staged:
+            os.replace(temp, final)
+    finally:
+        for temp, _ in staged:
+            temp.unlink(missing_ok=True)
 
 
 def main():
