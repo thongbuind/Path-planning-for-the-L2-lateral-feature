@@ -35,8 +35,9 @@
   const curScen = () => (S.playback && !S.playCfg ? null : S.cat.scenarios.find((x) => x.id === S.sel.scen));
   const resText = (res) => (res.passed ? 'Đạt' : res.judged === false ? 'Không được chấm' : 'Không đạt');
 
-  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).catch(() => null);
-  const runApi = (tail) => 'api/runs/' + S.run + tail;
+  const apiFetch = (path, opts) => (window.PP_FETCH_API ? window.PP_FETCH_API(path, opts) : fetch('api/' + path, opts));
+  const post = (path, body) => apiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).catch(() => null);
+  const runApi = (tail) => 'runs/' + S.run + tail;
   const control = (body) => (S.run ? post(runApi('/control'), body) : null);
   PP.scene.canAdjustView = () => !S.playback && !!S.run && ['running', 'paused'].includes(S.phase) && S.review == null;
   PP.scene.onAdjustView = async (value) => {
@@ -384,8 +385,10 @@
     $('scrub').disabled = !(p === 'paused' || p === 'done' || p === 'stopped');
     const d = S.d;
     $('screen').classList.toggle('idle', p === 'idle' || p === 'connecting' || p === 'error' || !d || !d.n);
-    $('screen-msg').textContent = p === 'connecting' ? 'Đang khởi động simulator và nạp planner…' : p === 'error' ? S.err :
-      'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. Planner thật chạy theo thời gian thực trên máy này.';
+    const staticSt = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
+    const waitMsg = staticSt && !staticSt.ready ? staticSt.text : 'Đang khởi động simulator và nạp planner…';
+    $('screen-msg').textContent = p === 'connecting' ? waitMsg : p === 'error' ? S.err :
+      'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. ' + (staticSt ? 'Planner C thật chạy trong trình duyệt (WASM).' : 'Planner thật chạy theo thời gian thực trên máy này.');
     setRunState();
     refreshPill();
     S.dirty = true;
@@ -395,13 +398,14 @@
     const d = S.d, t = d && d.n ? d.t[d.n - 1] : 0;
     const el = $('run-state');
     el.dataset.s = S.phase;
+    const staticSt = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
     const txt = {
       idle: () => {
         const sc = S.cat && S.cat.scenarios.find((x) => x.id === S.sel.scen);
         const nf = Object.keys(S.sel.faults).length;
         return sc ? `Sẵn sàng: ${sc.code}, ${nf ? nf + ' lỗi' : 'không lỗi'}, ${S.sel.veh}` : 'Đang kết nối server…';
       },
-      connecting: () => 'Đang khởi động simulator…',
+      connecting: () => (staticSt && !staticSt.ready ? staticSt.text : 'Đang khởi động simulator…'),
       running: () => `Đang chạy · ${PP.f(t, 1)} / ${PP.f(d.dur, 0)} s · ${S.rate ? PP.vn(S.rate) + '×' : 'tối đa'}`,
       paused: () => `Tạm dừng ở ${PP.f(S.review != null ? d.t[S.review] : t, 1)} s`,
       finishing: () => 'Đang chấm kết quả…',
@@ -554,7 +558,7 @@
     setPhase('connecting');
     let res;
     try {
-      res = await fetch('api/runs', {
+      res = await apiFetch('runs', {
         method: 'POST', body: JSON.stringify({ config: config() }),
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': Date.now() + '-' + Math.random().toString(16).slice(2) },
       });
@@ -580,7 +584,7 @@
       const ac = (S.ac = new AbortController());
       let res;
       try {
-        res = await fetch(runApi('/events?from=' + S.seq), { signal: ac.signal });
+        res = await apiFetch(runApi('/events?from=' + S.seq), { signal: ac.signal });
       } catch (e) {
         if (ac.signal.aborted) return;
         await sleep(1000);
@@ -664,10 +668,10 @@
     setPhase('connecting');
     let info, text;
     try {
-      const a = await fetch('api/runs/' + runId);
+      const a = await apiFetch('runs/' + runId);
       if (!a.ok) throw new Error('HTTP ' + a.status);
       info = await a.json();
-      const b = await fetch('api/runs/' + runId + '/events?from=0');
+      const b = await apiFetch('runs/' + runId + '/events?from=0');
       if (!b.ok) throw new Error('HTTP ' + b.status);
       text = await b.text();
     } catch (e) {
@@ -1018,7 +1022,7 @@
       return;
     }
     try {
-      const r = await fetch('api/catalog');
+      const r = await apiFetch('catalog');
       if (!r.ok) {
         let detail = '';
         try { detail = (await r.json()).error || ''; } catch (err) {   }
@@ -1057,12 +1061,20 @@
     filterScen();
     syncMenu(true);
     setPhase('idle');
-    if (saved && saved.run) resume(saved.run);
+    if (saved && saved.run && !document.documentElement.hasAttribute('data-static')) resume(saved.run);
   }
+
+  window.addEventListener('pp-wasm-status', () => {
+    if (S.phase === 'connecting') {
+      const st = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
+      if (st) $('screen-msg').textContent = st.text;
+      setRunState();
+    }
+  });
 
   async function resume(runId) {
     try {
-      const r = await fetch('api/runs/' + runId);
+      const r = await apiFetch('runs/' + runId);
       const st = r.ok ? await r.json() : null;
       if (!st || !ACTIVE.includes(st.state)) { forget(); return; }
     } catch (err) { return; }

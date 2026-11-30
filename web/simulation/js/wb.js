@@ -71,7 +71,7 @@
   };
 
   WB.api = async (path, opts) => {
-    const r = await fetch('api/' + path, opts);
+    const r = await (window.PP_FETCH_API ? window.PP_FETCH_API(path, opts) : fetch('api/' + path, opts));
     let body = null;
     try { body = await r.json(); } catch (e) {   }
     if (!r.ok) throw new Error((body && body.error) || 'HTTP ' + r.status);
@@ -147,7 +147,7 @@
       });
       box.appendChild(grp);
     });
-    document.getElementById('wb-host').textContent = location.host || '—';
+    document.getElementById('wb-host').textContent = document.documentElement.hasAttribute('data-static') ? 'Trình duyệt · WASM' : (location.host || '—');
   }
   function markNav(key) {
     document.querySelectorAll('.wb-item').forEach((a) => {
@@ -159,6 +159,14 @@
     led.className = 'wb-led ' + (d ? 'on' : 'off');
     const box = document.getElementById('wb-slots');
     if (!d) { box.textContent = 'Không nối được server'; return; }
+    const st = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
+    if (st) {
+      const doneCount = d.runs.filter((r) => !['QUEUED', 'RUNNING', 'PAUSED'].includes(r.state)).length;
+      const runtimeLine = st.ready ? 'WASM planner sẵn sàng' : st.text;
+      box.textContent = runtimeLine + '\nLưu trong phiên: ' + doneCount + ' run';
+      box.style.whiteSpace = 'pre-line';
+      return;
+    }
     const active = d.runs.filter((r) => ['QUEUED', 'RUNNING', 'PAUSED'].includes(r.state)).length;
     const lim = d.limits || {};
     const keep = lim.keep != null ? ', giữ tối đa ' + lim.keep : '';
@@ -223,6 +231,7 @@
   window.addEventListener('hashchange', () => route());
   buildNav();
   pollFoot();
+  window.addEventListener('pp-wasm-status', () => { pollFoot(); });
   setInterval(() => { if (!document.hidden) pollFoot(); }, 5000);
   WB.catalog().then((cat) => { document.getElementById('wb-ver').textContent = cat.pp.replace(/ calibration.*/, '').replace('commit ', '· '); }).catch(() => {});
   // Chỉ dispatch route sau khi các mô-đun màn hình đã đăng ký.

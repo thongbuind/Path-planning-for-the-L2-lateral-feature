@@ -23,8 +23,31 @@ try {
   for (const file of ["app.js", "cards.js", "docmd.js", "diagrams.js", "style.css", "reviews.js", "reviews.css", "en/strings.js"]) {
     fs.copyFileSync(path.join(site, file), path.join(staging, file));
   }
-  // Bản tĩnh thay Workbench bằng trang hướng dẫn vì Workbench cần server cục bộ.
-  fs.cpSync(path.join(site, "simulation-static"), path.join(staging, "simulation"), { recursive: true });
+  const wasmDir = path.resolve(process.env.PP_STATIC_WASM_DIR || path.join(site, "..", "build", "wasm"));
+  const hasWasm = ["pp_planner.js", "pp_planner.wasm"].every(f => fs.existsSync(path.join(wasmDir, f)));
+  if (process.env.SPEC_WEB_REQUIRE_WASM === "1" && !hasWasm) {
+    throw new Error("Thiếu pp_planner.js/pp_planner.wasm trong " + wasmDir);
+  }
+  if (hasWasm) {
+    const simDest = path.join(staging, "simulation");
+    fs.cpSync(path.join(site, "simulation"), simDest, {
+      recursive: true,
+      filter: src => path.basename(src) !== "README.md",
+    });
+    const simHtmlPath = path.join(simDest, "index.html");
+    const simHtml = fs.readFileSync(simHtmlPath, "utf8")
+      .replace("<html ", "<html data-static ");
+    fs.writeFileSync(simHtmlPath, simHtml);
+    const wasmOut = path.join(simDest, "wasm");
+    fs.mkdirSync(wasmOut, { recursive: true });
+    for (const f of ["pp_planner.js", "pp_planner.wasm"]) {
+      fs.copyFileSync(path.join(wasmDir, f), path.join(wasmOut, f));
+    }
+    execFileSync("python3", [path.join(site, "..", "tools", "pack_browser_bundle.py"), "--out", wasmOut], { stdio: "inherit" });
+  } else {
+    console.warn("Cảnh báo: chưa có " + wasmDir + "/pp_planner.wasm — dùng trang hướng dẫn tĩnh.");
+    fs.cpSync(path.join(site, "simulation-static"), path.join(staging, "simulation"), { recursive: true });
+  }
   fs.copyFileSync(path.join(docs, "en", "versions.json"), path.join(staging, "en", "versions.json"));
   for (const file of ["index.html", "report.html", "home/index.html", "technical-documents/index.html", "benchmark/index.html", "path-planner/index.html"]) {
     const html = fs.readFileSync(path.join(site, file), "utf8")
