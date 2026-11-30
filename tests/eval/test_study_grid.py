@@ -46,3 +46,61 @@ def test_campaign_plan_grids_expand():
     plan = yaml.safe_load(study.find_plan("PP-TS-031").read_text(encoding="utf-8"))
     sets, groups, _ = study.grid_sets(plan)
     assert len(groups["quintic_duration"]) == 9 and len(groups["qp_jerk_admm"]) == 9
+
+
+# --- `scenario:` của biến thể (PP-TS-035). Không chạy simulation. ---
+
+def test_plans_without_scenario_are_unchanged():
+    from eval import sweep
+    sets = study.variant_sets(PLAN)
+    assert all(s.scenario == () for s in sets)
+    grid, _, _ = study.grid_sets(PLAN)
+    assert all(s.scenario == () for s in grid)
+    plain = sweep.load_run(["S42", "a"])
+    assert sweep.load_run(["S42", "a"], scenario=()).name == plain.name == "S42a"
+    assert sweep.load_run(["S42", "a"], scenario=()) == plain
+
+
+def test_scenario_override_is_applied_and_inherited_by_the_grid():
+    from eval import sweep
+    plan = {"variants": {"V0": {"scenario": {"lane_merge_preview_m": 0}, "calibration": {}},
+                         "V1": {"scenario": {}, "calibration": {}}},
+            "tuning_grid": {"V0": {"T_hwa": [2.5, 3.0]}}}
+    v0, v1 = study.variant_sets(plan)
+    assert v0.scenario == (("lane_merge_preview_m", 0.0),) and v1.scenario == ()
+    scenario = sweep.load_run(["S42", "a"], scenario=v0.scenario)
+    assert scenario.lane_merge_preview_m == 0.0
+    assert sweep.load_run(["S42", "a"], scenario=v1.scenario).lane_merge_preview_m == 180.0
+    grid, _, _ = study.grid_sets(plan)
+    assert grid and all(s.scenario == v0.scenario for s in grid)
+
+
+def test_variants_get_separate_run_identities():
+    from eval import sweep
+    v0 = sweep.load_run(["S42", "a"], scenario=(("lane_merge_preview_m", 0.0),))
+    v1 = sweep.load_run(["S42", "a"])
+    assert v0.name != v1.name and "lane_merge_preview_m=0" in v0.name
+    other = sweep.load_run(["S42", "a"], scenario=(("lane_merge_preview_m", 90.0),))
+    assert len({v0.name, v1.name, other.name}) == 3
+
+
+@pytest.mark.parametrize("bad", [{"acc": "off"}, {"lane_merge_preview_m": -1}, {"lane_merge_preview_m": "x"},
+                                 {"lane_merge_preview_m": float("nan")}, {"lane_merge_preview_m": True}, ["x"]])
+def test_unknown_or_invalid_scenario_keys_are_rejected(bad):
+    plan = {"variants": {"V0": {"scenario": bad}}}
+    with pytest.raises(SystemExit, match="V0"):
+        study.variant_sets(plan)
+
+
+def test_pp_ts_035_plan_loads_with_the_installed_suite():
+    import yaml
+    from eval import sweep
+    plan = yaml.safe_load(study.find_plan("PP-TS-035").read_text(encoding="utf-8"))
+    suite = sweep.load_suite(plan["suite"])
+    assert plan["parts"] == ["test"] and plan["locked"] is None and "tuning" not in suite
+    v0, v1 = study.variant_sets(plan)
+    assert v0.scenario == (("lane_merge_preview_m", 0.0),) and v1.scenario == ()
+    runs = suite["test"]["runs"]
+    assert len(runs) == 12 and suite["test"]["seeds"] == [1, 2, 3]
+    assert {sweep.load_run(r, scenario=v0.scenario).lane_merge_preview_m for r in runs} == {0.0}
+    assert all(sweep.scope_of(suite, r) for r in runs)

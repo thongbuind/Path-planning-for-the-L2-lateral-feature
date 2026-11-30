@@ -28,6 +28,31 @@ class CalSet:
     values: dict
     cmake: tuple = ()
     loops: tuple = ()  # Rỗng là mọi lượt; ("open",) cho nghiệm tham chiếu chỉ chạy vòng hở.
+    scenario: tuple = ()  # Ghi đè tường minh của kịch bản theo biến thể: ((khóa, giá trị), ...), xem SCENARIO_KEYS.
+
+
+# Khóa kịch bản mà một biến thể của study được ghi đè (`scenario:` trong plan.yaml). Chỉ khóa trong danh sách này
+# được phép; thêm khóa là sửa mã và review. Giá trị: số thực hữu hạn trong [min, max].
+SCENARIO_KEYS = {"lane_merge_preview_m": (0.0, 1000.0)}
+
+
+def scenario_override(raw, owner: str = "variant") -> tuple:
+    """Kiểm `scenario:` của một biến thể và trả về tuple đã sắp xếp (rỗng nếu không có)."""
+    if raw is None:
+        return ()
+    if not isinstance(raw, dict):
+        raise ValueError(f"{owner}: scenario must be a mapping of {sorted(SCENARIO_KEYS)}")
+    unknown = sorted(set(raw) - set(SCENARIO_KEYS))
+    if unknown:
+        raise ValueError(f"{owner}: unknown scenario keys {unknown}; allowed: {sorted(SCENARIO_KEYS)}")
+    out = []
+    for key, value in sorted(raw.items()):
+        low, high = SCENARIO_KEYS[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+                or not low <= value <= high:
+            raise ValueError(f"{owner}: scenario {key} must be a number in [{low:g}, {high:g}], got {value!r}")
+        out.append((key, float(value)))
+    return tuple(out)
 
 
 def load_suite(suite_id: str) -> dict:
@@ -84,7 +109,8 @@ def split_run(run: list) -> tuple[list, dict]:
     return spec, sim
 
 
-def load_run(run: list, *, object_list_on_empty_road: bool = False):
+def load_run(run: list, *, object_list_on_empty_road: bool = False, scenario: tuple = ()):
+    override = tuple(scenario)
     spec, sim = split_run(run)
     scenario = loader.load(spec[0], spec[1])
     if len(spec) > 2:
@@ -96,6 +122,10 @@ def load_run(run: list, *, object_list_on_empty_road: bool = False):
                                         for k, v in sim.items()},
                            name=scenario.name + " [" + ", ".join(f"{k}={v}" for k, v in sim.items()) + "]")
         check_sim(scenario)
+    if override:
+        # Tên có hậu tố: kết quả của các biến thể khác nhau không lẫn được theo tên lượt.
+        scenario = replace(scenario, **dict(override),
+                           name=scenario.name + " {" + ", ".join(f"{k}={v:g}" for k, v in override) + "}")
     return scenario
 
 
@@ -107,7 +137,6 @@ def scope_of(suite: dict, run: list) -> set[str]:
 
 
 LAB_DIR = ROOT / "research" / "generator"
-HISTORICAL_LAB_DIR = ROOT / "research" / "generators"
 
 
 def _lab_calibration(cal_set: CalSet, values: dict, folder: Path) -> list[str]:
@@ -117,14 +146,7 @@ def _lab_calibration(cal_set: CalSet, values: dict, folder: Path) -> list[str]:
     cmake = dict(cal_set.cmake)
     generator = cmake.get("PP_T7")
     options = []
-    if generator == "lab" and cmake.get("PP_T7_LAB"):
-        # Định dạng khóa cũ, giữ để đọc các plan PP-TS đã chốt.
-        generator = cmake["PP_T7_LAB"]
-        source = LAB_DIR / generator / "generator.yaml"
-        if not source.is_file():
-            source = HISTORICAL_LAB_DIR / generator / "generator.yaml"
-        options = [(source, "PP_T7_LAB_CALIBRATION")]
-    elif generator in ("qp_jerk_admm_mlp_warmstart", "qp_jerk_admm_teacher"):
+    if generator in ("qp_jerk_admm_mlp_warmstart", "qp_jerk_admm_teacher"):
         source = "warmstart" if generator == "qp_jerk_admm_mlp_warmstart" else "training/teacher"
         options = [(LAB_DIR / "qp/solver/calibration/qp.yaml", "PP_T7_QP_CALIBRATION"),
                    (LAB_DIR / "qp" / source / "generator.yaml", "PP_T7_LAB_CALIBRATION")]
@@ -151,7 +173,8 @@ def _build(cal_set: CalSet, folder: Path, *, source: Path | None = None) -> Path
     if source is None:
         flags = dict(cal_set.cmake)
         lab_flags = ("PP_REF_SAMPLED", "PP_AY_MARGIN_GATE", "PP_T7_TELEMETRY")
-        source = LAB_DIR if any(flags.get(key) == "ON" for key in lab_flags) else ROOT / "planner"
+        lab = any(flags.get(key) == "ON" for key in lab_flags) or flags.get("PP_T7", "quintic_duration") != "quintic_duration"
+        source = LAB_DIR if lab else ROOT / "planner"
     params = yaml.safe_load(BASE_CALIBRATION.read_text(encoding="utf-8"))
     lab_values = {}
     for name, value in cal_set.values.items():
@@ -214,13 +237,15 @@ def _paired_evidence(log, result, scope: set[str]) -> dict:
     }
 
 
-def run_line(suite: dict, run: list, seed: int, planner, req_cal: dict, folder: Path, name: str) -> dict:
+def run_line(suite: dict, run: list, seed: int, planner, req_cal: dict, folder: Path, name: str,
+             scenario_override: tuple = ()) -> dict:
     """Một lượt của suite: tiêu chí trong phạm vi, giá trị target và, với paired_evidence, bằng chứng ghép
     cặp; ở vòng hở ghi output từng chu kỳ vào folder/name (eval.output_diff)."""
     from eval import metrics, proposed
     from sim.harness import Harness
 
-    scenario = load_run(run, object_list_on_empty_road=suite.get("object_list_on_empty_road", False))
+    scenario = load_run(run, object_list_on_empty_road=suite.get("object_list_on_empty_road", False),
+                        scenario=scenario_override)
     from eval import telemetry
     scope = scope_of(suite, run)
     planner = telemetry.wrap(planner)  # Không đổi gì nếu thư viện không có telemetry (bản thường).
@@ -233,6 +258,8 @@ def run_line(suite: dict, run: list, seed: int, planner, req_cal: dict, folder: 
     values = {t.id: t.value for t in result.targets if t.id in scope}
     values[JERK] = next(c.value for c in result.criteria if c.id == JERK)
     row = {"run": scenario.name, "seed": seed, "failed": failed, "values": values}
+    if scenario_override:
+        row["scenario"] = dict(scenario_override)
     if isinstance(planner, telemetry.Recording):
         row["t7_telemetry"] = telemetry.summary(planner.records)
     if suite.get("paired_evidence"):
@@ -257,15 +284,16 @@ def run_set(suite_id: str, cal_set: CalSet, which: str, root: Path | None = None
     part = suite[which]
     runs = []
     for index, run in enumerate(part["runs"]):
-        scenario = load_run(run, object_list_on_empty_road=suite.get("object_list_on_empty_road", False))
+        scenario = load_run(run, object_list_on_empty_road=suite.get("object_list_on_empty_road", False),
+                            scenario=cal_set.scenario)
         if cal_set.loops and scenario.loop not in cal_set.loops:
             continue
         for seed in part["seeds"]:
             runs.append(run_line(suite, run, seed, planner, req_cal, folder,
-                                 f"open_loop/{which}/{index:03d}_s{seed}.npz"))
+                                 f"open_loop/{which}/{index:03d}_s{seed}.npz", cal_set.scenario))
     summary = summarise(runs)
     out = {"set": cal_set.name, "values": cal_set.values, "cmake": dict(cal_set.cmake),
-           "loops": list(cal_set.loops), "part": which, "library": str(lib), "summary": summary, "runs": runs}
+           "loops": list(cal_set.loops), "scenario": dict(cal_set.scenario), "part": which, "library": str(lib), "summary": summary, "runs": runs}
     (folder / f"{which}.json").write_text(json.dumps(out, indent=2, ensure_ascii=False),
                                           encoding="utf-8")
     return out

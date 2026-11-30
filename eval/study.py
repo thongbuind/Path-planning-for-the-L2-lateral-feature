@@ -21,9 +21,14 @@ def find_plan(study_id: str) -> Path:
 
 
 def variant_sets(plan: dict) -> list[sweep.CalSet]:
-    return [sweep.CalSet(vid, dict(v.get("calibration") or {}),
-                         tuple(sorted((v.get("cmake") or {}).items())), tuple(v.get("loops") or ()))
-            for vid, v in plan["variants"].items()]
+    """Mỗi biến thể: calibration, cmake, loops và `scenario:` (ghi đè tường minh của kịch bản, sweep.SCENARIO_KEYS)."""
+    try:
+        return [sweep.CalSet(vid, dict(v.get("calibration") or {}),
+                             tuple(sorted((v.get("cmake") or {}).items())), tuple(v.get("loops") or ()),
+                             sweep.scenario_override(v.get("scenario"), f"variant {vid}"))
+                for vid, v in plan["variants"].items()]
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
 
 def _defaults(cal_set: sweep.CalSet, archived: dict | None = None) -> dict:
@@ -34,15 +39,9 @@ def _defaults(cal_set: sweep.CalSet, archived: dict | None = None) -> dict:
     params = yaml.safe_load(sweep.BASE_CALIBRATION.read_text(encoding="utf-8"))["parameters"]
     values = {name: p["value"] for name, p in params.items()}
     cmake = dict(cal_set.cmake)
-    if cmake.get("PP_T7", "").startswith("qp_") or cmake.get("PP_T7_LAB", "").startswith("qp_"):
+    if cmake.get("PP_T7", "").startswith("qp_"):
         qp = yaml.safe_load((sweep.LAB_DIR / "qp/solver/calibration/qp.yaml").read_text())["calibration"]
         values.update({name: p["value"] for name, p in qp.items()})
-    if cmake.get("PP_T7") == "lab" and cmake.get("PP_T7_LAB"):
-        lab = sweep.LAB_DIR / cmake["PP_T7_LAB"] / "generator.yaml"
-        if not lab.is_file():
-            raise FileNotFoundError(f"{lab} does not exist yet")
-        own = yaml.safe_load(lab.read_text(encoding="utf-8")).get("calibration") or {}
-        values.update({name: p["value"] for name, p in own.items()})
     values.update(cal_set.values)
     return values
 
@@ -108,7 +107,7 @@ def grid_sets(plan: dict, strict: bool = False) -> tuple[list[sweep.CalSet], dic
                 continue
             base = base_sets[vid]
             name = grid_name(vid, values)
-            sets.append(sweep.CalSet(name, {**base.values, **values}, base.cmake, base.loops))
+            sets.append(sweep.CalSet(name, {**base.values, **values}, base.cmake, base.loops, base.scenario))
             names.append(name)
         if centre != 1:
             raise SystemExit(f"tuning_grid {vid}: the default calibration must be exactly one cell "
@@ -189,6 +188,8 @@ def main() -> None:
         "jobs": args.jobs,
         "parts": parts,
         "variants": [s.name for s in sets],
+        # Ghi đè kịch bản của từng biến thể; cùng nội dung nằm trong plan.content và được hash cùng plan.yaml.
+        "scenario_overrides": {s.name: dict(s.scenario) for s in sets if s.scenario},
         "groups": args.group or [],
         "grid": {vid: names for vid, names in groups.items() if any(n in {s.name for s in sets} for n in names)},
         "plan": {

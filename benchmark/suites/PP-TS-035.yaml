@@ -1,0 +1,24 @@
+# Suite of PP-TS-035 (research/studies/PP-TS-035-lane-end-coordination). Test part only.
+# Cases S42 a to f on VP-0, then a, b, d on VP-2 and VP-5. No tuning part.
+id: PP-TS-035
+title: Hết làn ở cấp hệ thống
+
+scope:
+  always: [PP-SWR-038, PP-SWR-100, PP-SWR-101, PP-SWR-102]
+  S42: [PP-SWR-051, PP-SWR-063]
+
+test:
+  seeds: [1, 2, 3]
+  runs:
+    - [S42, a]
+    - [S42, b]
+    - [S42, c]
+    - [S42, d]
+    - [S42, e]
+    - [S42, f]
+    - [S42, a, {profile: VP-2}]
+    - [S42, b, {profile: VP-2}]
+    - [S42, d, {profile: VP-2}]
+    - [S42, a, {profile: VP-5}]
+    - [S42, b, {profile: VP-5}]
+    - [S42, d, {profile: VP-5}]
