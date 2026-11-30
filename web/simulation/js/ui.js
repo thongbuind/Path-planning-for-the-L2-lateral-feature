@@ -35,9 +35,15 @@
   const curScen = () => (S.playback && !S.playCfg ? null : S.cat.scenarios.find((x) => x.id === S.sel.scen));
   const resText = (res) => (res.passed ? 'Đạt' : res.judged === false ? 'Không được chấm' : 'Không đạt');
 
-  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).catch(() => null);
-  const runApi = (tail) => 'api/runs/' + S.run + tail;
+  const apiFetch = (path, opts) => (window.PP_FETCH_API ? window.PP_FETCH_API(path, opts) : fetch('api/' + path, opts));
+  const post = (path, body) => apiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).catch(() => null);
+  const runApi = (tail) => 'runs/' + S.run + tail;
   const control = (body) => (S.run ? post(runApi('/control'), body) : null);
+  PP.scene.canAdjustView = () => !S.playback && !!S.run && ['running', 'paused'].includes(S.phase) && S.review == null;
+  PP.scene.onAdjustView = async (value) => {
+    const response = await control({ cmd: 'lane_view', value });
+    if (!response || !response.ok) $('run-state').lastChild.textContent = 'Không thể cập nhật tầm nhìn';
+  };
   const ACTIVE = ['QUEUED', 'RUNNING', 'PAUSED'];
   const RUN_KEY = 'pp-sim-run';
   function remember() { try { localStorage.setItem(RUN_KEY, JSON.stringify({ run: S.run, sel: S.sel })); } catch (err) {   } }
@@ -110,6 +116,51 @@
     positionScenarioOptions();
   }
 
+  // Nhãn chỉ dùng để hiển thị; không thay đổi mã hoặc định nghĩa bài test.
+  const scenarioGroupNames = {
+    S1:'LCC giữ làn khi đi qua các dạng đường cong', S1b:'LCC giữ làn trên đường cong gắt và gần giới hạn ngang',
+    S2:'LCC đưa xe về giữa làn khi bắt đầu ở vị trí hoặc góc lệch', S3:'LCC giữ làn khi đi qua xe tải chạy chậm ở làn phải',
+    S3b:'LCC giữ làn khi xe tải vượt bên phải từ phía sau', S4:'LKA can thiệp khi xe trôi về phía vạch làn trên đường thẳng',
+    S4b:'LKA can thiệp khi xe trôi về phía vạch làn trong cua', S5:'ELK can thiệp khi xe trôi về phía vạch liền hoặc vạch kép',
+    S6:'ELK can thiệp khi xe trôi về phía mép đường hoặc rào chắn', S6b:'LCC xử lý khi làn đường mở rộng, xuất hiện hoặc tách nhánh',
+    S7:'ELK can thiệp khi xe trôi về phía làn có xe ngược chiều', S8:'ELK xử lý khi xe trôi về phía làn có xe đang vượt',
+    S8b:'LKA và ELK xử lý khi chuyển làn có xi-nhan và xe tiếp cận từ phía sau', S8c:'LKA xử lý khi người lái đánh lái hoặc ghi đè can thiệp',
+    S9:'Chuyển trạng thái và bàn giao quyền lái giữa HWA, LKA, ELK và người lái', S10:'Theo dõi can thiệp khi xe đi gần vạch làn nhưng ít chuyển động ngang',
+    S11:'LCC bám xe khi xe phía trước tăng tốc, dừng hoặc cắt vào', S12:'LCC, LKA và ELK hoạt động trong điều kiện mưa',
+    S13:'LKA can thiệp khi hệ thống lái EPS có độ trễ', S14:'Phối hợp điều khiển ngang và dọc khi gặp cua hoặc giới hạn tốc độ',
+    S15:'LCC giữ xe trong hành lang hẹp giữa xe và rào chắn', S16:'LKA và ELK xử lý yêu cầu can thiệp lặp lại',
+    S17:'HWA xử lý chuyển làn khi yêu cầu điều khiển vẫn duy trì', S19:'LCC giữ làn với các loại xe và bề rộng làn khác nhau',
+    S20:'ELK can thiệp khi xe trôi về vạch liền hoặc mép đường trong cua', S21:'Xử lý khi xe mình trôi và có xe ở một hoặc hai làn bên',
+    S22:'LCC chuyển sang bám xe phía trước khi mất vạch làn', S23:'LCC đánh giá xe dẫn có phù hợp để bám khi mất vạch',
+    S24:'Đánh giá phản ứng trên cua ngắn để hiệu chỉnh calibration', S25:'LCC xử lý xe máy trong hành lang giao thông hỗn hợp',
+    S26:'LCC xử lý xe nhập vào khi làn bên cạnh thu hẹp', S27:'LCC chọn lại xe dẫn khi xe phía trước rời làn trong đoạn mất vạch',
+    S28:'LKA và ELK can thiệp khi xe đi qua điểm đổi chiều cong', S29:'LCC xử lý khi camera nhận nhầm, mất hoặc báo sai loại vạch',
+    S30:'LCC kiểm tra ngưỡng bắt đầu và kết thúc bám xe khi mất vạch', S31:'ELK can thiệp khi xe trôi về phía xe máy ngược chiều',
+    S32:'ELK can thiệp khi xe trôi về phía xe máy đang vượt', S33:'ELK can thiệp khi xe trôi về phía ô tô ngược chiều hoặc đang vượt',
+    S34:'ELK can thiệp khi xe trôi về phía mép đường hoặc rào chắn', S35:'Phản ứng khi xe phía trước phanh, cắt vào hoặc rời làn',
+    S36:'LCC và ELK xử lý khi gặp xe tải ở làn ngược chiều', S37:'LCC xử lý xe tải dừng sát hoặc lấn vào làn xe mình',
+    S38:'LCC xử lý xe tải lấn vào làn xe mình trên đường thẳng và trong cua', S39:'LCC chọn và bám mục tiêu khi xe máy chen vào phía trước',
+    S40:'LCC xử lý đường không có vạch làn, chỉ còn mép đường', S41:'LCC và điều khiển dọc xử lý các đoạn cua chữ S gắt',
+    S42:'Phối hợp nhập làn và giảm tốc khi làn xe mình kết thúc', S43:'LCC xử lý cua tay áo ở tốc độ thấp',
+    S44:'Đi thẳng qua ngã tư'
+  };
+  const scenarioVariantNames = {
+    S3: { a:'Xe tải rộng 2,5 m · chậm hơn 5 m/s', b:'Xe tải chậm hơn 2 m/s', c:'Xe tải chậm hơn 10 m/s', d:'Xe tải chậm hơn 5 m/s · cách vạch 0,1 m', e:'Xe tải chậm hơn 5 m/s · lấn vạch 0,3 m' },
+    S44: { a:'Perception sạch', b:'Nhánh ngang nhiễu hơn', c:'Perception suy giảm', d:'Có vạch dẫn qua giao lộ', e:'Tầm nhìn ngắn, mất mọi biên', f:'Vạch trái cong ở dải phân cách', g:'Vạch phải cong theo bó vỉa', h:'Như f, vạch cong giảm confidence', i:'Xe trước đi thẳng', j:'Xe trước rẽ trái', k:'Xe trước rẽ phải', l:'Xe trước chờ đèn đỏ', m:'Xe ngược chiều rẽ trái', n:'Xe cắt ngang hai phía', o:'Xe rẽ phải nhập làn ra', p:'Xe tải và xe máy chạy cạnh', q:'Người đi bộ và xe đạp sang đường', r:'Đèn đổi màu khi xe ở trong giao lộ', s:'Tài xế can thiệp trong giao lộ' },
+    S42: { a:'Làn trái kết thúc sau 110 m · 72 km/h', b:'Làn trái kết thúc sau 60 m · 72 km/h', c:'Làn trái kết thúc sau 110 m · 90 km/h', d:'Làn đích bị tắc · giảm tốc và dừng trước đoạn thu hẹp', e:'Có xe chạy nhanh áp sát từ sau trên làn đích', f:'Xe từ làn thứ ba chen vào làn đích khi xe mình chuẩn bị nhập' }
+  };
+  const scenarioFallback = { S25:'LCC vượt xe máy trên dải bên phải của hành lang hỗn hợp', S26:'Xe con nhập từ phải khi làn bên thu về 0', S27:'Xe dẫn rời làn để lộ xe con trong đoạn mất vạch', S28:'LKA trôi ra ngoài cua thứ nhất qua điểm đổi chiều cong' };
+  function displayScenario(s, variants) {
+    if (document.documentElement.lang === 'en') return s.desc;
+    let desc = scenarioVariantNames[s.sid]?.[s.v] || s.desc || (s.v === 'a' ? scenarioFallback[s.sid] : '') || '';
+    const match = /^(?:Như|như) ([a-z])(?:,|\s*\([^)]*\),?)\s*/.exec(desc);
+    if (match) {
+      const base = variants.find((item) => item.v === match[1]);
+      if (base && base !== s && base.desc) desc = base.desc + ' · ' + desc.slice(match[0].length);
+    }
+    return desc || 'Biến thể ' + s.v.toUpperCase();
+  }
+
   function buildScenarioMenu(scenarios) {
     const fns = ['Tất cả', ...['LCC', 'LKA', 'ELK', 'LKA+ELK', 'Khác'].filter((f) => scenarios.some((s) => s.fn === f))];
     const chips = $('fn-chips');
@@ -131,12 +182,12 @@
       const id = 'scen-options-' + sid;
       const trigger = h('button', { class: 'srow', type: 'button', 'aria-controls': id, 'aria-expanded': 'false' },
         h('i', { class: 'dot ' + (dotCls[base.fn] || ''), 'aria-hidden': 'true' }),
-        h('span', { class: 'code', text: sid }), h('span', { class: 'desc', text: PP.vn(base.desc) }));
+        h('span', { class: 'code', text: sid }), h('span', { class: 'desc', text: document.documentElement.lang === 'vi' ? (scenarioGroupNames[sid] || PP.vn(base.desc)) : PP.vn(base.desc) }));
       const panel = h('section', { class: 'scen-options', id, popover: 'manual', 'aria-labelledby': id + '-title' },
-        h('h3', { id: id + '-title' }, h('b', { text: sid }), h('span', { text: 'Biến thể' })));
+        h('h3', { id: id + '-title' }, h('b', { text: sid }), h('span', { text: document.documentElement.lang === 'vi' ? (scenarioGroupNames[sid] || 'Biến thể') : 'Variants' })));
       const row = h('div', { class: 'sgroup' }, trigger, panel);
       const options = variants.map((s) => {
-        const desc = PP.vn(s.desc);
+        const desc = PP.vn(displayScenario(s, variants));
         const meta = PP.f(s.speed, 0) + ' km/h · ' + PP.f(s.dur, 0) + ' s' + (s.traffic ? ' · ' + s.traffic + ' xe khác' : '');
         const button = h('button', { class: 'soption', type: 'button', 'aria-pressed': 'false' },
           h('span', { class: 'code', text: s.code }),
@@ -148,7 +199,7 @@
           syncMenu();
         });
         panel.appendChild(button);
-        return { scenario: s, button, query: norm([s.code, s.sid + s.v, s.id, desc, s.fn].join(' ')) };
+        return { scenario: s, button, query: norm([s.code, s.sid + s.v, s.id, scenarioGroupNames[s.sid], desc, s.fn].join(' ')) };
       });
       const group = { row, trigger, panel, options };
       scenarioGroups.set(sid, group);
@@ -252,7 +303,7 @@
       $('m-veh').appendChild(b);
     });
     $('seed').addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (n >= 1 && n <= 999) S.sel.seed = n; });
-    $('acc').addEventListener('change', (e) => { S.sel.acc = e.target.value; });
+    $('acc').addEventListener('change', (e) => { S.sel.acc = e.target.value; const select = document.querySelector('.acc-control'); if (select && S.d) select.value = S.sel.acc || S.d.acc; });
 
     $('foot').textContent = '';
     $('foot').appendChild(h('div', { text: 'Planner thật (libpp_planner) chạy trong simulator SIL của repo, mỗi lần bấm Chạy. ' + cat.pp.replace('pp_planner ', 'Bản ').split(' calibration')[0] + '.' }));
@@ -334,8 +385,10 @@
     $('scrub').disabled = !(p === 'paused' || p === 'done' || p === 'stopped');
     const d = S.d;
     $('screen').classList.toggle('idle', p === 'idle' || p === 'connecting' || p === 'error' || !d || !d.n);
-    $('screen-msg').textContent = p === 'connecting' ? 'Đang khởi động simulator và nạp planner…' : p === 'error' ? S.err :
-      'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. Planner thật chạy theo thời gian thực trên máy này.';
+    const staticSt = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
+    const waitMsg = staticSt && !staticSt.ready ? staticSt.text : 'Đang khởi động simulator và nạp planner…';
+    $('screen-msg').textContent = p === 'connecting' ? waitMsg : p === 'error' ? S.err :
+      'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. ' + (staticSt ? 'Planner C thật chạy trong trình duyệt (WASM).' : 'Planner thật chạy theo thời gian thực trên máy này.');
     setRunState();
     refreshPill();
     S.dirty = true;
@@ -345,13 +398,14 @@
     const d = S.d, t = d && d.n ? d.t[d.n - 1] : 0;
     const el = $('run-state');
     el.dataset.s = S.phase;
+    const staticSt = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
     const txt = {
       idle: () => {
         const sc = S.cat && S.cat.scenarios.find((x) => x.id === S.sel.scen);
         const nf = Object.keys(S.sel.faults).length;
         return sc ? `Sẵn sàng: ${sc.code}, ${nf ? nf + ' lỗi' : 'không lỗi'}, ${S.sel.veh}` : 'Đang kết nối server…';
       },
-      connecting: () => 'Đang khởi động simulator…',
+      connecting: () => (staticSt && !staticSt.ready ? staticSt.text : 'Đang khởi động simulator…'),
       running: () => `Đang chạy · ${PP.f(t, 1)} / ${PP.f(d.dur, 0)} s · ${S.rate ? PP.vn(S.rate) + '×' : 'tối đa'}`,
       paused: () => `Tạm dừng ở ${PP.f(S.review != null ? d.t[S.review] : t, 1)} s`,
       finishing: () => 'Đang chấm kết quả…',
@@ -365,12 +419,12 @@
   function newData(m) {
     return {
       name: m.name, desc: m.desc, dur: m.dur, dt: m.dt, seed: m.seed, pp: m.pp, veh: m.veh, road: m.road,
-      tr: { dims: m.tr.dims, pos: [] }, faults: m.faults.map((f) => Object.assign({}, f, { t0: null, t1: null })),
+      tr: { dims: m.tr.dims, kinds: m.tr.kinds, pos: [] }, jn: m.jn || null, sg: [], sgk: [], raw: [], rawk: [], faults: m.faults.map((f) => Object.assign({}, f, { t0: null, t1: null })),
       conds: m.conds, env: m.env, acc: m.acc, trigger: m.trigger,
       n: 0, t: [], ego: { x: [], y: [], yaw: [] }, v: [], ay: [], ayf: [], whl: [], off: [], dl: [], dr: [], fn: [], lk: [], el: [],
       steeringAngle: [], steeringSystemShare: [],
       pv: [], tv: [], lim: [], nar: [], vmax: [], dist: [], hor: [], cms: [], view: [], age: [], rq: [], tlc: [], ovr: [], traj: [], fa: [], lm: [], lmk: [],
-      ch: [], alt: [], lcc: [], ka: [], lead: [], cl: [], ck: [],
+      ch: [], alt: [], merge: [], lcc: [], ka: [], lead: [], cl: [], ck: [],
       enums: { phase: ['NONE'], rq: ['OFF'] }, pre: { off: [], dlc: [], ay: [], cms: [] }, run: { mo: 0, md: Infinity, ma: 0, mc: 0 },
       res: null, lim_ay: null,
     };
@@ -383,7 +437,7 @@
     d.v.push(m.v); d.ay.push(m.ay); d.ayf.push(m.ayf); d.whl.push(m.whl); d.off.push(m.off); d.dl.push(m.dl); d.dr.push(m.dr);
     d.steeringAngle.push(m.steering_angle ?? m.whl * (d.veh.sr || 15));
     d.steeringSystemShare.push(m.steering_system_share);
-    d.fn.push(Math.max(0, PP.FN.indexOf(m.fn))); d.lk.push(idx(d.enums.phase, m.lk)); d.el.push(idx(d.enums.phase, m.el));
+    d.fn.push(Math.max(0, PP.FN.indexOf(m.fn === 'LANE_MERGE' ? 'LCC' : m.fn))); d.lk.push(idx(d.enums.phase, m.lk)); d.el.push(idx(d.enums.phase, m.el));
     d.pv.push(m.pv); d.tv.push(m.tv); d.lim.push(m.lim); d.nar.push(m.nar); d.vmax.push(m.vmax); d.dist.push(m.dist);
     d.hor.push(m.hor); d.cms.push(m.cms); d.view.push(m.view); d.age.push(m.age);
     m.rq.forEach((r) => d.rq.push(idx(d.enums.rq, r)));
@@ -393,6 +447,11 @@
     for (const v of m.fa) d.fa.push(v);
     if (m.lm) d.lm.push(m.lm);          // Dùng lại lane model của frame camera mới nhất khi planner chạy nhanh hơn camera.
     d.lmk.push(d.lm.length - 1);
+    if (m.raw) d.raw.push(m.raw);       // Chỉ ca có giao lộ: phát hiện thô và trạng thái đèn, dùng lại tới khung đổi.
+    d.rawk.push(d.raw.length - 1);
+    if (m.sg) d.sg.push(m.sg);
+    d.sgk.push(d.sg.length - 1);
+    d.merge.push(m.merge ?? null);
     d.ch.push(m.ch ?? null); d.alt.push(m.alt ?? null); d.lcc.push(m.lcc ?? null); d.ka.push(m.ka ?? null);
     d.lead.push(m.lead ?? null); d.cl.push(m.cl ?? null); d.ck.push(m.ck ?? null);
     const r = d.run;
@@ -405,6 +464,44 @@
     S.dirty = true;
   }
 
+  // Lớp hiển thị của ca có giao lộ. Chỉ là bộ lọc hiển thị; nhãn thật không đi vào planner.
+  const SIGNAL_VI = { red: 'đỏ', yellow: 'vàng', green: 'xanh', off: 'tắt' };
+  function buildLayers(d) {
+    const box = $('layers');
+    box.hidden = !d.jn;
+    if (!d.jn) { box.replaceChildren(); return; }
+    let saved = false;
+    try { saved = localStorage.getItem('pp-layer-raw') === '1'; } catch (err) { }
+    PP.layers.raw = saved;
+    const legend = h('div', { class: 'layer-legend', id: 'layer-legend' },
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-a)', text: '●' }), ' nhánh cùng hướng xe (approach, exit)'),
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-p)', text: '●' }), ' nhánh ngang (left, right)'),
+      h('div', {}, h('b', { style: 'color:#fff', text: '◯' }), ' điểm vào phép fit L1, R1'),
+      h('div', {}, h('b', { style: 'color:var(--scr-text-2)', text: '◯' }), ' điểm vào fit slot khác (L2, R2, biên đường)'),
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-bad)', text: '✕' }), ' nhận nhầm (vạch qua đường, vạch dừng thành vạch làn)'),
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-bad)', text: '◇' }), ' biên bị bẻ cong theo bó vỉa'),
+      h('div', {}, 'Chấm mờ: không vào slot nào. Nhãn nhánh, nhận nhầm, cong lấy từ simulator, chỉ để xem.'));
+    legend.hidden = !saved;
+    const btn = h('button', { type: 'button', class: 'ltog', id: 'layer-raw', 'aria-pressed': String(saved) }, h('i', { class: 'sw' }), h('span', { text: 'Phát hiện thô của camera' }));
+    btn.addEventListener('click', (e) => {
+      PP.layers.raw = !PP.layers.raw;
+      btn.setAttribute('aria-pressed', String(PP.layers.raw));
+      legend.hidden = !PP.layers.raw;
+      try { localStorage.setItem('pp-layer-raw', PP.layers.raw ? '1' : '0'); } catch (err) { }
+      S.dirty = true;
+      if (e.detail) btn.blur();
+    });
+    box.replaceChildren(btn, legend, h('div', { class: 'layer-signals', id: 'layer-signals' }));
+  }
+  // Dòng trạng thái đèn theo từng controller và pha ở khung k.
+  function signalLines(d, k) {
+    const i = d.sgk[k];
+    const el = $('layer-signals');
+    if (!el) return;
+    const text = i < 0 ? '' : d.sg[i].map((c) => 'Đèn ' + c[0] + ' · pha ' + c[1] + ': ' + c[2].map((s) => s[0] + ' ' + (SIGNAL_VI[PP.scene.signalStates(d, k)[s[0]]] || s[1])).join(', ')).join('\n');
+    if (el.textContent !== text) el.textContent = text;
+  }
+
   function onMsg(m, id) {
     if (id !== S.runId) return;
     if (m.type === 'init') {
@@ -412,6 +509,7 @@
       PP.scene.setCase(d);
       PP.charts.init(d);
       buildPanel(d);
+      buildLayers(d);
       buildResultsShell(d);
       header(d);
       $('scrub').max = String(d.dur);
@@ -460,7 +558,7 @@
     setPhase('connecting');
     let res;
     try {
-      res = await fetch('api/runs', {
+      res = await apiFetch('runs', {
         method: 'POST', body: JSON.stringify({ config: config() }),
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': Date.now() + '-' + Math.random().toString(16).slice(2) },
       });
@@ -486,7 +584,7 @@
       const ac = (S.ac = new AbortController());
       let res;
       try {
-        res = await fetch(runApi('/events?from=' + S.seq), { signal: ac.signal });
+        res = await apiFetch(runApi('/events?from=' + S.seq), { signal: ac.signal });
       } catch (e) {
         if (ac.signal.aborted) return;
         await sleep(1000);
@@ -570,10 +668,10 @@
     setPhase('connecting');
     let info, text;
     try {
-      const a = await fetch('api/runs/' + runId);
+      const a = await apiFetch('runs/' + runId);
       if (!a.ok) throw new Error('HTTP ' + a.status);
       info = await a.json();
-      const b = await fetch('api/runs/' + runId + '/events?from=0');
+      const b = await apiFetch('runs/' + runId + '/events?from=0');
       if (!b.ok) throw new Error('HTTP ' + b.status);
       text = await b.text();
     } catch (e) {
@@ -601,7 +699,7 @@
       crumb.appendChild(h('i', { text: '/' }));
     }
     crumb.appendChild(h('strong', { text: (sc ? sc.fn + ' · ' + sc.code : d.name) }));
-    crumb.appendChild(h('span', { text: PP.vn((sc || {}).desc || d.desc) }));
+    crumb.appendChild(h('span', { text: sc ? PP.vn(displayScenario(sc, S.cat.scenarios.filter((item) => item.sid === sc.sid))) : PP.vn(d.desc) }));
     const fl = d.faults.map((f) => f.short);
     if (fl.length || d.conds.length) {
       crumb.appendChild(h('i', { text: '/' }));
@@ -631,8 +729,21 @@
     const sc = curScen();
     R.pill = h('span', { class: 'pill run' });
     R.pillState = '';
-    root.appendChild(h('div', { class: 'case-head' }, h('div', { class: 'case-title', text: sc ? PP.vn(sc.desc) : d.name }), R.pill));
+    root.appendChild(h('div', { class: 'case-head' }, h('div', { class: 'case-title', text: sc ? PP.vn(displayScenario(sc, S.cat.scenarios.filter((item) => item.sid === sc.sid))) : d.name }), R.pill));
     root.appendChild(h('div', { class: 'case-sub', text: (sc ? sc.code : d.name) + ' · ' + d.veh.name + ' · seed ' + d.seed + ' · ' + PP.f(d.dur, 0) + ' s' }));
+
+    const accNames = { off: 'Tắt', on: 'Bật · có phối hợp', ignore_limits: 'Bật · bỏ qua giới hạn ngang' };
+    const accSelect = h('select', { class: 'acc-control', 'aria-label': 'Chế độ ACC cho lượt chạy tiếp theo' },
+      ...Object.entries(accNames).map(([value, label]) => h('option', { value, text: label })));
+    accSelect.value = S.sel.acc || d.acc;
+    accSelect.disabled = !!S.playback;
+    accSelect.addEventListener('change', () => {
+      S.sel.acc = accSelect.value;
+      $('acc').value = S.sel.acc;
+    });
+    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'ACC và trục dọc'),
+      h('div', { class: 'acc-current' }, 'Lượt hiện tại: ', h('strong', { text: accNames[d.acc] || d.acc || '—' })),
+      h('label', { class: 'field' }, 'Chế độ cho lượt chạy tiếp theo', accSelect)));
 
     root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Xe', h('em', { text: 'ground truth' })), kv([
       ['v', 'Tốc độ', 'km/h'], ['off', 'Lệch tâm làn, + trái', 'cm'], ['dl', 'DLC trái', 'cm'], ['dr', 'DLC phải', 'cm'],
@@ -782,10 +893,13 @@
 
     const chip = $('chip-fn');
     if (chip.dataset.fn !== PP.FN[fn]) chip.dataset.fn = PP.FN[fn];
-    setT($('chip-fn-t'), PP.FN[fn]);
-    setT($('chip-fn-s'), phase && phase !== 'NONE' ? phase : '');
-    setT($('chip-path-t'), d.pv[k] ? 'Path hợp lệ' : 'Path không hợp lệ');
-    $('chip-path').classList.toggle('warn', !d.pv[k]);
+    const merge = d.merge?.[k];
+    const mergeLabel = {PREPARING: 'Chuẩn bị nhập', MERGING: 'Đang nhập làn', BRAKING: 'Đang giảm tốc', STOPPED: 'Đang dừng'};
+    setT($('chip-fn-t'), merge ? mergeLabel[merge.phase] : PP.FN[fn]);
+    setT($('chip-fn-s'), merge ? '' : phase && phase !== 'NONE' ? phase : '');
+    setT($('chip-path-t'), merge ? (merge.safe ? 'Hành lang đã kiểm' : 'Giảm thiểu rủi ro')
+      : d.pv[k] ? 'Path hợp lệ' : 'Path không hợp lệ');
+    $('chip-path').classList.toggle('warn', !d.pv[k] || Boolean(merge && !merge.safe));
     setT($('hud-v'), PP.f(d.v[k] * 3.6, 0));
     // Ở khung mô phỏng, chiều trái là dương; chiều xoay dương của SVG ngược quy ước đó.
     $('hud-steering-rotor').setAttribute('transform', `rotate(${-d.steeringAngle[k] * 180 / Math.PI} 24 24)`);
@@ -796,11 +910,13 @@
     for (let i = 0; i < nf; i++) if (d.fa[k * nf + i]) act.push(d.faults[i].short);
     $('fault-flag').classList.toggle('on', act.length > 0);
     setT($('fault-flag-t'), act.join(' · '));
+    if (d.jn) signalLines(d, k);
     const br = $('hud-br');
     if (br.dataset.k !== String(k)) {
       br.replaceChildren(...[
         h('div', { text: 'Tầm nhìn lane model ' + (d.view[k] == null ? '—' : PP.f(d.view[k], 0) + ' m') }),
         h('div', { text: 'Quỹ đạo ' + PP.f(d.hor[k], 1) + ' s, 31 điểm' }),
+        merge ? h('div', { text: 'Gia tốc dọc ' + PP.f(merge.accel, 2) + ' m/s²' }) : null,
         d.alt[k] ? h('div', { text: 'Nét đứt: path của planner không được chọn' }) : null,
         h('div', { class: 'key' }, 'vạch thật (truth)', h('i')),
         h('div', { class: 'key' }, 'lane model planner nhận', h('i', { class: 'lm' })),
@@ -906,7 +1022,7 @@
       return;
     }
     try {
-      const r = await fetch('api/catalog');
+      const r = await apiFetch('catalog');
       if (!r.ok) {
         let detail = '';
         try { detail = (await r.json()).error || ''; } catch (err) {   }
@@ -945,12 +1061,20 @@
     filterScen();
     syncMenu(true);
     setPhase('idle');
-    if (saved && saved.run) resume(saved.run);
+    if (saved && saved.run && !document.documentElement.hasAttribute('data-static')) resume(saved.run);
   }
+
+  window.addEventListener('pp-wasm-status', () => {
+    if (S.phase === 'connecting') {
+      const st = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
+      if (st) $('screen-msg').textContent = st.text;
+      setRunState();
+    }
+  });
 
   async function resume(runId) {
     try {
-      const r = await fetch('api/runs/' + runId);
+      const r = await apiFetch('runs/' + runId);
       const st = r.ok ? await r.json() : null;
       if (!st || !ACTIVE.includes(st.state)) { forget(); return; }
     } catch (err) { return; }

@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="8" name="S28c" version="1.0" />
+  <road name="S28c" length="800.0" id="1" junction="-1" rule="RHT">
+    <planView>
+      <geometry s="0.0" x="0.0" y="0.0" hdg="0.0" length="155.0">
+        <arc curvature="0.00125" />
+      </geometry>
+      <geometry s="155.0" x="154.03205945180054" y="14.968711030549441" hdg="0.19375" length="150.0">
+        <spiral curvStart="0.00125" curvEnd="-0.00125" />
+      </geometry>
+      <geometry s="305.0" x="300.23688707336487" y="48.43143980045584" hdg="0.19375" length="160.0">
+        <arc curvature="-0.00125" />
+      </geometry>
+      <geometry s="465.0" x="459.26891397314563" y="63.384525881867845" hdg="-0.0062500000000000056" length="100.0">
+        <spiral curvStart="-0.00125" curvEnd="0.0" />
+      </geometry>
+      <geometry s="565.0" x="559.1367921807037" y="58.59545532929237" hdg="-0.06875" length="235.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0" a="5.25" b="0" c="0" d="0" />
+      <laneSection s="0">
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-3" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>

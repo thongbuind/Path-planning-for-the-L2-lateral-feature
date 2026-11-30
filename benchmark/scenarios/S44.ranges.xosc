@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-30T00:00:00Z" description="S44" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S44.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="speed_mps">
+        <DistributionSet>
+          <Element value="5.555555555555555" />
+          <Element value="8.333333333333334" />
+          <Element value="11.11111111111111" />
+          <Element value="13.88888888888889" />
+          <Element value="16.666666666666668" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -173,9 +173,11 @@ bool pp_intervention_settled(const pp_reference_line_t *ref, const pp_lateral_st
     double d_path;
     pp_ref_project(ref, applied.x, applied.y, &ref_at_path, &d_path);
     const double ay_add = applied.v * applied.v * (applied.kappa - ref_at_path.kappa);
+    /* Hướng chuyển động của cầu sau so với làn. Trong cua thân xe lệch đúng bằng góc trượt (PP-PR-093). */
+    const double course = ego->heading + atan2(v_y, v);
     return fabs(d_front) <= 0.5 * (ref->width - (double)vehicle->vehicle_width)
            && fabs(ego->d) <= (double)cal->d_end
-           && fabs(v_lat) <= (double)cal->v_lat_end && fabs(ego->heading) <= (double)cal->heading_end
+           && fabs(v_lat) <= (double)cal->v_lat_end && fabs(course) <= (double)cal->heading_end
            && fabs(ay_add) <= (double)cal->ay_add_end;
 }
 
@@ -205,8 +207,21 @@ static void sample_profile(const pp_intervention_path_t *path, double elapsed, p
 /* Tỉ lệ giữa vận tốc ở điểm chuyển và vận tốc trung bình của đoạn về chậm (PP-TS-030). */
 #define PP_TWO_SPEED_HANDOVER (1.5)
 
+static double peak_jerk(const pp_quintic_t *q)
+{
+    const double vertex = (fabs(q->a[5]) > 0.0) ? pp_clamp(-q->a[4] / (5.0 * q->a[5]), 0.0, q->duration) : 0.0;
+    const double times[3] = {0.0, vertex, q->duration};
+    double peak = 0.0;
+    for (uint32_t i = 0U; i < 3U; i++) {
+        const double t = times[i];
+        peak = fmax(peak, fabs((6.0 * q->a[3]) + (24.0 * q->a[4] * t) + (60.0 * q->a[5] * t * t)));
+    }
+    return peak;
+}
+
 static void build_path(pp_intervention_path_t *path, const pp_lateral_state_t *start, double sign,
-                       double target, double duration, double t_return, double t_fast, double d_mid)
+                       double target, double duration, double t_return, double t_fast, double d_mid,
+                       double jerk_max, double t_step)
 {
     path->two_phase = false;
     path->two_speed = false;
@@ -225,7 +240,14 @@ static void build_path(pp_intervention_path_t *path, const pp_lateral_state_t *s
             /* Về nhanh tới mid, giữ vận tốc hướng về tâm, rồi về chậm tới tâm: rời phía có xe làn
              * bên sớm (PP-SWR-088) mà không vượt qua tâm (PP-SWR-094). */
             const double v_mid = -sign * PP_TWO_SPEED_HANDOVER * d_mid / t_return;
-            (void)pp_quintic_solve(mid, -v_mid, 0.0, peak, t_fast, &path->fast_reversed);
+            /* Đoạn về nhanh phải nằm trong giới hạn jerk. Nếu không, mọi candidate để lọt đoạn này
+             * vào tầm path đều bị phạt và bước chọn đẩy nó ra ngoài tầm, tức là về muộn. */
+            double t_leg = t_fast;
+            (void)pp_quintic_solve(mid, -v_mid, 0.0, peak, t_leg, &path->fast_reversed);
+            while ((peak_jerk(&path->fast_reversed) > jerk_max) && ((t_leg + t_step) <= t_return)) {
+                t_leg += t_step;
+                (void)pp_quintic_solve(mid, -v_mid, 0.0, peak, t_leg, &path->fast_reversed);
+            }
             (void)pp_quintic_solve(mid, v_mid, 0.0, target, t_return, &path->back);
             path->two_speed = true;
             return;
@@ -291,7 +313,7 @@ void pp_intervention_begin(pp_intervention_path_t *path, const pp_intervention_r
     const double t_fast = object ? (double)cal->T_return_object : 0.0;
     const double d_mid = (double)cal->d_return_object;
     path->start_us = t0_us;
-    build_path(path, start, sign, target, duration, t_return, t_fast, d_mid);
+    build_path(path, start, sign, target, duration, t_return, t_fast, d_mid, limits->jerk_max, step);
     const double allowed_crossing = elk ? 0.0 : PP_MARK_DTLE_ALLOW_M;
     pp_ref_point_t front;
     double front_d;
@@ -305,7 +327,7 @@ void pp_intervention_begin(pp_intervention_path_t *path, const pp_intervention_r
     for (uint32_t n = 1U; (n <= count) && (best > 0.0); n++) {
         const double t = (double)n * step;
         pp_intervention_path_t candidate = *path;
-        build_path(&candidate, start, sign, target, t, t_return, t_fast, d_mid);
+        build_path(&candidate, start, sign, target, t, t_return, t_fast, d_mid, limits->jerk_max, step);
         const double score = candidate_score(&candidate, ref, speed, limits, vehicle, sign, allowed_crossing, crossing_d);
         if (score < best) {
             best = score;

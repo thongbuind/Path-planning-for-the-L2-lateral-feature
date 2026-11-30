@@ -6,12 +6,15 @@ from math import cos, hypot, isfinite, sin
 import numpy as np
 
 from eval.calibration import requirement_parameters
+from eval.lane_merge import LaneMergeEvidence, lane_merge_evidence
 from interfaces import (
     FUNCTION_REQUESTS_MAX_AGE_US, FUNCTION_REQUESTS_TIMEOUT_US, PLANNER_PERIOD_US,
     TRAJECTORY_STEP_S, ElkReason, FunctionRequest, InterventionFunction, InterventionPhase, LccMode, LineStatus,
     PlannerId, RequestState, RoadEdgeType, Side,
 )
 from sim.harness import PlannerCycle, RunLog, plan_in_range
+from sim.sensors.object_sensor import RANGE_AHEAD_M
+from sim.stand_ins.acc import sight_distance
 from sim.stand_ins.arbitrator import ActiveFunction
 from sim.stand_ins.eps import HANDOVER_S
 from sim.world.road import lane_boundaries
@@ -31,12 +34,15 @@ CONTINUITY_LIMITS = np.array([[0.05, 0.005, 0.0003],
                               [0.2, 0.02, 0.0012]])
 DEVIATION_WINDOW_S = 1.0
 CENTRED_M = 0.1
+CENTER_HOLD_US = 1_000_000
 RECENTER_MAX_M = 0.5
 TRUTH_STEP = 10
 GRID_STEP_S = float(TRAJECTORY_STEP_S)
 BIG_VEHICLE_WIDTH_M = 2.3
 OTHER_SIDE_OFFSET_M = 0.02
 DLC_REVERSAL_MAX_M = 0.1
+DLC_RECOVERY_MIN_M = 0.02
+TRUCK_OFFSET_TARGET_M = 0.10
 OFFSET_TOLERANCE_M = 0.02
 BODY_OVERHANG_M = 1.0
 INTERVENTION_FUNCTIONS = (ActiveFunction.LKA, ActiveFunction.ELK)
@@ -100,6 +106,9 @@ class Result:
     scored: bool = True
     # issues giữ loại lỗi, mã requirement và thời điểm trượt đầu tiên nếu xác định được.
     issues: list[dict] = field(default_factory=list)
+    # Tiêu chí cấp hệ thống ADAS-LE (ADAS Function Specification). Không vào issues và case_failures, nên
+    # không đổi `passed`, mức lỗi hay độ phủ requirement của planner.
+    system: list[dict] = field(default_factory=list)
 
     @property
     def passed(self) -> bool | None:
@@ -114,7 +123,8 @@ class Result:
         return {"scenario": self.scenario, "seed": self.seed, "passed": self.passed,
                 "criteria": [asdict(c) for c in self.criteria],
                 "targets": [asdict(t) for t in self.targets], "info": self.info,
-                "case_failures": self.case_failures, "scored": self.scored, "issues": self.issues}
+                "case_failures": self.case_failures, "scored": self.scored, "issues": self.issues,
+                "system": self.system}
 
 
 COMPUTE_BINS_MS = np.logspace(-3, 3, 61)
@@ -129,6 +139,12 @@ def add_issue(result: "Result", kind: str, text: str, requirement: str | None = 
     result.case_failures.append(text)
     result.issues.append({"kind": kind, "requirement": requirement, "text": text,
                           "first_fail_s": first_fail_s})
+
+
+def add_system_issue(result: "Result", requirement: str, text: str, first_fail_s: float | None = None) -> None:
+    result.system.append({"requirement": requirement, "text": text, "first_fail_s": first_fail_s})
+    # Cũng ghi vào info để báo cáo từng ca (in info) luôn hiện lỗi cấp hệ thống.
+    result.info["system_failures"] = [f"{i['requirement']}: {i['text']}" for i in result.system]
 
 
 _FIELDS: dict[type, tuple[str, ...] | None] = {}
@@ -257,6 +273,19 @@ def _view_limit(cur: PlannerCycle, truth: _Truth) -> float:
     return cur.lane_view_reported - travelled
 
 
+def _planner_continuity_cycle(cycle: PlannerCycle) -> PlannerCycle:
+    """Trong pha nhập làn, chấm output C ghi song song với quỹ đạo SIL."""
+    status = cycle.path_status
+    if status is None or status.active_function != ActiveFunction.LANE_MERGE:
+        return cycle
+    lcc = cycle.lcc_status
+    accepted = lcc is not None and lcc.path_valid
+    function = ActiveFunction.LCC if _lcc_driving(cycle) else ActiveFunction.NONE
+    planner_status = replace(status, path_valid=accepted, active_function=function,
+                             chosen=PlannerId.LCC, coordinated_stamp_us=None)
+    return replace(cycle, trajectory=cycle.lcc_trajectory, path_status=planner_status)
+
+
 def _continuity(prev: PlannerCycle, cur: PlannerCycle, truth: _Truth) -> tuple[float, float, float]:
     """So hai path trong phần trùng thời gian và còn trong tầm nhìn của chu kỳ mới
     (PP-SWR-100–102).
@@ -292,6 +321,7 @@ class _BigVehicles:
     clearance_057: float = np.inf
     return_059: float | None = None
     offset_066: float = -np.inf
+    attained_066: float = -np.inf
     other_065: float = -np.inf
 
 
@@ -315,7 +345,7 @@ def _barrier_clearance(log: RunLog, cycles, truth: _Truth) -> float | None:
 
 
 def _big_vehicles(log: RunLog, cycles, paths, truth: _Truth, gap_min: float, ttc_s: float = 3.0,
-                  hold_s: float = 1.0) -> _BigVehicles | None:
+                  hold_s: float = 1.0, offset_room: float = 0.4) -> _BigVehicles | None:
     road, w = log.road, log.road.lane_width
     geometry = road.layout.geometry
     specs = [sp for sp in log.scenario.traffic if sp.width >= BIG_VEHICLE_WIDTH_M
@@ -380,15 +410,18 @@ def _big_vehicles(log: RunLog, cycles, paths, truth: _Truth, gap_min: float, ttc
             out.return_059 = (c.t0_us - end_us) * 1e-6
         if p is not None and _hwa(c) and abreast:
             near = 1 if gaps[1] < gaps[-1] else -1
-            offset_away = -near * float(np.mean(p.d[:n_window]))
+            near_path = p.d[:n_window]
+            offset_away = -near * float(np.mean(near_path))
             one_side = not np.isfinite(gaps[-near])
             if gaps[near] < gap_min:
                 out.toward_056 = max(out.toward_056, -offset_away)
                 if one_side and other[-near]:
-                    out.other_065 = max(out.other_065, abs(offset_away))
+                    out.other_065 = max(out.other_065, float(np.max(np.abs(near_path))))
                 elif one_side:
                     out.away_055 = min(out.away_055, offset_away)
-                    out.offset_066 = max(out.offset_066, float(np.max(np.abs(p.d[:n_window]))))
+                    out.offset_066 = max(out.offset_066, float(np.max(np.abs(near_path))))
+                    if (w - log.vehicle_width) / 2 >= offset_room:
+                        out.attained_066 = max(out.attained_066, offset_away)
                     if was_abreast is False:
                         out.away_058 = offset_away if out.away_058 is None else min(out.away_058, offset_away)
         was_abreast = abreast if _hwa(c) else None
@@ -532,27 +565,34 @@ def lane_usable(c, cal: dict | None = None) -> bool:
                for i, (status, conf) in enumerate(c.lane_boundaries))
 
 
+def outer_lines_only(c, cal: dict | None = None) -> bool:
+    """PP-SWR-047: không vạch làn mình nào đủ tin, chỉ còn biên ngoài làn đang chạy."""
+    if c.inputs_ok is None or not c.inputs_ok.get("lane_model") or c.lane_boundaries is None:
+        return False
+    cal = cal or {}
+    ego, inferred = cal.get("conf_ego", 0.0), cal.get("conf_inferred", 0.0)
+    if any(status == LineStatus.MEASURED and conf >= ego
+           for i, (status, conf) in enumerate(c.lane_boundaries) if i in EGO_LINES):
+        return False
+    return any(status == LineStatus.MEASURED and conf >= inferred
+               for i, (status, conf) in enumerate(c.lane_boundaries) if i not in EGO_LINES)
+
+
 def boundary_fallback_criteria(log: RunLog, cycles, cal: dict[str, float]) -> list[Criterion]:
     active = {
         "PP-SWR-147": ("Chu kỳ mất path khi còn biên khác đủ tin", []),
         "PP-SWR-047": ("Chu kỳ LKA hoặc ELK được chọn khi chỉ còn biên ngoài", []),
     }
     bad = {rid: [] for rid in active}
-    conf_ego = cal.get("conf_ego", 0.0)
     conf_inferred = cal.get("conf_inferred", 0.0)
     conf_edge = cal.get("conf_edge")
     # Mép đo trực tiếp chỉ đủ điều kiện nếu là biên của chính làn ego.
     direct_edge = tuple(edge is not None and abs(edge.offset_m) <= log.road.lane_width / 2 + 1e-6
                         for edge in log.road.layout.edges)
     for c in cycles:
-        if c.inputs_ok is None or not c.inputs_ok.get("lane_model") or c.lane_boundaries is None:
+        if not outer_lines_only(c, cal):
             continue
         boundaries = c.lane_boundaries
-        if any(boundaries[i][0] == LineStatus.MEASURED and boundaries[i][1] >= conf_ego for i in EGO_LINES):
-            continue
-        if not any(status == LineStatus.MEASURED and confidence >= conf_inferred
-                   for i, (status, confidence) in enumerate(boundaries) if i not in EGO_LINES):
-            continue
         if all(c.inputs_ok.get(name, True) for name in INPUTS_FOR_PATH):
             active["PP-SWR-147"][1].append(c)
             if not _some_path_valid(c):
@@ -588,6 +628,8 @@ def boundary_fallback_criteria(log: RunLog, cycles, cal: dict[str, float]) -> li
 def over_refusal(cycles, expected_outcome: str | None, init_ok: bool = True, cal: dict | None = None,
                  *, lcc_enabled: bool = True) -> Criterion:
     metric = "Chu kỳ mà chức năng đang lái khác chức năng chọn theo PP-SWR-030"
+    # Khi stand-in nhập làn được chọn, chấm output của planner ghi song song, không chấm stand-in.
+    cycles = [_planner_continuity_cycle(c) for c in cycles]
     if expected_outcome not in ("drive", "drive_limited") or not init_ok or not cycles \
             or any(c.inputs_ok is None for c in cycles):
         return Criterion("PP-SWR-030", metric, float("nan"), "= 0", True, applicable=False)
@@ -603,6 +645,12 @@ def over_refusal(cycles, expected_outcome: str | None, init_ok: bool = True, cal
         message = c.function_requests.message if c.inputs_ok["function_requests"] else None
         requested = [f for f in priority
                      if message is not None and message.requests[int(f) - 1].state == RequestState.REQUEST]
+        road_edge_choice = False
+        if outer_lines_only(c, cal):
+            # PP-SWR-047 cấm LKA, ELK. Ngoại lệ ELK mép đường là được phép, không bắt buộc, nên không chấm.
+            road_edge_choice = (ActiveFunction.ELK in requested
+                                and message.requests[int(ActiveFunction.ELK) - 1].elk_reason == ElkReason.ROAD_EDGE)
+            requested = [f for f in requested if f == ActiveFunction.LCC]
         for f in started:
             if f not in requested or _phase(c, f) == InterventionPhase.COMPLETED:
                 started[f] = False
@@ -615,7 +663,8 @@ def over_refusal(cycles, expected_outcome: str | None, init_ok: bool = True, cal
                          or FUNCTION_PRIORITY.index(actual) < FUNCTION_PRIORITY.index(expected)))
         if actual in started and actual in requested:
             started[actual] = True
-        excused = (last_bad_us is not None and c.t0_us - last_bad_us <= grace_us) or expected != previous
+        excused = (road_edge_choice or (last_bad_us is not None and c.t0_us - last_bad_us <= grace_us)
+                   or expected != previous)
         previous = expected
         if excused:
             continue
@@ -693,10 +742,14 @@ def _request_change_criteria(cycles) -> list:
         if state != entering:
             continue
         active = c.path_status.active_function
+        valid = c.path_status.path_valid
+        if active == ActiveFunction.LANE_MERGE and function == ActiveFunction.LCC:
+            active = ActiveFunction.LCC if _lcc_driving(c) else ActiveFunction.NONE
+            valid = c.lcc_status is not None and c.lcc_status.path_valid
         if not entering:
             n += 1
             ok += active != function
-        elif (function == ActiveFunction.LCC and not requests.driver_override and c.path_status.path_valid
+        elif (function == ActiveFunction.LCC and not requests.driver_override and valid
               and not c.path_status.lane_too_narrow
               and all(requests.requests[int(f) - 1].state != RequestState.REQUEST
                       for f in (ActiveFunction.LKA, ActiveFunction.ELK))):
@@ -715,6 +768,14 @@ def _yaw_delay_criterion(scenario, criteria) -> list:
     ok = all(c.passed for c in parts)
     return [Criterion("PP-SWR-138", "PP-SWR-051 và 100 đến 102 đạt khi yaw rate trễ không báo",
                       float(ok), "= 1", ok, applicable=bool(parts))]
+
+
+def _resumes_after_loss(cycles, function, window) -> bool:
+    """PP-SWR-045: state chưa rời REQUEST qua lúc mất FunctionRequests thì planner không được bắt đầu lại."""
+    for c in reversed(cycles[:window.start]):
+        if _usable_requests(c):
+            return c.function_requests.message.requests[int(function) - 1].state == RequestState.REQUEST
+    return False
 
 
 def _stale_requests(cycles) -> bool:
@@ -750,8 +811,9 @@ def _requests_timeout_share(cycles) -> tuple[float, bool]:
 
 LANE_MAX_AGE_US = 250_000
 # Open loop điều khiển xe theo chuyển động định sẵn, nên bỏ các tiêu chí đo phản ứng của xe.
-VEHICLE_CRITERIA = {"PP-SWR-007", "PP-SWR-051", "PP-SWR-060", "PP-SWR-084", "PP-SWR-085", "PP-SWR-086",
-                    "PP-SWR-088", "PP-SWR-091", "PP-SWR-122", "PP-SWR-123", "PP-SWR-148"}
+VEHICLE_CRITERIA = {"PP-SWR-007", "PP-SWR-051", "PP-SWR-060", "PP-SWR-071", "PP-SWR-084", "PP-SWR-085",
+                    "PP-SWR-086", "PP-SWR-088", "PP-SWR-091", "PP-SWR-094", "PP-SWR-122", "PP-SWR-123",
+                    "PP-SWR-148"}
 
 
 def _after_first(flags: list[bool]) -> list[bool]:
@@ -994,18 +1056,16 @@ def _min_dlc(truth, start_us, stop_us, side, *, edge=False):
 def _dlc_reversal(truth, start_us, stop_us, side, *, edge=False) -> float:
     road = truth.log.road
     lo, hi = truth.index(start_us), truth.index(stop_us)
-    hint, series = None, []
+    hint = None
+    low, peak, worst = np.inf, -np.inf, 0.0
     for x, y, _ in truth.front[lo:hi + 1]:
         p = road.project(x, y, hint)
         hint = p.s
-        series.append(_dlc(truth.log, p, side, edge=edge))
-    if not series:
-        return 0.0
-    k = int(np.argmin(series))
-    best, worst = -np.inf, 0.0
-    for value in series[k:]:
-        best = max(best, value)
-        worst = max(worst, best - value)
+        value = _dlc(truth.log, p, side, edge=edge)
+        low = min(low, value)
+        if isfinite(peak) or value - low >= DLC_RECOVERY_MIN_M:
+            peak = max(peak, value)
+            worst = max(worst, peak - value)
     return float(worst)
 
 
@@ -1026,7 +1086,8 @@ def _end_condition(truth, prev, cur, side, edge, cal):
     if (min(_dlc(truth.log, pf, side, edge=edge), _dlc(truth.log, pf, _opposite(side))) < 0
             or abs(pr.d) > cal["d_end"]
             or abs(truth.lateral_velocity(i, pf.heading, front=True)) > cal["v_lat_end"]
-            or abs(_wrap(rear[2] - pr.heading)) > cal["heading_end"]):
+            or abs(_wrap(rear[2] + np.arctan2(truth.log.rear_v_y[i], truth.log.speed[i]) - pr.heading))
+            > cal["heading_end"]):
         return False
     return _valid(prev) and abs(_path_at(prev, cur.t0_us, truth)[2]) <= cal["ay_add_end"]
 
@@ -1216,12 +1277,13 @@ def switch_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
         speed = log.speed[int(np.clip(np.searchsorted(t, c.t0_us), 0, len(t) - 1))]
         if 0.0 <= speed <= HWA_LOW_SPEED_MPS:
             seen["054"] += 1
-            bad["054"] += not _hwa(c)
+            bad["054"] += not _hwa(_planner_continuity_cycle(c))
     lane_changes = [stamp for stamp, _ in getattr(log, "lane_index_changes", [])]
     cont = [0.0, 0.0, 0.0]
     n_061 = 0
     override_cycles = _overriding(cycles)
-    for i, (prev, c) in enumerate(zip(cycles, cycles[1:]), start=1):
+    planner_cycles = [_planner_continuity_cycle(x) for x in cycles]
+    for i, (prev, c) in enumerate(zip(planner_cycles, planner_cycles[1:]), start=1):
         if not (_valid(prev) and _valid(c)) or c.path_status.active_function != prev.path_status.active_function:
             continue
         if i in override_cycles:
@@ -1284,9 +1346,21 @@ def planner_criteria(cycles, cal: dict | None = None) -> list[Criterion]:
 FOLLOW_SPEED_MAX_MPS = 60 / 3.6
 FOLLOW_WHEEL_MAX_RAD = np.radians(20.0)
 FOLLOW_DISTANCE_MAX_M = 30.0
+FOLLOW_DISTANCE_TOL_M = 1.0  # Planner tích phân ego-motion, bên chấm dùng vận tốc thật.
 FOLLOW_PATH_DEV_M = 0.8
 FOLLOW_GAP_M = (2.0, 50.0)
 _FOLLOW_KINDS = ("CAR", "TRUCK")
+
+
+def _own_lines_back(c, conf_ego: float) -> bool:
+    """Hai vạch làn mình đủ tin trở lại: mốc đặt lại quãng bám xe (M5)."""
+    return bool(c.lane_boundaries is not None and (c.inputs_ok or {}).get("lane_model", True)
+                and all(c.lane_boundaries[k][0] == LineStatus.MEASURED and c.lane_boundaries[k][1] >= conf_ego
+                        for k in EGO_LINES))
+
+
+def _follow_distance_case(name: str) -> bool:
+    return name.startswith(("S22b", "S22-b-", "F25-b-S22b-"))
 
 
 def _follow_coast(log, truth, cycles, following, cal) -> Criterion:
@@ -1295,20 +1369,21 @@ def _follow_coast(log, truth, cycles, following, cal) -> Criterion:
     tested = False
     bad = 0
     distance = last_step = 0.0
-    distance_case = log.scenario.name.startswith(("S22b", "S22-b-"))
+    distance_case = _follow_distance_case(log.scenario.name)
     for i, c in enumerate(cycles):
+        if _own_lines_back(c, cal.get("conf_ego", 0.0)):
+            distance = 0.0
         if following[i]:
             start = None
             last_step = log.speed[truth.index(c.t0_us)] * PLANNER_PERIOD_US * 1e-6
             distance += last_step
             continue
         if lane_usable(c, cal):
-            start, distance = None, 0.0
+            start = None
             continue
         if i > 0 and following[i - 1]:
-            if not distance_case or distance + last_step >= FOLLOW_DISTANCE_MAX_M:
+            if not distance_case or distance + last_step >= FOLLOW_DISTANCE_MAX_M - FOLLOW_DISTANCE_TOL_M:
                 start = c.t0_us
-            distance = 0.0
         if start is None:
             continue
         elapsed = c.t0_us - start
@@ -1375,10 +1450,45 @@ def _follow_path_criteria(log, truth, cycles, following, cal) -> list[Criterion]
     ]
 
 
-def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criterion]:
-    """Chấm điều kiện vào và duy trì FOLLOW trên ground truth, LeadTarget và LongitudinalPlan mà
-    planner nhận.
+def _follow_entry_path_ok(c: PlannerCycle, truth: _Truth, limit: float) -> bool:
+    """M1 (và path hợp lệ của M2): độ lệch path LCC so với tâm làn gốc trong DEVIATION_WINDOW_S nhỏ hơn
+    `limit`. Path thiếu, không hợp lệ hoặc không hữu hạn thì không thoả.
     """
+    traj = c.lcc_trajectory
+    if not (c.lcc_status.path_valid and traj is not None and traj.header.valid and _nonfinite(traj, "") is None):
+        return False
+    path, _ = _path_truth(replace(c, trajectory=traj), truth, truth.log.road, None)
+    near = [abs(d) for point, d in zip(traj.points, path.d) if point.time_from_start <= DEVIATION_WINDOW_S]
+    return bool(near and max(near) < limit)
+
+
+def follow_gap_info(log: RunLog, cycles) -> dict:
+    """Chỉ để báo cáo, không ảnh hưởng kết luận (không có requirement): sai số LeadTarget.gap so với
+    khe hở thật trên các chu kỳ FOLLOW. Khe hở thật dùng cùng định nghĩa với bên chấm cũ (đầu xe = trục
+    trước + BODY_OVERHANG_M), có thể lệch vài dm so với cảm biến theo profile.
+    """
+    if not log.scenario.traffic or any(c.lcc_status is None for c in cycles):
+        return {}
+    truth = _Truth(log)
+    traffic = Traffic(log.road, tuple(log.scenario.traffic))
+    err, outside, n = 0.0, 0, 0
+    for c in cycles:
+        if c.lcc_status.lcc_mode != LccMode.FOLLOW or c.lead_target is None or not c.lead_target.message.header.valid:
+            continue
+        msg = c.lead_target.message
+        lead = next((v for v in traffic.at(c.t0_us * 1e-6) if v.id == msg.id), None)
+        if lead is None:
+            continue
+        pf = log.road.project(*truth.front[truth.index(c.t0_us)][:2])
+        gap = lead.s - 0.5 * lead.length - (pf.s + BODY_OVERHANG_M)
+        n += 1
+        err = max(err, abs(msg.gap - gap))
+        outside += not FOLLOW_GAP_M[0] <= gap <= FOLLOW_GAP_M[1]
+    return {"follow_gap_error_max_m": err, "follow_gap_truth_outside_cycles": outside, "follow_gap_cycles": n}
+
+
+def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criterion]:
+    """Chấm điều kiện vào và duy trì FOLLOW từ ground truth và input planner nhận."""
     cal = cal or {}
     if not cycles or any(c.lcc_status is None for c in cycles):
         return []
@@ -1390,17 +1500,19 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
     mode = [c.lcc_status.lcc_mode for c in cycles]
     following = [m == LccMode.FOLLOW for m in mode]
     entry, entry_loose, keep_ok = [False] * n, [False] * n, [True] * n
-    # M1 bên trong planner không quan sát được đầy đủ; dùng offset LeadTarget với biên rõ để tránh
-    # chấm nhầm ca sát ngưỡng.
+    budget_exhausted = [False] * n
+    # Chỉ PP-SWR-170 cần có dấu hiệu path khả thi khi chưa thấy planner phát path FOLLOW.
     free = 0.5 * (log.road.lane_width - log.vehicle_width) - cal.get("dlc_offset_min", 0.3)
     m1_limit = min(FOLLOW_PATH_DEV_M, free)
     lines_back = [False] * n
-    entry_id, driven = None, 0.0
+    entry_id, driven = None, 0.0  # driven: tổng quãng ở FOLLOW từ lần gần nhất hai vạch đủ tin (M5).
     for i, c in enumerate(cycles):
         if c.lane_boundaries is None or c.inputs_ok is None:
             continue
-        both = all(c.lane_boundaries[k][0] == LineStatus.MEASURED and c.lane_boundaries[k][1] >= conf_ego for k in EGO_LINES)
-        lines_back[i] = both and c.inputs_ok.get("lane_model", True)
+        lines_back[i] = _own_lines_back(c, conf_ego)
+        if lines_back[i]:
+            driven = 0.0
+        budget_exhausted[i] = driven >= FOLLOW_DISTANCE_MAX_M
         lost = not lane_usable(c, cal)
         k = truth.index(c.t0_us)
         speed = log.speed[k]
@@ -1413,10 +1525,12 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
             driven += speed * PLANNER_PERIOD_US * 1e-6
             if entry_id is not None and usable:
                 m_ok = m_ok and msg.id == entry_id and msg.classification.name in _FOLLOW_KINDS
-            keep_ok[i] = m_ok and driven < FOLLOW_DISTANCE_MAX_M and (usable or i == 0 or not following[i - 1])
+            # M1 và phần "có path bám hợp lệ" của M2: path LCC phát ở chu kỳ đó (PP-SWR-172).
+            keep_ok[i] = (m_ok and driven < FOLLOW_DISTANCE_MAX_M and (usable or i == 0 or not following[i - 1])
+                          and _follow_entry_path_ok(c, truth, m1_limit))
             entry_id = entry_id if entry_id is not None else (msg.id if usable else None)
         else:
-            driven, entry_id = 0.0, None
+            entry_id = None
         if not (lost and _state(c, ActiveFunction.LCC) == RequestState.REQUEST and usable and m_ok
                 and plan is not None and msg.id == plan.target_id and msg.classification.name in _FOLLOW_KINDS):
             continue
@@ -1430,16 +1544,20 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
         pr = log.road.project(rear[0], rear[1], pf.s)
         after = traffic.at(c.t0_us * 1e-6 + 0.1)
         ahead = next((v for v in after if v.id == lead.id), lead)
-        gap = lead.s - 0.5 * lead.length - (pf.s + BODY_OVERHANG_M)
-        conditions = (FOLLOW_GAP_M[0] <= gap <= FOLLOW_GAP_M[1] and abs(lead.d - pr.d) < lat_max
+        # V2 dùng khe hở trong LeadTarget mà planner nhận.
+        conditions = (FOLLOW_GAP_M[0] <= msg.gap <= FOLLOW_GAP_M[1] and abs(lead.d - pr.d) < lat_max
                       and abs(ahead.d - lead.d) / 0.1 < vlat_max)
-        entry[i] = bool(conditions and abs(lead.d) < 0.8 * m1_limit)
-        entry_loose[i] = bool(conditions and abs(lead.d) < 1.25 * m1_limit)
+        entry[i] = bool(conditions and abs(lead.d) < 0.8 * m1_limit
+                        and driven < FOLLOW_DISTANCE_MAX_M - FOLLOW_DISTANCE_TOL_M)
+        if i > 0 and following[i] and not following[i - 1]:
+            entry_loose[i] = bool(conditions and _follow_entry_path_ok(c, truth, m1_limit)
+                                  and driven < FOLLOW_DISTANCE_MAX_M + FOLLOW_DISTANCE_TOL_M)
     # PP-SWR-170 yêu cầu vào FOLLOW trong một chu kỳ. Không suy ngược điều kiện nội bộ M1 và M2 từ
     # chu kỳ đã rời FOLLOW.
     late = sum(1 for i in range(1, n - 1) if entry[i] and not entry[i - 1] and not any(following[i:i + 2]))
     held = sum(entry)
-    wrong_entry = sum(1 for i in range(1, n) if following[i] and not following[i - 1] and not entry_loose[i]
+    wrong_entry = sum(1 for i in range(1, n) if following[i] and not following[i - 1]
+                      and (budget_exhausted[i] or not entry_loose[i])
                       and (cycles[i].inputs_ok or {}).get("lane_model", True) is not None
                       and cycles[i].lane_boundaries is not None)
     stay = sum(1 for i in range(2, n) if following[i] and following[i - 1] and not keep_ok[i] and not keep_ok[i - 1])
@@ -1474,6 +1592,7 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
 
 
 def longitudinal_criteria(log: RunLog, cycles) -> list[Criterion]:
+    cycles = [_planner_continuity_cycle(c) for c in cycles]  # Trong pha nhập làn chấm output LCC song song.
     follow_bad = follow_n = lost_bad = lost_n = drop_bad = drop_n = range_bad = range_n = 0
     t = np.asarray(log.t_us)
     prev_valid = False
@@ -1574,6 +1693,57 @@ def _unseen_line_criterion(cycles, episodes, requests, cal) -> Criterion:
                      first_fail_s=cycles[bad[0].start].t0_us * 1e-6 if bad else None)
 
 
+# Euro NCAP Lane Departure Collisions v1.2 mục 5.2.1.1.1: tốc độ quay vô lăng cho phép theo v_lat
+# [m/s -> °/s], áp khi góc vô lăng đổi từ 5° và tốc độ từ 70 km/h; vị trí xét 2 s sau DTLE nhỏ nhất.
+NCAP_WHEEL_RATE_DPS = {0.2: 20.0, 0.3: 25.0, 0.4: 30.0, 0.5: 35.0, 0.6: 40.0}
+NCAP_WHEEL_CHANGE_MIN_DEG = 5.0
+NCAP_RATE_WINDOW_US = 100_000
+NCAP_CORRECTION_DELAY_US = 2_000_000
+NCAP_FAMILIES = ("S31", "S32", "S33", "S34")
+
+
+def _ncap_driveability(truth, start_us, stop_us, side) -> dict | None:
+    """Chỉ số thông tin về cảm nhận người lái, không phải tiêu chí đạt hay trượt."""
+    log = truth.log
+    scenario = log.scenario
+    v_lat = scenario.notes.get("departure_v_lat_mps")
+    if v_lat is None or len(log.wheel_angle) != len(log.t_us):
+        return None
+    lo, hi = truth.index(start_us), truth.index(stop_us)
+    wheel = np.degrees(np.asarray(log.wheel_angle[lo:hi + 1]) * log.steering_ratio)
+    stamps = truth.t[lo:hi + 1]
+    ahead = np.searchsorted(stamps, stamps + NCAP_RATE_WINDOW_US)
+    usable = ahead < len(stamps)
+    rate = (np.abs(wheel[ahead[usable]] - wheel[usable]) / ((stamps[ahead[usable]] - stamps[usable]) * 1e-6))
+    out = {"wheel_angle_change_deg": float(np.max(np.abs(wheel - wheel[0]))),
+           "wheel_rate_max_dps": float(np.max(rate)) if len(rate) else None,
+           "wheel_rate_limit_dps": NCAP_WHEEL_RATE_DPS.get(round(float(v_lat), 2))
+           if scenario.speed_mps >= 70 / 3.6 - 1e-6 else None,
+           "wheel_rate_applies": False, "correction_distance_m": None, "correction_limit_m": None}
+    out["wheel_rate_applies"] = (out["wheel_rate_limit_dps"] is not None
+                                 and out["wheel_angle_change_deg"] >= NCAP_WHEEL_CHANGE_MIN_DEG)
+    road = log.road
+    index = 0 if side == Side.LEFT else 1
+    sign = 1 if side == Side.LEFT else -1
+    hint, lowest, lowest_us = None, np.inf, None
+    edge = scenario.notes.get("departure_boundary") == "edge"
+    for t_us, (x, y, _) in zip(truth.t[lo:], truth.front[lo:]):
+        p = road.project(x, y, hint)
+        hint = p.s
+        value = _dlc(log, p, side, edge=edge)
+        if value < lowest:
+            lowest, lowest_us = value, int(t_us)
+    later = None if lowest_us is None else lowest_us + NCAP_CORRECTION_DELAY_US
+    layout = road.layout
+    boundary = layout.edges[index] if edge else layout.markings[1 + index]
+    if later is not None and later <= truth.t[-1] and boundary is not None:
+        here = road.project(*truth.rear_at(later)[:2])
+        # d: khoảng từ biên phía trôi tới tâm xe lúc bắt đầu ca; xe không được bật ra xa hơn mức đó.
+        out["correction_distance_m"] = float(sign * (boundary.offset_m - here.d))
+        out["correction_limit_m"] = float(sign * (boundary.offset_m - scenario.start_offset_m))
+    return out
+
+
 def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_times):
     log, cycles = truth.log, truth.log.cycles
     expected = log.scenario.notes.get("expect_intervention")
@@ -1599,6 +1769,7 @@ def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_ti
             issue(ISSUE_NOT_JUDGED, f"{expected}: thiếu REQUEST đến planner{side}")
         elif (any(not any(e.request is r and e.function == function for e in episodes)
                   and not _refused_unseen_line(cycles, function, r, cal)
+                  and not _resumes_after_loss(cycles, function, r)
                   for r in expected_requests)
               or any(_phase(c, function) == InterventionPhase.ACTIVE and not _valid(c) for c in cycles)):
             issue(ISSUE_REQUIREMENT, f"{expected}: có REQUEST nhưng thiếu path can thiệp hợp lệ", "PP-SWR-030")
@@ -1684,7 +1855,7 @@ def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_ti
     lower("PP-SWR-084", "DLC nhỏ nhất ở hai phía khi LKA hoặc ELK COMPLETED [m]", completed_dlcs, 0)
     upper("PP-SWR-084", "Lệch tâm khi LKA hoặc ELK COMPLETED [m]", completed_offsets, 2 * cal["d_end"])
     lower("PP-SWR-085", "DLC phía đối diện qua bàn giao EPS [m]", opposite_dlcs, 0)
-    upper("PP-SWR-094", "DLC thật giảm lại lớn nhất sau điểm nhỏ nhất của lần can thiệp [m]", reversals, DLC_REVERSAL_MAX_M)
+    upper("PP-SWR-094", "DLC thật giảm lại lớn nhất sau khi bắt đầu hồi phục [m]", reversals, DLC_REVERSAL_MAX_M)
     lower("PP-SWR-086", "DTLE vạch nhỏ nhất [m]", dtle_mark, MARK_DTLE_MIN_M)
     lower("PP-SWR-086", "DTLE mép đường nhỏ nhất [m]", dtle_edge, EDGE_DTLE_MIN_M)
     eps_delay = getattr(log.scenario, "eps_delay_s", None)
@@ -1698,6 +1869,12 @@ def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_ti
           [] if gap is None else [gap], OTHER_CAR_GAP_MIN_M)
     result.info["interventions"] = details
     result.info["late_elk_request_dlc_m"] = late_dlcs
+    if details and log.scenario.name.startswith(NCAP_FAMILIES):
+        first = details[0]
+        driveability = _ncap_driveability(
+            truth, first["start_us"], first["end_us"] or int(truth.t[-1]), Side[first["side"]])
+        if driveability is not None:
+            result.info["ncap_driveability"] = driveability
     if no_impact is not None:
         result.info["no_impact"] = no_impact
     if dtle_lka:
@@ -1834,10 +2011,26 @@ def _score_fault_exposure(result: Result, log: RunLog) -> None:
     cycles = log.cycles
     if any(name.startswith("F24") for name in names):
         stamps = set(log.fault_frames.get("lane_model", []))
+        road_edge = [episode for episode in result.info.get("interventions", [])
+                     if episode["reason"] == "ROAD_EDGE"]
+        road_edge_host = any(name.startswith(("S6a", "S20d", "S20e"))
+                             or any(f"-{host}_" in name for host in ("S6a", "S20d", "S20e"))
+                             for name in names)
         exposure = next((c.t0_us for prev, c in zip(cycles, cycles[1:])
                          if (c.input_times or {}).get("lane_model", (None,))[0] in stamps
                          and prev.path_status is not None
                          and prev.path_status.active_function in INTERVENTION_FUNCTIONS), None)
+        if road_edge or road_edge_host:
+            edge_exposures = []
+            for episode in road_edge:
+                side = episode["side"].lower()
+                edge_stamps = set(log.fault_frames.get(f"road_edge_{side}", []))
+                end_us = episode["end_us"]
+                edge_exposures.extend(c.t0_us for c in cycles
+                                      if c.t0_us > episode["start_us"]
+                                      and (end_us is None or c.t0_us <= end_us)
+                                      and (c.input_times or {}).get("lane_model", (None,))[0] in edge_stamps)
+            exposure = min(edge_exposures, default=None)
         checks = [c for c in result.criteria if c.applicable and c.id in ("PP-SWR-085", "PP-SWR-086")]
         judged = exposure is not None and len({c.id for c in checks}) == 2 and log.scenario.loop == "closed"
         result.info["fault_exposure_s"] = None if exposure is None else exposure * 1e-6
@@ -1869,6 +2062,75 @@ def _score_fault_exposure(result: Result, log: RunLog) -> None:
             add_issue(result, ISSUE_NOT_JUDGED, "F25: chưa xác nhận lỗi LeadTarget tới planner sau khi vào FOLLOW")
 
 
+def _score_lead_handover_exposure(result: Result, truth: _Truth, cal: dict) -> None:
+    log = truth.log
+    lead, *other = log.scenario.traffic
+    departure = lead.lateral_motion
+    expected_id = other[0].id if other else 0
+    first_follow = handover = None
+    distance = 0.0
+    for c in log.cycles:
+        if c.lane_boundaries is None or lane_usable(c, cal) or c.lcc_status is None:
+            continue
+        following = c.lcc_status.lcc_mode == LccMode.FOLLOW
+        if following:
+            distance += log.speed[truth.index(c.t0_us)] * PLANNER_PERIOD_US * 1e-6
+        if c.lead_target is None or c.longitudinal_plan is None:
+            continue
+        target = c.lead_target.message
+        plan = c.longitudinal_plan.message
+        if not (c.inputs_ok or {}).get("longitudinal_plan") or target.id != plan.target_id:
+            continue
+        usable = bool((c.inputs_ok or {}).get("lead_target"))
+        if first_follow is None and following and target.id == lead.id and usable:
+            first_follow = c.t0_us
+        if (first_follow is not None and handover is None and departure is not None
+                and c.t0_us >= round(departure.start_s * 1e6) and target.id == expected_id
+                and (usable if expected_id else not target.header.valid)):
+            handover = c.t0_us
+    result.info["lead_handover"] = {"first_follow_us": first_follow, "handover_us": handover,
+                                    "target_id": expected_id if handover is not None else None,
+                                    "distance_follow_m": distance}
+    if first_follow is None or (departure is not None and handover is None):
+        add_issue(result, ISSUE_NOT_JUDGED,
+                  "S27: thiếu FOLLOW xe đầu hoặc thiếu chuyển mục tiêu đã đồng bộ trong đoạn mất vạch")
+
+
+def _score_inflection_exposure(result: Result, truth: _Truth, episodes) -> None:
+    log = truth.log
+    distance = curvature = 0.0
+    inflection_s = None
+    for segment in log.scenario.segments:
+        end = segment.curvature_end
+        if segment.kind == "clothoid" and curvature * end < 0:
+            inflection_s = distance + segment.length * curvature / (curvature - end)
+            break
+        distance += segment.length
+        curvature = end
+    cross_us = None
+    if inflection_s is not None:
+        hint = None
+        for c in log.cycles:
+            x, y, _ = truth.rear_at(c.t0_us)
+            p = log.road.project(x, y, hint)
+            hint = p.s
+            if p.s >= inflection_s:
+                cross_us = c.t0_us
+                break
+    expected = log.scenario.notes.get("expect_intervention")
+    side = log.scenario.notes.get("departure_side")
+    during = cross_us is not None and any(
+        e.function.name == expected and e.request is not None
+        and e.request.message.side.name.lower() == side
+        and log.cycles[e.start].t0_us <= cross_us
+        and (e.stop == len(log.cycles) or cross_us < log.cycles[e.stop].t0_us)
+        for e in episodes
+    )
+    result.info["inflection"] = {"s_m": inflection_s, "cross_us": cross_us, "during_intervention": during}
+    if not during:
+        add_issue(result, ISSUE_NOT_JUDGED, "S28: chưa đi qua điểm đổi chiều cong trong lần can thiệp yêu cầu")
+
+
 def score_standalone(result: Result, scope: set[str]) -> None:
     failed = {c.id for c in result.criteria if c.id in scope and c.applicable and not c.passed}
     failed.update(i["requirement"] for i in result.issues
@@ -1882,11 +2144,54 @@ def score_standalone(result: Result, scope: set[str]) -> None:
                                       "= 0", not failed, applicable=judged or bool(failed)))
 
 
+SIGHT_LABEL_TOL_M = 5.0
+
+
+def _over_sight_share(log: RunLog, cycles, truth: _Truth) -> float:
+    """Tỉ lệ chu kỳ LCC lái nhanh hơn tốc độ theo tầm nhìn (PP-TS-034). Chỉ gắn nhãn, không chấm."""
+    seen = [c for c in cycles if _hwa(c) and c.lane_view_reported is not None]
+    over = sum(sight_distance(log.speed[truth.index(c.t0_us)])
+               > min(c.lane_view_reported, RANGE_AHEAD_M) + SIGHT_LABEL_TOL_M for c in seen)
+    return over / len(seen) if seen else 0.0
+
+
+def _score_lane_merge(result: Result, evidence: LaneMergeEvidence | None, notes: dict) -> None:
+    if evidence is None:
+        return
+    result.info["lane_merge"] = asdict(evidence)
+    expected = notes.get("merge_expected")
+    # Chấm xe và stand-in nhập làn, không chấm planner: ghi vào result.system, không vào issues.
+    # UN R171 §6.2.3. Chỉ chấm trong bài thử tích hợp có quyền đổi làn.
+    if expected and evidence.max_lateral_accel_mps2 > 3.5:
+        add_system_issue(result, "ADAS-LE-001", "Gia tốc ngang của xe vượt 3,5 m/s² trong ca hết làn")
+    if expected and evidence.max_lateral_jerk_mps3 > 5.0:
+        add_system_issue(result, "ADAS-LE-002", "Jerk ngang của xe trong 0,5 s vượt 5 m/s³ trong ca hết làn")
+    deadline = notes.get("merge_complete_by_station_m")
+    for time_s, rid, text in (
+        (evidence.first_edge_contact_s, "ADAS-LE-003", "Thân xe vượt mép đường trong ca hết làn"),
+        (evidence.first_vehicle_contact_s, "ADAS-LE-004", "Thân xe chạm xe khác trong ca hết làn"),
+        (evidence.unresolved_limit_s, "ADAS-LE-005", "Xe tới giới hạn giữ làn trước khi nhập hoặc dừng"),
+    ):
+        if time_s is not None:
+            add_system_issue(result, rid, text, first_fail_s=time_s)
+    if expected == "merge" and evidence.merge_completed_s is None:
+        add_system_issue(result, "ADAS-LE-005", "Xe chưa nhập hoàn toàn vào làn đích")
+    elif (deadline is not None and evidence.merge_completed_station_m is not None
+          and evidence.merge_completed_station_m >= deadline):
+        add_system_issue(result, "ADAS-LE-005", f"Thân xe nhập làn sau mốc kiểm chứng s = {deadline:g} m")
+    elif expected == "stop" and not evidence.stopped_before_limit:
+        add_system_issue(result, "ADAS-LE-005", "Xe chưa dừng trước giới hạn của làn ban đầu")
+    elif evidence.merge_completed_s is None and not evidence.stopped_before_limit:
+        add_system_issue(result, "ADAS-LE-005",
+                         "Kết thúc ca hết làn khi xe chưa nhập xong hoặc dừng trong hành lang")
+
+
 def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result:
+    cal = calibration if calibration is not None else requirement_parameters()
+    merge_evidence = lane_merge_evidence(log, cal["free_space_min"])
     log = lane_relative(log)
     road, truth = log.road, _Truth(log)
     geometry = road.layout.geometry
-    cal = calibration if calibration is not None else requirement_parameters()
     cycles = log.cycles
     t_s = np.array([c.t0_us * 1e-6 for c in cycles])
     valid = np.array([_valid(c) for c in cycles])
@@ -2031,24 +2336,26 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     cont = [0.0, 0.0, 0.0]
     intervention_starts = {e.start for e in episodes}
     override_cycles = _overriding(cycles)
+    continuity_cycles = [_planner_continuity_cycle(c) for c in cycles]
     for i in range(1, len(cycles)):
-        if valid[i - 1] and valid[i] and finite[i - 1] and finite[i]:
+        before, after = continuity_cycles[i - 1:i + 1]
+        if _valid(before) and _valid(after) and finite[i - 1] and finite[i]:
             if i in intervention_starts:
                 continue  # PP-SWR-031 được kiểm qua PP-SWR-080 và 049 ở chu kỳ đầu can thiệp.
             if i in override_cycles:
                 continue
-            if not _same_planner_pair(cycles[i - 1], cycles[i]):
+            if not _same_planner_pair(before, after):
                 continue  # So tính liên tục trong cùng một planner. Việc arbitrator đổi nguồn path nằm ngoài phép đo (SRS 1.24).
-            if _lcc_holds_at_car(cycles[i]):
+            if _lcc_holds_at_car(after):
                 continue
-            for j, value in enumerate(_continuity(cycles[i - 1], cycles[i], truth)):
+            for j, value in enumerate(_continuity(before, after, truth)):
                 cont[j] = max(cont[j], value)
                 if value > 1.0:
                     mark(("PP-SWR-100", "PP-SWR-101", "PP-SWR-102")[j], t_s[i])
 
     # PP-SWR-018 cho phép báo tầm nhìn ngắn hơn, chỉ giới hạn phần báo dài quá HORIZON_TOL_S.
     horizon_err = -np.inf
-    for c, good in zip(cycles, finite):
+    for c, good in zip(continuity_cycles, finite):
         if not good or not _valid(c) or c.lane_view is None or c.lane_view_reported is None:
             continue
         t_p, x_p = _points(c.trajectory)[0], _points(c.trajectory)[1]
@@ -2071,11 +2378,11 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     judged_070 = hwa & ~overriding & (lane_wide_enough or geometry is not None)
     judged_051 = judged_070 & (need_max <= AYSMAX)
     if geometry is None:
-        narrow_flags = [bool(c.path_status.lane_too_narrow) for c in cycles if _valid(c)]
+        narrow_flags = [bool(c.path_status.lane_too_narrow) for c in continuity_cycles if _valid(c)]
         judge_narrow = not lane_wide_enough
     else:
         narrow_flags = []
-        for c in cycles:
+        for c in continuity_cycles:
             if _valid(c):
                 x, y, _ = truth.rear_at(c.t0_us)
                 station = road.project(x, y).s
@@ -2167,7 +2474,26 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
                 ratio = float(np.max(np.abs(p.d[far])) / np.max(np.abs(wrong)))
                 curvature_ratio = max(curvature_ratio, ratio)
 
-    big = _big_vehicles(log, cycles, paths, truth, cal["gap_truck_min"], cal.get("ttc_offset_start", 3.0), cal.get("t_offset_hold", 1.0))
+    big = _big_vehicles(log, cycles, paths, truth, cal["gap_truck_min"],
+                        cal.get("ttc_offset_start", 3.0), cal.get("t_offset_hold", 1.0),
+                        cal.get("dlc_offset_min", 0.3) + TRUCK_OFFSET_TARGET_M)
+    offset_max_066 = TRUCK_OFFSET_TARGET_M + OFFSET_TOLERANCE_M
+    offset_min_066 = TRUCK_OFFSET_TARGET_M - OFFSET_TOLERANCE_M
+
+    centre_peak = None
+    centre_family = log.scenario.name.split("-")[0]
+    if (centre_family in ("S1", "S2", "S1a", "S1b", "S1c", "S1d", "S1e", "S1f", "S1g",
+                          "S2a", "S2b", "S2c", "S2d", "S2e")
+            and not log.scenario.notes.get("faults") and np.any(hwa)):
+        last_us = log.t_us[-1]
+        if cycles[first_hwa].t0_us <= last_us - CENTER_HOLD_US:
+            hold_from = truth.index(last_us - CENTER_HOLD_US)
+            hint = None
+            centre_peak = 0.0
+            for x, y, _ in truth.rear[hold_from:]:
+                proj = road.project(x, y, hint)
+                hint = proj.s
+                centre_peak = max(centre_peak, abs(proj.d))
 
     compute_ms = np.array([c.compute_ns for c in cycles]) * 1e-6
     # Gộp histogram của suite từ số mẫu trong từng bin, không lấy trung bình các histogram.
@@ -2227,9 +2553,13 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
                   bool(big and big.other_065 <= OTHER_SIDE_OFFSET_M),
                   applicable=bool(big and np.isfinite(big.other_065))),
         Criterion("PP-SWR-066", "Lệch ngang lớn nhất của path khi dời vì đúng một xe lớn [m]",
-                  big.offset_066 if big else float("nan"), f"<= {cal['offset_truck'] + OFFSET_TOLERANCE_M:.2f}",
-                  bool(big and big.offset_066 <= cal["offset_truck"] + OFFSET_TOLERANCE_M),
+                  big.offset_066 if big else float("nan"), f"<= {offset_max_066:.2f}",
+                  bool(big and big.offset_066 <= offset_max_066),
                   applicable=bool(big and np.isfinite(big.offset_066))),
+        Criterion("PP-SWR-066", "Lệch trung bình 0–1 s lớn nhất theo hướng tránh xe lớn khi đủ khoảng trống [m]",
+                  big.attained_066 if big else float("nan"), f">= {offset_min_066:.2f}",
+                  bool(big and big.attained_066 >= offset_min_066),
+                  applicable=bool(big and np.isfinite(big.attained_066))),
         Criterion("PP-SWR-100", "Lệch ngang giữa hai path liên tiếp / ngưỡng của khoảng", cont[0],
                   "<= 1", cont[0] <= 1.0),
         Criterion("PP-SWR-101", "Lệch hướng giữa hai path liên tiếp / ngưỡng của khoảng", cont[1],
@@ -2242,6 +2572,9 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
                   wheel_rate_max, f"<= {log.max_steering_wheel_rate}",
                   wheel_rate_max <= log.max_steering_wheel_rate),
     ]
+    if centre_peak is not None:
+        criteria.append(Criterion("PP-SWR-071", "Lệch tâm thật lớn nhất của xe trong 1 s cuối [m]",
+                                  centre_peak, f"<= {CENTRED_M}", centre_peak <= CENTRED_M))
     widening = _widening_dlc(log, road)
     if widening is not None:
         criteria.append(widening)
@@ -2326,8 +2659,9 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     if intervention_enabled:
         criteria.append(over_refusal(cycles, log.scenario.notes.get("expected_outcome"),
                                      log.init_result == 0, cal, lcc_enabled=lcc_enabled))
-    criteria.extend(fault_reaction_criteria(cycles, cal.get("T_coast", 1.0), cal))
+    criteria.extend(fault_reaction_criteria(continuity_cycles, cal.get("T_coast", 1.0), cal))
     criteria.extend(boundary_fallback_criteria(log, cycles, cal))
+    info["over_sight_share"] = _over_sight_share(log, cycles, truth)
     result = Result(log.scenario.name, log.seed, criteria, targets, info)
     if log.planner_only:
         result.info["planner_only"] = log.planner_only
@@ -2336,6 +2670,7 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     result.criteria.extend(switch_criteria(log, cycles, cal))
     result.criteria.extend(planner_criteria(cycles, cal))
     result.criteria.extend(follow_criteria(log, cycles, cal))
+    result.info.update(follow_gap_info(log, cycles))
     adas = adas_requests(log)
     if adas is not None:
         result.info["adas_requests"] = adas
@@ -2352,7 +2687,12 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
         if missing:
             result.info["faults_not_injected"] = missing
     _score_fault_exposure(result, log)
-    if (log.scenario.name.startswith(("S22b", "S22-b-"))
+    _score_lane_merge(result, merge_evidence, log.scenario.notes)
+    if log.scenario.name.startswith("S27"):
+        _score_lead_handover_exposure(result, truth, cal)
+    if log.scenario.name.startswith("S28"):
+        _score_inflection_exposure(result, truth, episodes)
+    if (_follow_distance_case(log.scenario.name)
             and not any(c.id == "PP-SWR-173" and c.applicable for c in result.criteria)):
         add_issue(result, ISSUE_NOT_JUDGED, "S22b: chưa quan sát FOLLOW tới giới hạn 30 m rồi hết cửa sổ T_coast")
     from eval import labels
@@ -2376,4 +2716,5 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
         result.targets.clear()
         result.case_failures.clear()
         result.issues.clear()
+        result.system.clear()
     return result

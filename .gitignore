@@ -24,6 +24,7 @@ venv/
 
 # Local project files
 /CLAUDE.md
+/AGENTS.md
 /docs/reference/
 /web/data/review-comments/
 /tmp_present/

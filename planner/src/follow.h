@@ -15,6 +15,7 @@
 #define PP_FOLLOW_GAP_MIN_M (2.0)
 #define PP_FOLLOW_GAP_MAX_M (50.0)
 #define PP_FOLLOW_PATH_DEV_M (0.8)
+#define PP_FOLLOW_M1_LAST_POINT (10U)  /* Điểm 1,0 s trên lưới 0,1 s. */
 #define PP_FOLLOW_SPEED_MAX_MPS (60.0 / 3.6)
 #define PP_FOLLOW_WHEEL_ANGLE_MAX_RAD (0.3490658503988659)
 #define PP_FOLLOW_DISTANCE_MAX_M (30.0)
@@ -41,6 +42,7 @@ typedef struct {
     bool active;
     uint32_t id;
     double distance_m;
+    double loss_m;  /* Quãng đã đi ở FOLLOW từ lần gần nhất L1, R1 đủ tin (M5). */
 } pp_follow_state_t;
 
 void pp_follow_reset(pp_follow_state_t *st);
@@ -48,6 +50,7 @@ void pp_follow_reset(pp_follow_state_t *st);
 typedef struct {
     uint64_t t0_us;
     bool lane_trusted;
+    bool own_lines_trusted;  /* Cả L1 và R1 đủ tin. */
     const pp_reference_line_t *lane_ref;
     bool moved;
     pp_motion_t since_last;

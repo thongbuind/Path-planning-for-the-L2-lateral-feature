@@ -7,13 +7,25 @@ from sim.stand_ins.driver import DriverSpec
 from sim.stand_ins.scripted import RequestEvent
 from sim.vehicle.profiles import PROFILES
 
+BODY_OVERHANG_M = 1.0   # Phần nhô trước và sau, như bên chấm.
+
 
 def configure(
     scenario: Scenario, *, side: str, v_lat_mps: float, radius_m: float, gap_m: float,
     boundary: str, target: str, steer_start_s: float, torque_nm: float, wind_n: float,
     bank_grade: float, indicated: bool, passive_hands_on: bool, late_request: bool,
     repeats: tuple = (), repeat_trigger: str | None = None, torque_windows: tuple = (),
+    target_offset_m: float = 1.5, impact_pct: float | None = None, impact_ref: str = "edge",
 ) -> Scenario:
+    """target_offset_m là khoảng từ mép trong vạch tới tâm xe mục tiêu. impact_pct là điểm va chạm
+    của Euro NCAP Lane Departure Collisions v1.2 mục 1.2.1 (ngược chiều: % bề rộng xe mình; vượt:
+    % chiều dài xe mình tính từ đuôi); None giữ cách đồng bộ của LSS 7.2.4. impact_ref là điểm
+    chuẩn ngang của mục tiêu: mép gần (ô tô) hoặc tâm (xe máy).
+    """
+    if impact_ref not in ("edge", "centre") or not isfinite(target_offset_m) or target_offset_m <= 0:
+        raise ValueError("invalid target reference or offset")
+    if impact_pct is not None and not (isfinite(impact_pct) and 0 <= impact_pct <= 150):
+        raise ValueError("impact percentage must be within 0 to 150")
     if side not in ("left", "right") or boundary not in ("marking", "edge"):
         raise ValueError("unknown departure side or boundary")
     if target not in ("none", "oncoming", "overtaking"):
@@ -68,13 +80,25 @@ def configure(
             raise ValueError("target heading disagrees with the encounter type")
         # Theo LSS 7.2.4.3–4, xe ngược chiều gặp ở mép trước với độ chồng 10%; xe vượt tới trục
         # sau của VUT.
-        tgt_d = hazard.offset_m + sign * 1.5
-        front = profile.wheelbase + 1.0
-        overlap = 0.1 * profile.width_with_mirrors if oncoming else 0.0
-        after_arc = (gap_m + 1.5 - obj.width / 2 + overlap - front * sin(yaw)) / v_lat_mps
+        tgt_d = hazard.offset_m + sign * target_offset_m
+        front = profile.wheelbase + BODY_OVERHANG_M
+        reference = target_offset_m - (obj.width / 2 if impact_ref == "edge" else 0.0)
+        if not oncoming:
+            overlap = 0.0
+        elif impact_pct is None:
+            overlap = 0.1 * profile.width_with_mirrors
+        else:
+            overlap = (1 - impact_pct / 100) * profile.width_with_mirrors
+        after_arc = (gap_m + reference + overlap - front * sin(yaw)) / v_lat_mps
         meet = release_s + after_arc
         rear_s = scenario.start_s + speed * steer_start_s + radius_m * sin(yaw) + speed * cos(yaw) * after_arc
-        aligned = rear_s + front * cos(yaw) if oncoming else rear_s
+        if oncoming:
+            aligned = rear_s + front * cos(yaw)
+        elif impact_pct is None:
+            aligned = rear_s
+        else:
+            length = profile.wheelbase + 2 * BODY_OVERHANG_M
+            aligned = rear_s + (impact_pct / 100 * length - BODY_OVERHANG_M) * cos(yaw)
         target_s0 = aligned - obj.direction * (obj.length / 2 + obj.speed * meet)
         if not 0 <= target_s0 < sum(s.length for s in scenario.segments):
             raise ValueError("synchronized target starts outside the road")
@@ -92,6 +116,7 @@ def configure(
         elk = FunctionRequest(RequestState.REQUEST, request_side, 0.0,
                               ElkReason.OVERTAKING, CancelReason.NONE)
         events = (RequestEvent(round(at_s * 1e6), (off, off, elk)),)
-    notes = {**scenario.notes, "departure_side": side, "departure_v_lat_mps": v_lat_mps}
+    notes = {**scenario.notes, "departure_side": side, "departure_v_lat_mps": v_lat_mps,
+             "departure_boundary": boundary}
     return replace(scenario, start_offset_m=offset, driver=driver, traffic=traffic,
                    request_events=events, notes=notes)

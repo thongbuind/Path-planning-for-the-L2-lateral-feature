@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SAD` |
-| Phiên bản | 1.16 |
+| Phiên bản | 1.19 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-23 |
+| Cập nhật | 2026-11-28 |
 
 ## 1. Purpose and scope {#design-scope}
 
@@ -96,6 +96,7 @@ Tổng xấu nhất từ camera tới bánh xe (dòng 1 đến 8, chưa kể dò
 | Hai vạch L1, R1 đủ tin | Tâm làn là trung bình hai đa thức | PP-SWR-050 |
 | Mất một vạch | Vạch còn lại dời một nửa bề rộng làn nhớ được | PP-SWR-123 |
 | Mất hai vạch làn mình, còn biên khác đủ tin | Suy tâm làn từ vạch L2, R2 và mép đường: mỗi biên cộng khoảng cách nhớ được tới tâm làn, kết hợp theo phương sai. Khoảng cách nhớ được chỉ cập nhật khi hai vạch làn mình đủ tin. Chỉ LCC được lái trên tâm làn suy ra | PP-SWR-047, 147, 148; PP-ADR-011; T2 |
+| Thiếu offset đã học, hai mép xác định được hành lang một làn | LCC dựng tâm suy ra từ trung tuyến hai mép đủ tin | PP-SWR-147, 148; PP-PR-100; T2 |
 | Mất hai vạch làn mình, không còn biên khác, có xe trước đủ điều kiện (chỉ LCC planner) | Bám xe trước tối đa 30 m, `lcc_mode = FOLLOW` (mục 6.3). `T_coast` chưa tính | PP-SWR-124, 170 đến 177; PP-ADR-018 |
 | Không còn biên đủ tin, không bám xe | Bám path cũ, đưa về `base_link` mới, tối đa `T_coast`, rồi `path_valid = false` | PP-SWR-124; PP-ADR-009 |
 | Tâm làn gốc | T2 giữ reference line cuối cùng có hai vạch L1, R1 đủ tin, dời theo ego-motion; dùng để đo điều kiện vào và duy trì bám xe | PP-SWR-170 đến 172; T12 |
@@ -241,7 +242,7 @@ Phép tính sai số của tâm làn gốc sau 30 m ở Appendix A.7.
 | Kết thúc | COMPLETED, REQUEST rời, tài xế ghi đè hoặc không còn đủ điều kiện; không có mốc cắt thời lượng | Như LKA | PP-SWR-032, 036, 037, 046 |
 | Giới hạn | a_y ≤ 3,0; a_y thêm vào ≤ 1,5 m/s²; jerk ≤ 5 m/s³ | a_y ≤ 4,0; a_y thêm vào ≤ 3,0 m/s²; jerk ≤ 10 m/s³ | PP-SWR-110 đến 115 |
 
-LKA và ELK dùng quintic trong mọi bản build. T7 của LCC là một generator theo contract chung, chọn lúc build qua `PP_T7` (Software Detailed Design mục 10).
+LKA và ELK dùng quintic trong mọi bản build. Bản bàn giao LCC dùng Quintic theo contract T7 chung. Lab chọn ứng viên qua `PP_T7` (Software Detailed Design mục 10).
 
 ### 7.1 Kết thúc can thiệp {#design-completion}
 
@@ -360,7 +361,7 @@ Một bộ calibration cho mọi xe. Giá trị khởi đầu là điểm xuất
 | `heading_end` | ° | 0,5 | 0,3–1,0 | ≥ 0 | PP-SWR-032, 090 |
 | `ay_add_end` | m/s² | 0,2 | 0,1–0,3 | ≥ 0 | PP-SWR-032, 090 |
 | `T_end_hold` | s | 0,5 | 0,3–1,0 | ≥ 0 | PP-SWR-032, 090 |
-| `T_end_margin` | s | 0,1 | 0–0,3 | 0–0,4 | PP-SWR-032, 090 |
+| `T_end_margin` | s | 0,25 | 0–0,3 | 0–0,4 | PP-SWR-032, 090 |
 | `T_lka` | s | 1,25 | 1,0–2,5 | > 0 | Pha chặn đà của LKA. PP-SWR-110, 112, 114. Target 081, 087 |
 | `T_elk` | s | 0,75 | 0,5–2,0 | > 0 | Pha chặn đà của ELK. PP-SWR-111, 113, 115. Target 082 |
 | `T_return` | s | 4,0 | 3,0–5,0 | > 0 | Pha về tâm của LKA, ELK. PP-SWR-085, 094. Target 081, 082 |
@@ -436,22 +437,8 @@ T = 2 s vượt jerk 5 m/s³; T = 4 s đưa xe ra gần vạch hơn (còn 0,10�
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 0.5 | 2026-11-09 | Mục 6.1: thiết kế chi tiết ACC chạy thử. Thêm nguồn ISO 15622:2018 |
-| 0.6 | 2026-11-10 | Lane Model gửi ba làn và mép đường riêng; suy tâm làn từ vạch làn bên và mép đường (PP-ADR-011); offset tính theo bề rộng xe |
-| 1.0 | 2026-11-10 | Refactor thành Software Architecture and Design, baseline BL1. Thêm thành phần, bảng calibration parameter, công thức offset cho mọi bề rộng làn và xe; chốt mọi ô của arbitration state; schema chuyển sang Interface Control Document; ACC chạy thử chuyển sang Software Qualification Test Specification; phép tính gom vào Appendix A; bỏ nhãn trạng thái và việc mở |
-| 1.1 | 2026-11-10 | Cycle sequence dòng 5: PathStatus cũng gửi tới Lateral Controller, khớp Interface Control Document 1.1 |
-| 1.2 | 2026-11-10 | Mục 4.2: planner tự tính trạng thái ngang (PP-ADR-014) |
-| 1.3 | 2026-11-11 | Truy vết của `lateral_limit_reached`, `delta_ay`, `T_flag` theo SRS 1.3 |
-| 1.4 | 2026-11-11 | Thêm mục 6.2 chiến lược tốc độ trong cua (R171 5.3.7.1.3) và mục 8.3 bậc suy giảm (R79 Annex 6, 3.4.3), gom từ các mục đã có |
-| 1.5 | 2026-11-11 | T8: offset theo khoảng hở tới xe lớn và `gap_truck_min` (PP-ADR-008 mới); thêm `gap_truck_min` |
-| 1.6 | 2026-11-12 | T9 tách pha và chọn lại khi hủy. ELK mép đường dùng biên trực tiếp và `conf_edge`. Kiểm điều kiện kết thúc theo chu kỳ |
-| 1.7 | 2026-11-13 | Mục LKA, ELK: dòng Thời lượng tối đa thay bằng điều kiện kết thúc; giới hạn của `T_lka`, `T_elk` bỏ ≤ 10 s (PP-SWR-083 obsolete, PP-TS-016) |
-| 1.8 | 2026-11-16 | A.3: ngưỡng PP-SWR-102 là 0,0012 1/m (SRS 1.21). Lý do: mentor nới PP-SWR-100 đến 102 |
-| 1.9 | 2026-11-16 | A.3: so với ngưỡng đoạn 0–1 s của PP-SWR-102 (SRS 1.22) |
-| 1.10 | 2026-11-16 | Mục 4.2: điểm đầu chuyển dần từ path cũ sang trạng thái đo (PP-ADR-004 D). Mục 11: `stitch_reset` 0,2 → 0,1 m, dải 0,05–0,2 m; thêm `stitch_soft_min`. Lý do: PP-TS-021 V7 (20261116-1748-study-PP-TS-021-8726b80) |
-| 1.11 | 2026-11-17 | Mục 4.2, 7: LKA, ELK bắt đầu từ trạng thái đo, chu kỳ đầu không trộn với path cũ (SRS 1.23, PP-PR-062) |
-| 1.12 | 2026-11-18 | Hai planner (PP-ADR-016). Mục 3: bảng hai planner, thành phần Lead trail, arbitrator trong cycle sequence và latency chain. Mục 5: Arbitration đổi thành Intervention selection của LKA/ELK planner, bỏ nhánh HWA. Mục 6: dời tâm một xe lớn 10 cm, hai xe lớn giữ cân bằng, xe ở làn bên kia chặn dời; mục 6.3 bám xe trước. Mục 7: đích tâm làn, điều kiện kết thúc thêm `d_end`, `v_lat_end` = 0,15 m/s; mục 7.2 hành lang can thiệp. Mục 8, 10: bậc suy giảm FOLLOW, edge case 17 đến 19. Mục 11: thêm `d_end`, `offset_truck`, `follow_lat_max`, `follow_vlat_max`; bỏ `dlc_target_lka`. Appendix A.7. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24). Ảnh hưởng: PP-SWR-030 đến 049, 055, 065, 066, 084, 093, 094, 170 đến 178, 180, 181 |
-| 1.13 | 2026-11-18 | Mục 7: path LKA, ELK hai pha (PP-ADR-021). Mục 7.2: hành lang lọc nhiễu lane model. Mục 11: thêm `T_end_margin`, `T_return`; đổi giá trị `T_lka`, `T_elk`. Lý do: PP-TS-026, PP-PR-071, 072 |
-| 1.14 | 2026-11-23 | Mục 6.2, 9: trần a_y của path LCC là aysmax + `ay_margin_hwa`. Mục 11: thêm `ay_margin_hwa` (khởi đầu 0,1 m/s²); giới hạn của `ay_add_max_hwa` theo PP-SWR-001 mới. Lý do: PP-TS-020 V1a, SRS 1.26 |
-| 1.15 | 2026-11-23 | Mục 11: `T_return_object` 1,5 s, thêm `d_return_object` 0,2 m. Lý do: PP-TS-030 V2 |
-| 1.16 | 2026-11-23 | Mục 7: T7 của LCC là generator theo contract chung, chọn qua `PP_T7`. Lý do: PP-TS-031 GĐ 1 |
+| 0.5–1.7 | 2026-11-09–2026-11-13 | Baseline BL1; hoàn thiện các thành phần, calibration, reference line, dời tâm, tầm nhìn và can thiệp LKA/ELK (PP-ADR-011, 014; PP-TS-016). |
+| 1.8–1.13 | 2026-11-16–2026-11-18 | Điều chỉnh liên tục path và stitching; tách hai planner, bổ sung bám xe, hành lang và can thiệp hai pha theo mentor (PP-TS-021, 026; PP-PR-062, 071, 072). |
+| 1.14–1.17 | 2026-11-23–2026-11-26 | Điều chỉnh giới hạn a_y, đường về sau tránh xe và contract generator; quét `T_end_margin` (PP-TS-020, 030, 031). |
+| 1.18 | 2026-11-26 | Mục 11: `T_end_margin` 0,25 s, quét lại trên bộ chỉnh có ca ghép (PP-PR-095): không báo sớm như 0,3 s, báo muộn ít hơn |
+| 1.19 | 2026-11-28 | Mục 4 bổ sung hành lang LCC từ hai mép đường (PP-PR-100) |

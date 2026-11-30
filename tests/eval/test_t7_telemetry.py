@@ -1,4 +1,4 @@
-"""Tóm tắt telemetry T7 (eval/telemetry.py) và giới hạn slot của lab (research/generators/bench/slots.py)."""
+"""Tóm tắt telemetry T7 (eval/telemetry.py) và giới hạn slot của lab (research/generator/bench/slots.py)."""
 
 import ctypes
 import math
@@ -8,7 +8,7 @@ from pathlib import Path
 from eval import telemetry
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "research" / "generators" / "bench"))
+sys.path.insert(0, str(ROOT / "research" / "generator" / "bench"))
 import slots  # noqa: E402
 
 

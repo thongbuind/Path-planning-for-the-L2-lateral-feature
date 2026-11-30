@@ -7,6 +7,7 @@
 #define PP_FOOT_ITERATIONS (3U)
 #define PP_FOOT_MAX_M (5.0)
 #define PP_STRAIGHT_KAPPA (1.0e-9)
+#define PP_EDGE_GEOMETRY_TOL_M (1.0e-6)
 #define PP_NODE_FOOT_ITERATIONS (4U)
 #define PP_NODE_FOOT_MIN_SCALE (0.1)  /* Khi 1 - kappa d quá nhỏ, chỉ tiến theo tiếp tuyến. */
 
@@ -155,9 +156,55 @@ static void move_memory(pp_boundary_memory_t *m, const pp_motion_t *motion)
     move_track(&m->previous, motion);
 }
 
+enum { OUTER_EDGE_LEFT = 2U, OUTER_EDGE_RIGHT = 3U };
+
 static const uint32_t OUTER_INDICES[PP_OUTER_BOUNDARIES] = {
-    PP_LINE_L2, PP_LINE_R2, PP_EDGE_LEFT, PP_EDGE_RIGHT,
+    PP_LINE_L2, PP_LINE_R2, [OUTER_EDGE_LEFT] = PP_EDGE_LEFT, [OUTER_EDGE_RIGHT] = PP_EDGE_RIGHT,
 };
+
+/* Giữ vạch đối diện khi một vạch ego nhảy ra chỗ vạch ngoài vừa mất. Cửa sổ xác nhận
+ * chỉ cho biết ứng viên ổn định, nên không đủ để xác nhận ứng viên này thuộc làn ego. */
+static bool reject_outer_alias(pp_reference_memory_t *mem, const pp_lane_at_t0_t *lane,
+                               size_t side, const pp_motion_t *motion, const pp_calibration_t *cal)
+{
+    const pp_boundary_t *ego = &lane->boundary[PP_LINE_L1 + side];
+    const pp_boundary_t *opposite = &lane->boundary[PP_LINE_R1 - side];
+    bool *alias = &mem->outer_alias[side];
+    const pp_line_track_t *old_ego = &mem->line[side].accepted;
+    const pp_line_track_t *old_outer = &mem->outer[side].track.accepted;
+    const double sign = side == 0U ? 1.0 : -1.0;
+    if (*alias) {
+        if (!line_trusted(ego, cal->conf_ego)) {
+            return false;
+        }
+        if (consistent(ego, old_ego, cal)) {
+            *alias = false;
+            return false;
+        }
+        if (line_trusted(opposite, cal->conf_ego)) {
+            const double heading = atan(0.5 * (ego->poly.c[1] + opposite->poly.c[1]));
+            const double width = sign * (ego->poly.c[0] - opposite->poly.c[0]) * cos(heading);
+            const double noise = sqrt(ego->variance[0] + opposite->variance[0]
+                                      + (double)cal->sigma_mem0 * cal->sigma_mem0);
+            if (fabs(width - mem->width) <= (double)cal->k_jump * noise) {
+                *alias = false;
+            }
+        }
+        return *alias;
+    }
+    if (motion != NULL && mem->width_valid && old_outer->valid && old_ego->valid
+        && lane->boundary[OUTER_INDICES[side]].status == PP_LINE_STATUS_LOST
+        && line_trusted(ego, cal->conf_ego)
+        && sign * (ego->poly.c[0] - old_ego->poly.c[0]) > 0.0
+        && !consistent(ego, old_ego, cal)
+        && line_trusted(opposite, cal->conf_ego)
+        && consistent(opposite, &mem->line[1U - side].accepted, cal)) {
+        pp_line_track_t moved_outer = *old_outer;
+        move_track(&moved_outer, motion);
+        *alias = consistent(ego, &moved_outer, cal);
+    }
+    return *alias;
+}
 
 static void update_outer(pp_reference_memory_t *mem, const pp_lane_at_t0_t *lane,
                          const pp_motion_t *motion, const pp_calibration_t *cal, double dt,
@@ -221,6 +268,63 @@ static void infer_centre(const pp_reference_memory_t *mem, const pp_lane_at_t0_t
         out->inferred = true;
         out->valid = true;
     }
+}
+
+static void infer_edge_pair(const pp_lane_at_t0_t *lane, const pp_calibration_t *cal,
+                            const bool trusted[PP_OUTER_BOUNDARIES], double edge_view_min,
+                            pp_reference_line_t *out)
+{
+    const pp_boundary_t *left = &lane->boundary[PP_EDGE_LEFT];
+    const pp_boundary_t *right = &lane->boundary[PP_EDGE_RIGHT];
+    const double lo = fmax(left->view_start, right->view_start);
+    const double hi = fmin(left->view_end, right->view_end);
+    if (edge_view_min <= 0.0 || !trusted[OUTER_EDGE_LEFT] || !trusted[OUTER_EDGE_RIGHT]
+        || line_trusted(&lane->boundary[PP_LINE_L2], cal->conf_inferred)
+        || line_trusted(&lane->boundary[PP_LINE_R2], cal->conf_inferred)
+        || !lane->lane_width_measured || !isfinite(lane->lane_width)
+        || lane->lane_width < PP_LANE_WIDTH_MIN_M || lane->lane_width > PP_LANE_WIDTH_MAX_M
+        || lo > edge_view_min || hi < edge_view_min || hi <= lo
+        || left->poly.c[0] <= 0.0 || right->poly.c[0] >= 0.0) {
+        return;
+    }
+
+    /* Hai mép đường có thể bao nhiều làn. Kiểm bề rộng với số đo của làn ego và giữ tầm nhìn chung. */
+    pp_cubic_t centre;
+    for (uint32_t k = 0U; k < PP_CUBIC_TERMS; k++) {
+        if (!isfinite(left->variance[k]) || left->variance[k] < 0.0
+            || !isfinite(right->variance[k]) || right->variance[k] < 0.0) {
+            return;
+        }
+        centre.c[k] = 0.5 * (left->poly.c[k] + right->poly.c[k]);
+    }
+    const double variance = left->variance[0] + right->variance[0];
+    if (!isfinite(variance)) {
+        return;
+    }
+    const double width_tol = fmin(0.5 * PP_LANE_WIDTH_MIN_M, (double)cal->k_jump * sqrt(variance))
+                             + PP_EDGE_GEOMETRY_TOL_M;
+    double width_min = INFINITY;
+    const double samples[] = {0.0, edge_view_min, 0.5 * (edge_view_min + hi), hi};
+    for (size_t i = 0U; i < sizeof(samples) / sizeof(samples[0]); i++) {
+        const double x = samples[i];
+        const double width = (pp_cubic_value(&left->poly, x) - pp_cubic_value(&right->poly, x))
+                             / hypot(1.0, pp_cubic_slope(&centre, x));
+        if (!(width >= PP_LANE_WIDTH_MIN_M - PP_EDGE_GEOMETRY_TOL_M
+              && width <= PP_LANE_WIDTH_MAX_M + PP_EDGE_GEOMETRY_TOL_M
+              && fabs(width - lane->lane_width) <= width_tol)) {
+            return;
+        }
+        width_min = fmin(width_min, width);
+    }
+
+    out->centre = centre;
+    out->width = width_min;
+    out->view_start = lo;
+    out->view_end = hi;
+    out->var_c2 = 0.25 * (left->variance[2] + right->variance[2]);
+    out->var_c3 = 0.25 * (left->variance[3] + right->variance[3]);
+    out->inferred = true;
+    out->valid = true;
 }
 
 static void coast(pp_reference_memory_t *mem, const pp_motion_t *motion,
@@ -292,7 +396,8 @@ static void recover_ego_pair(pp_lane_at_t0_t *lane, const pp_reference_memory_t 
 
 void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
                               const pp_motion_t *cycle_motion, const pp_calibration_t *cal,
-                              double vehicle_width, double dt, pp_reference_line_t *out)
+                              double vehicle_width, double edge_view_min, double dt,
+                              pp_reference_line_t *out)
 {
     const pp_boundary_t *left = &lane->boundary[PP_LINE_L1];
     const pp_boundary_t *right = &lane->boundary[PP_LINE_R1];
@@ -304,6 +409,7 @@ void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
     /* Qua vạch làm đổi slot, ví dụ R1 thành L1. Ghép vạch trước khi chuyển lịch sử để dùng lại
      * cùng frame camera được. */
     if ((lane->lane_change == PP_SIDE_LEFT) || (lane->lane_change == PP_SIDE_RIGHT)) {
+        (void)memset(mem->outer_alias, 0, sizeof(mem->outer_alias));
         const bool rightward = lane->lane_change == PP_SIDE_RIGHT;
         const size_t crossed = rightward ? 1U : 0U;
         const size_t shared = 1U - crossed;
@@ -316,10 +422,13 @@ void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
             move_memory(&mem->line[crossed], cycle_motion);
         }
     }
-    const bool left_ok = check_line(&mem->line[0], left, cal, (double)cal->conf_ego, dt,
-                                    &out->line_rejected[0]);
-    const bool right_ok = check_line(&mem->line[1], right, cal, (double)cal->conf_ego, dt,
-                                     &out->line_rejected[1]);
+    const bool same_lane = lane->lane_change == PP_SIDE_NONE;
+    out->line_rejected[0] = same_lane && reject_outer_alias(mem, lane, 0U, cycle_motion, cal);
+    out->line_rejected[1] = same_lane && reject_outer_alias(mem, lane, 1U, cycle_motion, cal);
+    const bool left_ok = !out->line_rejected[0]
+        && check_line(&mem->line[0], left, cal, (double)cal->conf_ego, dt, &out->line_rejected[0]);
+    const bool right_ok = !out->line_rejected[1]
+        && check_line(&mem->line[1], right, cal, (double)cal->conf_ego, dt, &out->line_rejected[1]);
     const pp_reference_line_t *measured_ref = NULL;
 
     /* Khi bề rộng cặp vạch nằm ngoài ODD, giữ vạch cho tâm làn khớp bộ nhớ. Không cập nhật bề rộng
@@ -372,15 +481,19 @@ void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
     /* Vạch bị loại vì không nhất quán có thể là nhiễu thoáng qua. COAST trên đường trực tiếp trước
      * khi infer (PP-PR-052). */
     const bool suspected = out->line_rejected[0] || out->line_rejected[1];
-    const bool may_infer = !left_ok && !right_ok && mem->width_valid;
-    if (may_infer && !suspected) {
-        infer_centre(mem, lane, outer_trusted, out);
-    }
-    if (!out->valid) {
+    if (!out->valid && suspected) {
         coast(mem, cycle_motion, cal, dt, out);
     }
-    if (!out->valid && may_infer && suspected) {
-        infer_centre(mem, lane, outer_trusted, out);
+    if (!out->valid && !left_ok && !right_ok) {
+        if (mem->width_valid) {
+            infer_centre(mem, lane, outer_trusted, out);
+        }
+        if (!out->valid) {
+            infer_edge_pair(lane, cal, outer_trusted, edge_view_min, out);
+        }
+    }
+    if (!out->valid && !suspected) {
+        coast(mem, cycle_motion, cal, dt, out);
     }
 
     if (out->valid && !out->coasting) {

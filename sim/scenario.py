@@ -8,6 +8,9 @@ from sim.faults.sensor import SensorFault
 from sim.runtime.clock import ClockFault
 from sim.stand_ins.driver import DriverSpec
 from sim.stand_ins.scripted import RequestEvent
+from sim.sensors.junction_camera import JunctionCameraConfig
+from sim.world.junction import Junction
+from sim.world.signals import SignalProgram
 from sim.world.traffic import TrafficSpec
 from sim.world.road import RoadLayout, Segment
 
@@ -30,8 +33,12 @@ class Scenario:
     # Khi có ACC, speed_mps là tốc độ đặt. ignore_limits vẫn chạy ACC nhưng không đọc
     # LateralLimits.
     acc: str = "off"
+    # Tốc độ đặt của ACC khi khác tốc độ ban đầu; None là bằng tốc độ ban đầu.
+    acc_set_mps: float | None = None
     camera_view_m: float = 80.0
     camera_view_start_m: float = 0.0
+    object_rear_view_m: float = 80.0
+    lane_merge_preview_m: float = 0.0  # Tầm phủ của nguồn bản đồ cho tính năng nhập làn SIL.
     hwa_view_gate: bool = False
     camera_latency_ms: float = 100.0  # Thời gian từ lúc chụp đến lúc phát LaneModel và ObjectList.
     camera_jitter_ms: float = 0.0
@@ -56,11 +63,19 @@ class Scenario:
     eps_delay_s: float | None = None  # Chỉ đổi độ trễ EPS thật của ca. VehicleConfig gửi planner giữ giá trị danh định.
     perception_noise_scale: float = 1.0
     object_list_on_empty_road: bool = False
+    # Giao lộ: mô tả bất biến và cấu hình camera; chuỗi ego vẫn là segments/road_layout.
+    junction: Junction | None = None
+    junction_camera: JunctionCameraConfig | None = None
+    signals: tuple[SignalProgram, ...] = ()
 
     def __post_init__(self) -> None:
         if self.adas_mode not in ("scripted", "A", "B"):
             raise ValueError("invalid ADAS mode")
         if self.request_events and self.adas_mode != "scripted":
             raise ValueError("request events require scripted ADAS mode")
+        if not 0 <= self.lane_merge_preview_m < float("inf") or not 0 < self.object_rear_view_m < float("inf"):
+            raise ValueError("invalid lane merge sensor coverage")
         if self.loop not in ("closed", "open"):
             raise ValueError("loop must be closed or open")
+        if (self.junction is None) != (self.junction_camera is None):
+            raise ValueError("junction and junction_camera go together")

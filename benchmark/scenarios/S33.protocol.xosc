@@ -1,0 +1,1229 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S33 protocol" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S33.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-70-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-70-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-70-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-70-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-70-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-70-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-70-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-70-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-80-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-80-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-80-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-80-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-80-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-80-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-80-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-80-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-90-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-90-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-90-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-90-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-90-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-90-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-90-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-90-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-100-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-100-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-100-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-100-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-100-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-100-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-oncoming-100-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-oncoming-100-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="oncoming" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="90.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-70-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-70-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-70-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-70-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-70-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-70-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-70-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-70-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-70-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-70-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-70-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-70-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-80-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-80-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-80-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-80-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-80-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-80-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-80-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-80-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-80-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-80-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-80-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-80-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-90-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-90-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-90-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-90-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-90-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-90-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-90-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-90-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-90-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-90-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-90-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-90-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-100-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-100-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-100-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-100-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-100-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-100-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-100-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-100-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-100-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-100-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-100-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-100-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-110-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-110-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-110-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-110-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-110-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-110-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-110-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-110-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-110-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-110-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-110-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-110-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="30.555555555555557" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-120-2" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-120-2" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="36.111111111111114" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.2" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.7" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-120-3" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-120-3" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="36.111111111111114" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-120-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-120-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="36.111111111111114" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-120-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-120-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="36.111111111111114" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-120-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-120-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="36.111111111111114" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-overtaking-120-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-overtaking-120-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="33.333333333333336" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="36.111111111111114" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="false" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="1200.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-70-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-70-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-70-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-70-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-70-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-70-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-70-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-70-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-80-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-80-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-80-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-80-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-80-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-80-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-80-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-80-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="22.22222222222222" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-90-4" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-90-4" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-90-5" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-90-5" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.5" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.75" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-90-6" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-90-6" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.6" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.6" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="ldc-car-intentional-90-7" />
+            <ParameterAssignment parameterRef="description" value="Euro NCAP LDC ldc-car-intentional-90-7" />
+            <ParameterAssignment parameterRef="protocol" value="Euro NCAP LDC" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="departure_target" value="overtaking" />
+            <ParameterAssignment parameterRef="target_speed_mps" value="27.77777777777778" />
+            <ParameterAssignment parameterRef="target_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.7" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.53" />
+            <ParameterAssignment parameterRef="indicated" value="true" />
+            <ParameterAssignment parameterRef="departure_radius_m" value="800.0" />
+            <ParameterAssignment parameterRef="target_offset_m" value="1.5" />
+            <ParameterAssignment parameterRef="impact_pct" value="25.0" />
+            <ParameterAssignment parameterRef="impact_ref" value="edge" />
+            <ParameterAssignment parameterRef="target_width_m" value="1.9" />
+            <ParameterAssignment parameterRef="target_length_m" value="4.8" />
+            <ParameterAssignment parameterRef="target_category" value="car" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

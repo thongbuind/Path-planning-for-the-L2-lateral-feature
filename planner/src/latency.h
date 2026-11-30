@@ -35,6 +35,7 @@ typedef struct {
 typedef struct {
     pp_boundary_t boundary[PP_BOUNDARIES];
     double lane_width;
+    bool lane_width_measured;
     pp_side_t lane_change;
 } pp_lane_at_t0_t;
 

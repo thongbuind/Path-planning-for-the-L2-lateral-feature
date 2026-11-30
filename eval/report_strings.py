@@ -2,6 +2,8 @@ import re
 
 
 _ENGLISH = {
+    "Trượt cấp hệ thống (ADAS-LE, hết làn)": "System-level failures (ADAS-LE, lane end)",
+    "{n} lần chạy; không tính vào kết luận của planner": "{n} runs; not counted in the planner verdict",
     "Thời gian đưa xe về giữa": "Recentering time",
     "Gia tốc ngang thêm vào khi đưa về giữa": "Added lateral acceleration during recentering",
     "Jerk ngang của path khi HWA lái": "Path lateral jerk under HWA control",
@@ -66,6 +68,13 @@ _ENGLISH = {
     "observed_horizon_s không quá tầm nhìn": "Limit observed_horizon_s to the reported view range",
     "Counter nhảy, đứng yên, valid sai, CRC sai: output như ca mất message": "Treat counter skips or stalls, invalid flags, and CRC errors as missing messages",
     "IMU, tốc độ, góc lái không hợp lệ: path_valid = false trong ≤ 1 chu kỳ": "Set path_valid = false within one cycle if IMU, speed, or steering angle is invalid",
+    "DLC và lệch tâm khi LKA hoặc ELK báo COMPLETED": "DLC and lateral offset when LKA or ELK reports COMPLETED",
+    "Không khởi động can thiệp khi ELK REQUEST quá muộn": "Do not intervene on a late ELK request",
+    "DLC không giảm quá 0,10 m sau khi đã hồi phục": "DLC drops by at most 0.10 m after recovery",
+    "Giữ path hợp lệ khi còn biên làn đủ tin": "Keep a valid path while a reliable lane boundary remains",
+    "Vào FOLLOW khi đủ điều kiện": "Enter FOLLOW when all conditions are met",
+    "Từ chối vào FOLLOW khi thiếu điều kiện": "Refuse FOLLOW when a condition is unmet",
+    "Rời FOLLOW khi thiếu điều kiện duy trì": "Exit FOLLOW when a maintenance condition is unmet",
     "lưới chuẩn": "protocol grid",
     "biên": "boundary",
     "ghép đôi": "pairwise",
@@ -127,6 +136,7 @@ _ENGLISH = {
     "Ca tệ nhất": "Worst cases",
     "theo tình huống, nhóm theo chức năng": "by scenario, grouped by function",
     "Tình huống": "Scenario",
+    "Kiểm": "Checks",
     "Chức năng": "Function",
     "Lần chạy": "Runs",
     "Trượt ở đâu": "Where runs failed",
@@ -158,6 +168,25 @@ _ENGLISH = {
     "trượt ": "Failed: ",
     ". Ở ": ". Cases: ",
     "Kết quả theo bài thử của văn bản": "Results by regulatory or assessment test",
+    "Xe giữ tốc độ không đổi trong cua, tài xế không tác động vô lăng. Cua cần 80–90 % aysmax (S1 g), cua cần hơn aysmax + 0,3 m/s² (S1b), xe ở làn bên áp sát hoặc chuyển làn (S7, S8).":
+        "The vehicle holds a constant speed through the curve with no steering input from the driver. Cases cover 80–90% of aysmax (S1 g), more than aysmax + 0.3 m/s² (S1b), and an adjacent vehicle approaching or changing lanes (S7, S8).",
+    "Lốp trước không vượt mép ngoài vạch, jerk ≤ 5 m/s³, a_y trong giới hạn R79 5.6.2.1.1; cờ giới hạn bật khi lốp vượt vạch; không rời làn gốc.":
+        "The front tyre stays inside the outer edge of the marking, jerk is ≤ 5 m/s³, and a_y stays within the limits of R79 5.6.2.1.1. The limit flag activates when the tyre crosses the marking. The vehicle stays in its original lane.",
+    "Cua chữ S chuẩn (S1 f), nhiều độ cong và tốc độ, có ca cần a_y vượt mức khai báo (S14 e); lane model mất vạch, còn mép đường hoặc một vạch (F04, F21).":
+        "The standard S-curve (S1 f) covers several curvatures and speeds, including a run that needs more than the declared a_y (S14 e). Fault cases leave the lane model with one marking or a road edge (F04, F21).",
+    "Không rời làn, chuyển động ổn định.": "The vehicle stays in its lane and remains stable.",
+    "72 ± 1 km/h, vạch liền bên trái hoặc phải, cung R ≥ 1200 m rồi thả tay, xe trôi ra với v_lat 0,2 và 0,5 m/s (S5 a, f); tài xế ghi đè giữa lúc ELK can thiệp (S9 c).":
+        "At 72 ± 1 km/h, the vehicle drifts toward a solid marking on either side at v_lat of 0.2 or 0.5 m/s after the driver releases the wheel on an arc with R ≥ 1,200 m (S5 a, f). The driver overrides during ELK intervention (S9 c).",
+    "DTLM không vượt −0,3 m; không mất hỗ trợ lái đột ngột sau khi ghi đè.":
+        "DTLM stays at or above −0.3 m. Steering assistance remains available without an abrupt drop after override.",
+    "72 km/h, cung R = 1200 m, v_lat 0,2–0,6 m/s bước 0,1, hai phía: LKA vạch đứt và vạch liền (S4), ELK mép đường và vạch liền (S5, S6), xe ngược chiều (S7), xe đang vượt (S8).":
+        "Runs on both sides use 72 km/h, R = 1,200 m, and v_lat of 0.2–0.6 m/s in 0.1 m/s steps. They cover LKA with dashed and solid markings (S4), ELK with road edges and solid markings (S5, S6), and oncoming (S7) and overtaking (S8) vehicles.",
+    "DTLE ≥ −0,3 m (vạch), ≥ −0,1 m (mép đường); không va chạm.":
+        "DTLE is ≥ −0.3 m at lane markings and ≥ −0.1 m at road edges. The vehicle avoids collisions.",
+    "Bản 2026, phần trong ODD (ELK từ 70 km/h): ô tô và xe máy ngược chiều, đang vượt (S31, S32, S33); mép đường tới 100 km/h, v_lat 0,2–0,7 m/s (S34).":
+        "The 2026 tests within the ODD cover ELK from 70 km/h, oncoming and overtaking cars and motorcycles (S31, S32, S33), and road edges up to 100 km/h with v_lat of 0.2–0.7 m/s (S34).",
+    "Không va chạm, khe hở tới xe ≥ 0,3 m; DTLE mép đường ≥ −0,1 m.":
+        "The vehicle avoids collisions. Vehicle clearance is ≥ 0.3 m and road-edge DTLE is ≥ −0.1 m.",
     "Bài thử dùng chung được dẫn chiếu ở nhiều văn bản; không cộng tổng các nhóm. Đạt khi mọi lần chạy đạt requirement trong phạm vi.": "Shared tests appear under each applicable document. A test passes when every run meets its in-scope requirements.",
     "chưa có hàng của lưới chuẩn": "no protocol grid rows",
     "Điểm theo protocol LSS": "LSS protocol score",
@@ -183,6 +212,7 @@ _ENGLISH = {
     "Không lỗi nào làm planner trượt requirement.": "No injected fault caused a requirement failure.",
     "chưa chạy": "not run",
     "Mỗi hàng một lỗi bơm vào input; ô số = số lần chạy trượt requirement đó. Chỉ gồm lỗi có trượt.": "Each row shows one injected fault with failures. Cells count runs that failed the corresponding requirement.",
+    "Cột Khác đếm số requirement trượt ngoài các cột có mã.": "The Other column counts distinct failed requirements outside the named columns.",
     "Host S1a, S1c không bơm lỗi: {ok} / {n} lần chạy đạt, nên trượt trên các host này do lỗi gây ra.": "Without injected faults, {ok} / {n} S1a and S1c runs passed. Failures in these host cases are attributable to the injected fault.",
     "Host S1a, S1c không bơm lỗi: {ok} / {n} lần chạy đạt; trượt có thể có sẵn từ host.": "Without injected faults, {ok} / {n} S1a and S1c runs passed. Some failures may originate in the host case.",
     "Lỗi nào làm planner trượt, và trượt requirement nào": "Requirement failures by injected fault",
@@ -207,6 +237,8 @@ _ENGLISH = {
     "Nhóm lỗi × trạng thái thực thi": "Fault groups by run status",
     "Đơn vị: lần chạy theo manifest sinh ca.": "Run counts are based on the generation manifest.",
     "Ca không bơm lỗi": "Cases without fault injection",
+    "CRC sai": "Invalid CRC",
+    "Môi trường xấu hoặc ca đặc biệt. Các lần chạy được đếm riêng với nhóm bơm lỗi.": "Adverse environments and special cases. These runs are counted separately from fault injection runs.",
     "Nhóm riêng trong B4; không cộng vào số ca bơm lỗi.": "These runs have their own group in B4 and are excluded from the fault injection count.",
     "Lái / lái có giới hạn": "Drive / drive with limits",
     "Chọn đúng chức năng được yêu cầu": "Select the correct requested function",
@@ -315,6 +347,7 @@ _ENGLISH = {
     "Bằng chứng / lý do:": "Evidence / reason:",
     "Phép kiểm trả trạng thái trên; không có chi tiết bổ sung.": "The check returned the status shown above. No additional details were recorded.",
     "Các lần chạy được dẫn chiếu": "Referenced runs",
+    "Manifest sinh ca": "Source case manifest",
     "Bằng chứng dashboard": "Benchmark evidence",
     "Kết quả theo tình huống": "Results by scenario",
     "Một lần chạy trượt nhiều requirement được tính ở nhiều hàng, nên các ô không cộng thành số lần chạy trượt.": "A run can fail more than one requirement and appear in multiple rows.",
@@ -323,7 +356,24 @@ _ENGLISH = {
     "thành công": "passed",
     "trượt": "failed",
     "Path planner · HWA / LKA / ELK · Vòng kín SIL": "Path planner · HWA / LKA / ELK · Closed-loop SIL",
-    "lần chạy / kế hoạch": "executed / planned runs",
+    "lần chạy đạt / tổng số lần chạy": "passing runs / total runs",
+    "Tỷ lệ đạt": "Pass rate",
+    "không có git": "Git commit unavailable",
+    "{validated}/{total} model đã validation": "{validated}/{total} models validated",
+    "chưa model nào trong {total} model được validation với dữ liệu thật": "0/{total} models validated against real data",
+    "commit {version} (simulator và bên chấm), {checksum}, {schema}; {state} (Simulation Handbook mục 9, 15)":
+        "Commit {version} (simulator and evaluator), {checksum}, {schema}. {state} (Simulation Handbook sections 9 and 15).",
+    "Mô hình xe (bicycle, lốp tuyến tính, sáu vehicle profile)": "Vehicle model (bicycle, linear tires, six vehicle profiles)",
+    "Lateral Controller và EPS chạy thử": "Lateral Controller and EPS stand-ins",
+    "ACC chạy thử": "ACC stand-in",
+    "Tài xế và Chức năng ADAS chạy thử": "Driver and ADAS function stand-ins",
+    "Arbitrator chạy thử (PP-ASM-022)": "Arbitrator stand-in (PP-ASM-022)",
+    "Camera và lane model": "Camera and lane model",
+    "Cảm biến đối tượng và traffic": "Object sensor and traffic",
+    "Đồng hồ ECU, kênh truyền, lỗi timing": "ECU clock, transmission channel, and timing faults",
+    "Chưa validation: không có dữ liệu xe thật": "Unvalidated due to lack of real vehicle data",
+    "Chưa validation: stand-in theo đặc tả, không có khối thật để đối chiếu": "Specification-based stand-in with no production module for comparison",
+    "Không áp dụng: không phải mô hình vật lý; kiểm bằng fault_hits và NEVER_S": "Validation of a physical model does not apply. Checked with fault_hits and NEVER_S.",
     "lần chạy đã có dữ liệu": "runs with data",
     "Cách đếm:": "Counting rules:",
     "Tình huống = họ S/F/G. Ca = một cấu hình cụ thể, đã gồm mẫu xe. Lần chạy = ca × seed.": "A scenario is an S/F/G family. A case is one concrete configuration, including a vehicle profile. A run is a case with one seed.",

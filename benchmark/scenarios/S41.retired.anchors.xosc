@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S41" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S41.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Cua tay áo R = 25 m, 20 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S41c.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Cua R = 60 m ở 50 km/h, vượt aysmax, khối dọc không giảm tốc" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S41d.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc" value="ignore_limits" />
+            <ParameterAssignment parameterRef="duration_s" value="20.0" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Cua khuất sau đỉnh dốc R = 60 m, camera thấy 25 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S41e.xodr" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+            <ParameterAssignment parameterRef="duration_s" value="20.0" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

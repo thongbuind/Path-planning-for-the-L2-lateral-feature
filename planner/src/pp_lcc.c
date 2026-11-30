@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "feasibility.h"
+#include "curve_preview.h"
+#include "lane_history.h"
 #include "follow.h"
 #include "generators/pp_t7.h"
 #include "offset.h"
@@ -21,6 +23,13 @@
 typedef struct {
     pp_core_state_t core;  /* Core phải là trường đầu để pp_core_init ép con trỏ state về đúng kiểu. */
     pp_t7_ws_t t7;
+#ifdef PP_T7_QUINTIC_DURATION
+    pp_width_history_t width_history;
+    double unimpeded_speed_mps;
+    pp_curve_preview_t preview;
+    pp_lane_history_t lane_history;
+    pp_lane_yaw_t yaw_memory;
+#endif
 #ifdef PP_T7_TELEMETRY
     pp_t7_telemetry_t t7_telemetry;
 #endif
@@ -82,6 +91,7 @@ static void update_recentering(pp_lcc_state_t *s, bool requested, bool hold_now,
 
 typedef struct {
     bool path_valid;
+    bool lane_too_narrow;
     pp_lcc_mode_t mode;
     double follow_distance;
     pp_reference_line_t ref;
@@ -192,7 +202,25 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
         pp_trajectory_point_t generated[PP_TRAJECTORY_POINTS];
         (void)memcpy(generated, out->points, sizeof(generated));
 #endif
+#ifdef PP_T7_QUINTIC_DURATION
+        double assistance[PP_TRAJECTORY_POINTS] = {0};
+        if (s->preview.ready && s->preview.distance_m >= f->camera_ref.view_end && goal->requested
+            && !goal->start_from_car && !follow && !ref->coasting && !ref->inferred) {
+            if (pp_curve_preview_may_support(measured.d - d_target, foot.kappa, speed.v[0], cal)) {
+                pp_curve_preview_support(&s->preview, &speed, &out->samples, assistance);
+            }
+        }
+        const double cruise_speed = (core->limit_flag.reached && goal->requested
+                                     && !goal->hold_now && !follow) ? speed.v[0] : 0.0;
+        const bool tracking_target = in->longitudinal_plan != NULL
+                                     && in->longitudinal_plan->target_id != 0U;
+        const double release_speed = tracking_target && goal->requested && !goal->hold_now && !follow
+                                     ? s->unimpeded_speed_mps : 0.0;
+        (void)pp_feasibility_limit_candidate(out->points, &out->samples, &candidate_limits,
+                                             &core->vehicle, fmax(cruise_speed, release_speed), assistance);
+#else
         (void)pp_feasibility_limit(out->points, &out->samples, &candidate_limits, &core->vehicle);
+#endif
 #ifdef PP_T7_TELEMETRY
         pp_t7_report(&s->t7, &s->t7_telemetry);
         s->t7_telemetry.t10_change_m = 0.0;
@@ -202,13 +230,21 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
             s->t7_telemetry.t10_change_m = fmax(s->t7_telemetry.t10_change_m, sqrt((dx * dx) + (dy * dy)));
         }
 #endif
+        /* FOLLOW chỉ quan sát đến lead. Cửa sổ continuity vẫn lấy từ LaneModel. */
+        const double x_limit = pp_core_continuity_limit(follow ? &f->camera_ref : ref);
         if (!goal->hold_now) {
-            /* FOLLOW chỉ quan sát đến lead. Cửa sổ continuity vẫn lấy từ LaneModel. */
-            const double x_limit = pp_core_continuity_limit(follow ? &f->camera_ref : ref);
             (void)pp_stitch_blend(&f->old, cal, wheelbase, x_limit,
                                   out->points);
         }
         (void)pp_feasibility_limit(out->points, &out->samples, &path_limits, &core->vehicle);
+        if (!goal->hold_now && in->function_requests != NULL
+            && in->function_requests->requests[PP_FUNCTION_LCC].state == PP_REQUEST_STATE_UNAVAILABLE) {
+            /* Sau khi nhả lái, kiểm lại T4 trên path đã ghép và giới hạn: hướng của điểm
+             * ghép đổi pháp tuyến dùng để đo lệch ngang. */
+            if (pp_stitch_blend(&f->old, cal, wheelbase, x_limit, out->points) < 1.0) {
+                (void)pp_feasibility_limit(out->points, &out->samples, &path_limits, &core->vehicle);
+            }
+        }
         pp_curve_limit_t camera_curve;
         pp_feasibility_check(out->points, &out->samples, &check);
         out->ay_need_max = fmax(check.ay_need_max, pp_ay_need_max(&f->camera_ref, &speed));
@@ -221,19 +257,76 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
     return ok;
 }
 
+static double current_lane_view_end(const pp_lane_at_t0_t *lane)
+{
+    double end = INFINITY;
+    bool ego_seen = false;
+    for (size_t k = PP_LINE_L1; k <= PP_LINE_R1; k++) {
+        const pp_boundary_t *line = &lane->boundary[k];
+        if (line->status != PP_LINE_STATUS_LOST) {
+            ego_seen = true;
+            end = fmin(end, line->present ? line->view_end : 0.0);
+        }
+    }
+    if (ego_seen) {
+        return end;
+    }
+    for (size_t k = 0U; k < PP_BOUNDARIES; k++) {
+        const pp_boundary_t *line = &lane->boundary[k];
+        if (line->status == PP_LINE_STATUS_MEASURED) {
+            end = fmin(end, line->present ? line->view_end : 0.0);
+        }
+    }
+    return end;
+}
+
 static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t *in,
                      pp_ego_motion_fn ego_motion, void *context, pp_lcc_cycle_t *out)
 {
     pp_frame_t f;
     (void)memset(out, 0, sizeof(*out));
     out->ay_limit = PP_LCC_LIMITS.ay_max;
-    pp_core_frame(&s->core, in, t0_us, ego_motion, context, &f);
+#ifdef PP_T7_QUINTIC_DURATION
+    pp_lane_model_t corrected_lane;
+    pp_usable_inputs_t corrected = *in;
+    if (in->lane_model && in->speed && in->speed->direction == PP_DIRECTION_FORWARD) {
+        corrected_lane = *in->lane_model;
+        pp_lane_history_correct(&s->lane_history, &corrected_lane, ego_motion, context, s->core.cal);
+        corrected.lane_model = &corrected_lane;
+    } else {
+        s->lane_history.valid = false;
+    }
+    in = &corrected;
+#endif
+    pp_core_frame(&s->core, in, t0_us, true, ego_motion, context, &f);
 #ifdef PP_T7_TELEMETRY
     (void)memset(&s->t7_telemetry, 0, sizeof(s->t7_telemetry));
     s->t7_telemetry.residual = NAN;
     s->t7_telemetry.slack = NAN;
 #endif
+#ifdef PP_T7_QUINTIC_DURATION
+    /* A lead track can disappear between ACC messages. Remember the recent
+     * unobstructed speed while following. On release, settle back to measured speed. */
+    if (!f.forward || !in->longitudinal_plan) {
+        s->unimpeded_speed_mps = 0.0;
+    } else if (s->unimpeded_speed_mps <= f.v) {
+        s->unimpeded_speed_mps = f.v;
+    } else if (in->longitudinal_plan->target_id == 0U) {
+        s->unimpeded_speed_mps += f.dt / (s->core.cal->tau_mem + f.dt) * (f.v - s->unimpeded_speed_mps);
+    }
+    pp_lane_correct_stitch_heading(&s->yaw_memory, &f, t0_us,
+                                  f.lane_ok ? in->lane_model->header.stamp_us : 0U, s->core.cal);
+    if (f.forward && f.lane_ok && f.moved && f.lane.lane_change == PP_SIDE_NONE) {
+        pp_curve_preview_update(&s->preview, &f.camera_ref, in->lane_model->header.stamp_us,
+                                f.since_last.dx, s->core.cal);
+    } else {
+        s->preview.ready = false;
+    }
+#endif
     if (!f.forward) {
+#ifdef PP_T7_QUINTIC_DURATION
+        s->width_history.valid = false;
+#endif
         pp_t7_reset(&s->t7);
         pp_offset_reset(&s->offset);
         pp_follow_reset(&s->follow);
@@ -266,6 +359,11 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     (void)memset(&fin, 0, sizeof(fin));
     fin.t0_us = t0_us;
     fin.lane_trusted = lane_trusted;
+    const pp_boundary_t *own_left = &f.lane.boundary[PP_LINE_L1];
+    const pp_boundary_t *own_right = &f.lane.boundary[PP_LINE_R1];
+    fin.own_lines_trusted = f.lane_ok && own_left->present && own_right->present
+        && own_left->status == PP_LINE_STATUS_MEASURED && own_right->status == PP_LINE_STATUS_MEASURED
+        && own_left->confidence >= (double)cal->conf_ego && own_right->confidence >= (double)cal->conf_ego;
     fin.lane_ref = &f.ref;
     fin.moved = f.moved;
     fin.since_last = f.since_last;
@@ -284,11 +382,11 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     const bool follow_possible = goal.requested && lane_lost && f.chassis_valid && !in->requests_timed_out
         && pp_follow_candidate(&s->follow, &fin, cal, &s->core.vehicle, &virtual_ref);
 
+    const double front_bumper = (double)s->core.vehicle.wheelbase + 1.0;
     if (f.ref.valid) {
-        const double wheelbase = (double)s->core.vehicle.wheelbase;
         goal.offset = pp_offset_update(&s->offset, in->object_list, &f.ref, f.v,
                                        (double)s->core.vehicle.vehicle_width,
-                                       wheelbase + 1.0, -1.0, cal, f.dt);
+                                       front_bumper, -1.0, cal, f.dt);
     }
 
     const bool path_available = f.chassis_valid && !in->requests_timed_out
@@ -305,6 +403,20 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
             (void)memset(out->points, 0, sizeof(out->points));
             ok = build_path(s, in, &f, &f.ref, false, &goal, out);
         }
+    }
+#ifdef PP_T7_QUINTIC_DURATION
+    const double min_width = (double)s->core.vehicle.vehicle_width + 2.0 * (double)cal->free_space_min;
+    const double front_time = f.v > 0.0 ? fmin(front_bumper / f.v, PP_TRAJECTORY_HORIZON_S) : 0.0;
+    const double handover_s = (double)PP_FUNCTION_REQUESTS_TIMEOUT_US / PP_US_PER_S
+                              + (double)s->core.vehicle.actuator_delay;
+    const bool narrow = pp_measured_lane_narrow(&s->width_history, f.lane_ok ? in->lane_model : NULL,
+                                               t0_us, min_width, front_time + handover_s, cal);
+    out->lane_too_narrow = !follow && narrow;
+#endif
+    out->lane_too_narrow = out->lane_too_narrow || (ok && out->ref.valid && out->ref.lane_too_narrow);
+    if (ok && !follow && f.lane_ok) {
+        /* Path có thể dùng biên dài hơn. PP-SWR-018 chỉ công bố phần quan sát được từ frame hiện tại. */
+        out->ref.view_end = fmin(out->ref.view_end, current_lane_view_end(&f.lane));
     }
     pp_follow_commit(&s->follow, follow, in->lead_target, fin.ds);
     out->path_valid = ok;
@@ -392,7 +504,7 @@ void pp_lcc_step(void *state,
             outputs->lcc_status.lcc_mode = cycle.mode;
             outputs->lcc_status.follow_distance = (float)cycle.follow_distance;
             outputs->lcc_status.lateral_limit_reached = outputs->lateral_limits.lateral_limit_reached;
-            outputs->lcc_status.lane_too_narrow = cycle.path_valid && cycle.ref.valid && cycle.ref.lane_too_narrow;
+            outputs->lcc_status.lane_too_narrow = cycle.lane_too_narrow;
         }
     }
 }

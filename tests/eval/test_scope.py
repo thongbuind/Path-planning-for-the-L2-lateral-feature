@@ -38,3 +38,48 @@ def test_case_scope_uses_the_real_host():
     injected = {"id": "z", "family": "G01", "host": "S1c", "anchor": None,
                 "scope_keys": [["S1", "c"], ["S1", "c", "F01", "c"]]}
     assert "PP-SWR-051" in matrix.case_scope(injected)
+
+
+def test_mentor_cases_include_the_new_qualification_criteria():
+    for run in (["S4b", "b"], ["S6", "a"], ["S21", "b"], ["S20", "d", "F24", "b"]):
+        assert {"PP-SWR-032", "PP-SWR-090"} <= matrix.scope(matrix.SCOPE, run)
+    assert "PP-SWR-071" in matrix.scope(matrix.SCOPE, ["S2", "a"])
+    assert "PP-SWR-066" in matrix.scope(matrix.SCOPE, ["S3b", "a"])
+    assert "PP-SWR-171" in matrix.scope(matrix.SCOPE, ["S22", "b", "F25", "b"])
+
+
+def test_scenario_and_fault_scope_honor_srs_anchor_lists():
+    for anchor in ("i", "k"):
+        qualified = matrix.scope(matrix.SCOPE, ["S30", anchor])
+        assert "PP-SWR-170" not in qualified  # MINOR: thu hẹp theo biến thể
+        assert "PP-SWR-171" in qualified
+    qualified = matrix.scope(matrix.SCOPE, ["S30", "j"])
+    assert "PP-SWR-170" in qualified
+    assert "PP-SWR-171" in qualified  # BLOCKER: cả họ cho kết luận
+    assert "PP-SWR-171" not in matrix.scope(matrix.SCOPE, ["S30", "j"], designed=True)  # độ phủ: biến thể thiết kế
+    assert "PP-SWR-170" in matrix.scope(matrix.SCOPE, ["S30", None])
+    assert "PP-SWR-093" in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "e"])
+    assert "PP-SWR-093" in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "f"])  # BLOCKER: cả họ
+    assert "PP-SWR-093" not in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "f"], designed=True)
+
+
+def test_variant_narrowing_only_for_minor_requirements():
+    from eval import severity
+    # BLOCKER, MAJOR: cả họ (SRS ghi 051 cho S30 g, h; 171 cho S22 b).
+    assert "PP-SWR-051" in severity.srs_scope("S30", "e")
+    assert "PP-SWR-171" in severity.srs_scope("S22", "a")
+    assert severity.level("PP-SWR-051") == severity.BLOCKER
+    # MINOR: chỉ biến thể được thiết kế (170 cho S22 a, c, d, e và S30 a, c, e, j, l, m, n).
+    assert severity.level("PP-SWR-170") == severity.MINOR
+    assert "PP-SWR-170" not in severity.srs_scope("S30", "i")
+    assert "PP-SWR-170" in severity.srs_scope("S30", "j")
+    # Ca lấy mẫu (anchor None) không thu hẹp.
+    assert "PP-SWR-170" in severity.srs_scope("S30", None)
+
+
+def test_coverage_scope_keeps_only_designed_variants():
+    from eval import severity
+    assert "PP-SWR-051" not in severity.srs_scope("S30", "e", designed=True)
+    assert "PP-SWR-051" in severity.srs_scope("S30", "g", designed=True)
+    assert "PP-SWR-171" not in severity.srs_scope("S22", "a", designed=True)
+    assert "PP-SWR-171" in severity.srs_scope("S22", "b", designed=True)

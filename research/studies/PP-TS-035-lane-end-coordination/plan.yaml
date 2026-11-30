@@ -1,0 +1,34 @@
+# Evaluation plan of PP-TS-035 (research/README.md, step 2). System-level test of the lane-end
+# stand-in (ADAS Function Specification 11.1, ADAS-LE-001 to 005); not a planner pass/fail verdict.
+# Planner requirements on S42 (PP-SWR-051, 063) are judged as usual and reported separately.
+# V1 was implemented and S42 drafts were seen before this plan was written: those drafts are not
+# evidence. An official run (--record) needs `locked` and a clean working tree.
+# ADAS-LE is judged on S42 from the road and the run log, whether or not the stand-in is on (V0 has it off).
+id: PP-TS-035
+locked: null            # set by the reviewer once the open items in study.md section 5 are closed
+suite: PP-TS-035        # benchmark/suites/PP-TS-035.yaml
+parts: [test]           # no tuning part: this study selects no calibration
+level: system           # eval.study does not read this key
+system_checks:          # judged per run, pass or fail
+  ADAS-LE-001: {metric: max total lateral acceleration, limit_mps2: 3.5}
+  ADAS-LE-002: {metric: max 0.5 s moving average of lateral jerk, limit_mps3: 5.0}
+  ADAS-LE-003: {metric: body crosses road edge, limit: none}
+  ADAS-LE-004: {metric: body touches another vehicle, limit: none}
+  ADAS-LE-005: {metric: merged completely or stopped before the original lane limit, limit: required}
+equal_within:           # differences smaller than this count as equal (worst over runs and seeds)
+  PP-SWR-051: 0.005
+  ADAS-LE-001: 0.1
+  ADAS-LE-002: 0.5
+variants:
+  V0:
+    description: Không có stand-in nhập làn; LCC giữ làn, khối dọc chỉ giới hạn theo độ cong
+    calibration: {}
+    cmake: {}
+    # Ghi đè kịch bản của riêng biến thể (eval/sweep.py SCENARIO_KEYS: chỉ lane_merge_preview_m). Tên lượt thành
+    # `S42a {lane_merge_preview_m=0}`, nên kết quả V0 và V1 không lẫn. Nằm trong plan.yaml nên được hash cùng plan.
+    scenario: {lane_merge_preview_m: 0.0}
+  V1:
+    description: Stand-in nhập làn, MergeCalibration như trong sim/stand_ins/lane_merge.py
+    calibration: {}
+    cmake: {}
+    scenario: {}                            # giữ kịch bản như benchmark, lane_merge_preview_m 180 m

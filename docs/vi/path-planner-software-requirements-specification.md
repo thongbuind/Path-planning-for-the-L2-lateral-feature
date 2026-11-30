@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SRS` |
-| Phiên bản | 1.28 |
+| Phiên bản | 1.36 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-23 |
+| Cập nhật | 2026-11-30 |
 
 ## 1. Purpose and scope {#req-scope}
 
@@ -83,7 +83,7 @@
 | Xe lớn | Vật thể ở làn bên kề, bề rộng ≥ 2,3 m |
 | Ngang hàng | Phần dọc của xe kia chồng lên thân xe |
 | Khoảng hở tới xe lớn | Khoảng cách ngang từ thân xe (kể cả gương), khi xe ở tâm làn thật, tới mép gần nhất của xe lớn |
-| Điều kiện kết thúc | DLC ≥ 0 ở cả hai phía, lệch tâm ≤ `d_end`, trị tuyệt đối của v_lat ≤ `v_lat_end`, trị tuyệt đối của góc lệch so với hướng làn ≤ `heading_end`, trị tuyệt đối của a_y thêm vào ≤ `ay_add_end` |
+| Điều kiện kết thúc | DLC ≥ 0 ở cả hai phía, lệch tâm ≤ `d_end`, trị tuyệt đối của v_lat ≤ `v_lat_end`, trị tuyệt đối của góc giữa hướng chuyển động của tâm trục sau và hướng làn ≤ `heading_end`, trị tuyệt đối của a_y thêm vào ≤ `ay_add_end` |
 | Lệch tâm | Khoảng cách ngang từ tâm trục sau (gốc `base_link`) tới tâm làn, đo trên làn thật và vị trí thật của xe |
 | Tâm làn gốc | Reference line cuối cùng có hai vạch L1, R1 đủ tin, dời theo chuyển động thật của xe; phần ngoài đoạn đã quan sát được ngoại suy theo độ cong cuối |
 | Xe trước | Vật thể có `LeadTarget.id` bằng `LongitudinalPlan.target_id` |
@@ -158,6 +158,7 @@ Chỉ liệt kê tham số mà requirement trỏ tới. Danh mục đầy đủ,
 | `offset_truck` | Độ dời tâm khi tránh một xe lớn | 0–0,10 m | mentor (10 cm) |
 | `follow_lat_max` | Lệch ngang lớn nhất giữa xe mình và xe trước để vào bám xe | > 0 m | mentor (tunable) |
 | `follow_vlat_max` | Tốc độ ngang lớn nhất của xe trước để vào bám xe | > 0 m/s | mentor (tunable) |
+| `follow_dist_margin` | Khoảng dự phòng dưới 30 m của M5 cho sai số quãng đường tính từ ego-motion | 0–2 m | nhóm tự thống nhất |
 | `T_end_hold` | Thời gian điều kiện kết thúc phải giữ liên tục trước khi báo COMPLETED | ≥ 0 s | — |
 | `T_end_margin` | Thời gian planner giữ thêm vì điều kiện được tính trên ước lượng | 0–0,4 s, tức nhỏ hơn 0,5 s của PP-SWR-032 | nhóm tự thống nhất |
 | `T_return`, `T_return_object` | Thời lượng đưa xe về tâm làn sau khi đã chặn đà trôi; bản thứ hai cho ELK vì xe làn bên | > 0 s | nhóm tự thống nhất (PP-TS-026) |
@@ -185,7 +186,7 @@ PP-SWR-030 đến 038, 041, 045 đến 047, 049 áp cho LKA/ELK planner. PP-SWR-
 |---|---|---|---|---|
 | PP-SWR-030 | LKA/ELK planner phải chọn chức năng đang lái theo thứ tự ELK > LKA, chỉ xét chức năng có state = REQUEST | Test: S9 (a) | Safety, SG-01 | nhóm tự thống nhất |
 | PP-SWR-031 | Khi chức năng đang lái của LKA/ELK planner đổi, path phải thoả PP-SWR-100 đến 102, trừ chu kỳ đầu của mỗi lần LKA hoặc ELK bắt đầu; ở chu kỳ đó áp PP-SWR-080 và 049 | Test: S9, S8c (d) | Safety, SG-04 | đề bài; phạm vi ngoại lệ: nhóm tự thống nhất (PP-PR-062) |
-| PP-SWR-032 | Khi điều kiện kết thúc của LKA hoặc ELK đã giữ liên tục `T_end_hold`, planner phải đặt pha của chức năng đó thành COMPLETED trong tối đa 0,5 s | Test: S4, S5, S20 | Functional | mentor (ngưỡng cắt 10 cm và 0,15 m/s, PP-ASM-028); nhóm tự thống nhất (PP-TS-018); can thiệp vẫn dưới mốc 10 s của UN R79 5.1.6.1.2.1 |
+| PP-SWR-032 | Khi điều kiện kết thúc của LKA hoặc ELK đã giữ liên tục `T_end_hold`, planner phải đặt pha của chức năng đó thành COMPLETED trong tối đa 0,5 s | Test: S4, S4b, S5, S6, S20, S21, F24, S28, F26, S31, S32, S33, S34, S36 (d, e) | Functional | mentor (ngưỡng cắt 10 cm và 0,15 m/s, PP-ASM-028); nhóm tự thống nhất (PP-TS-018); can thiệp vẫn dưới mốc 10 s của UN R79 5.1.6.1.2.1 |
 | PP-SWR-033 | Sau COMPLETED, planner phải chọn chức năng đang lái theo PP-SWR-030 trong các chức năng còn ở REQUEST, không tính chức năng vừa COMPLETED; không còn chức năng nào thì chọn NONE | Test: S9 (b) | Functional | nhóm tự thống nhất |
 | PP-SWR-034 | Nếu chức năng vừa COMPLETED vẫn giữ REQUEST, thì planner không được bắt đầu lần can thiệp mới cho chức năng đó cho tới khi state rời REQUEST rồi quay lại | Test: S16 (a, b) | Functional | nhóm tự thống nhất |
 | PP-SWR-035 | Mỗi lần can thiệp mới của LKA hoặc ELK phải có cùng giới hạn như lần đầu, không phụ thuộc số lần đã can thiệp | Test: S16 (c, d, e) | Functional | nhóm tự thống nhất |
@@ -202,32 +203,33 @@ PP-SWR-030 đến 038, 041, 045 đến 047, 049 áp cho LKA/ELK planner. PP-SWR-
 | PP-SWR-046 | Nếu VehicleStateEstimate không hợp lệ trong lúc LKA hoặc ELK đang can thiệp, thì planner phải tiếp tục path can thiệp đó tới khi kết thúc | Test: F12 (v_y, trong S5) | Safety, SG-03 | nhóm tự thống nhất |
 | PP-SWR-047 | Trong khi tâm làn chỉ suy được từ biên ngoài làn đang chạy, planner không được chọn LKA hoặc ELK. Ngoại lệ cho ELK mép đường khi biên nguy hiểm của làn đang chạy là mép MEASURED với confidence ≥ `conf_edge` và có biên đối diện đủ tin hoặc bề rộng làn đã nhớ | Test: F21 | Safety, SG-01 | mentor, nhóm làm rõ phạm vi ELK mép đường theo PP-TS-007 |
 | PP-SWR-048 | Nếu FunctionRequests có tuổi (t0 trừ `header.stamp_us`) vượt 45 ms, thì planner phải xử lý như chưa nhận được message đó, kể cả cho thời gian timeout của PP-SWR-145 | Test: Q3 | Safety | Interface Control Document 4 (tuổi tối đa 45 ms) |
-| PP-SWR-049 | Ở chu kỳ đầu của mỗi lần LKA hoặc ELK bắt đầu, độ cong tại điểm đầu của path phải lệch độ cong thật của xe (yaw rate chia tốc độ) không quá 0,0003 1/m | Test: S4, S4b, S5, S6, S7, S8, S9, S16 | Safety, SG-04 | đề bài (chuyển chức năng không tạo bước nhảy ở lệnh lái); ngưỡng bằng đoạn 0–1 s của PP-SWR-102, nhóm tự thống nhất |
+| PP-SWR-049 | Ở chu kỳ đầu của mỗi lần LKA hoặc ELK bắt đầu, độ cong tại điểm đầu của path phải lệch độ cong thật của xe (yaw rate chia tốc độ) không quá 0,0003 1/m | Test: S4, S4b, S5, S6, S7, S8, S9, S16, S28, S31, S32, S33, S34, S36 (d, e) | Safety, SG-04 | đề bài (chuyển chức năng không tạo bước nhảy ở lệnh lái); ngưỡng bằng đoạn 0–1 s của PP-SWR-102, nhóm tự thống nhất |
 
 ### 8.3 LCC: giới hạn a_y {#req-hwa-lateral-limit}
 
 | ID | Yêu cầu | Kiểm chứng | Type | Nguồn |
 |---|---|---|---|---|
-| PP-SWR-001 | Trong khi LCC đang lái, a_y của path phải ≤ aysmax + 0,3 m/s² tại mọi điểm, với aysmax = 2,5 m/s² | Test: S1, S1b, S12 (a) | Regulatory, SG-01 | R79 5.6.2.1.1 (+0,3 m/s²), 5.6.2.1.3 (≤ 3 m/s²); PP-TS-020 |
-| PP-SWR-003 | Trong khi LCC đang lái, jerk ngang của path phải ≤ 5 m/s³ | Test: S1 | Regulatory, SG-01 | R79 5.6.2.1.3 c |
-| PP-SWR-005 | Nếu a_y cần lớn nhất > aysmax trong khi LCC đang lái, thì LCC planner phải giữ `path_valid = true` và `lcc_mode` khác NONE | Test: S1b | Regulatory, SG-02 | R79 5.6.2.2.3 |
-| PP-SWR-006 | Nếu a_y cần > aysmax tại một điểm trên đoạn 0–1 s của path trong khi LCC đang lái, thì a_y của path tại điểm đó phải ≥ aysmax − `epsilon_ay` | Test: S1b | Regulatory, SG-02 | R79 5.6.2.2.3 (hỗ trợ trong khả năng); mức `epsilon_ay`: nhóm tự thống nhất |
-| PP-SWR-007 | Khi một lốp trước bắt đầu đè vạch trong lúc LCC đang lái và a_y cần lớn nhất > aysmax, `lateral_limit_reached` phải đang là true | Test, vòng kín: S1b | Regulatory, SG-01 | R79 5.6.2.2.3; Annex 8, 3.2.5.2 |
+| PP-SWR-001 | Trong khi LCC đang lái, a_y của path phải ≤ aysmax + 0,3 m/s² tại mọi điểm, với aysmax = 2,5 m/s² | Test: S1, S1b, S12 (a), S41, S43, S44 | Regulatory, SG-01 | R79 5.6.2.1.1 (+0,3 m/s²), 5.6.2.1.3 (≤ 3 m/s²); PP-TS-020 |
+| PP-SWR-003 | Trong khi LCC đang lái, jerk ngang của path phải ≤ 5 m/s³ | Test: S1, S41, S43, S44 | Regulatory, SG-01 | R79 5.6.2.1.3 c |
+| PP-SWR-005 | Nếu a_y cần lớn nhất > aysmax trong khi LCC đang lái, thì LCC planner phải giữ `path_valid = true` và `lcc_mode` khác NONE | Test: S1b, S41 (f) | Regulatory, SG-02 | R79 5.6.2.2.3 |
+| PP-SWR-006 | Nếu a_y cần > aysmax tại một điểm trên đoạn 0–1 s của path trong khi LCC đang lái, thì a_y của path tại điểm đó phải ≥ aysmax − `epsilon_ay` | Test: S1b, S41 (f) | Regulatory, SG-02 | R79 5.6.2.2.3 (hỗ trợ trong khả năng); mức `epsilon_ay`: nhóm tự thống nhất |
+| PP-SWR-007 | Khi một lốp trước bắt đầu đè vạch trong lúc LCC đang lái và a_y cần lớn nhất > aysmax, `lateral_limit_reached` phải đang là true | Test, vòng kín: S1b, S41 (f) | Regulatory, SG-01 | R79 5.6.2.2.3; Annex 8, 3.2.5.2 |
 | PP-SWR-009 | LCC planner phải gửi cùng một giá trị `lateral_limit_reached` trong LccStatus và LateralLimits của cùng chu kỳ | Inspection; Test: S14 | Interface | nhóm tự thống nhất |
 
 ### 8.4 LCC: giữ làn và dời tâm {#req-hwa-centering}
 
 | ID | Yêu cầu | Kiểm chứng | Type | Nguồn |
 |---|---|---|---|---|
-| PP-SWR-051 | Trong khi LCC đang lái, a_y cần lớn nhất ≤ aysmax và khoảng trống mỗi bên ≥ `free_space_min`, DLC ở cả hai phía phải ≥ 0 | Test, vòng kín: S1 | Regulatory, SG-01 | R79 5.6.2.1.1 |
+| PP-SWR-051 | Trong khi LCC đang lái, a_y cần lớn nhất ≤ aysmax và khoảng trống mỗi bên ≥ `free_space_min`, DLC ở cả hai phía phải ≥ 0 | Test, vòng kín: S1, S25, S26, S29, S30 (g, h), S35, S36 (a, b, c), S37, S38, S40, S41, S42, S43, S44, F27, F28 | Regulatory, SG-01 | R79 5.6.2.1.1 |
 | PP-SWR-052 | Khi LCC bắt đầu lái lúc xe lệch tâm làn tới 0,5 m, `lcc_mode` phải khác NONE trong suốt đoạn đưa về giữa | Test: S2 | Functional | nhóm tự thống nhất |
 | PP-SWR-054 | Trong khi LCC ở REQUEST và tốc độ xe trong khoảng 0–60 km/h, planner phải tiếp tục gửi path hợp lệ cho LCC | Test: S11 | Functional | nhóm tự thống nhất |
-| PP-SWR-055 | Trong khi đúng một xe lớn ngang hàng ở làn bên kề có khoảng hở tới xe lớn < `gap_truck_min`, và làn bên kia không có xe nào ngang hàng hoặc sắp ngang hàng, path phải lệch khỏi tâm làn thật về phía xa xe lớn | Test: S3 | Functional | đề bài; điều kiện làn bên kia: mentor |
-| PP-SWR-056 | Trong khi có xe lớn ngang hàng với khoảng hở tới xe lớn < `gap_truck_min`, path không được lệch khỏi tâm làn thật về phía xe lớn có khoảng hở nhỏ nhất | Test: S3, S3b, S15 | Safety, SG-01 | mentor |
-| PP-SWR-058 | Khi xe lớn ở làn bên kề đang tới gần, path phải bắt đầu dời trước lúc xe lớn tới ngang hàng | Test: S3 | Functional | đề bài |
+| PP-SWR-055 | Trong khi đúng một xe lớn ngang hàng ở làn bên kề có khoảng hở tới xe lớn < `gap_truck_min`, và làn bên kia không có xe nào ngang hàng hoặc sắp ngang hàng, path phải lệch khỏi tâm làn thật về phía xa xe lớn | Test: S3, S36 (a, b, c), S38 | Functional | đề bài; điều kiện làn bên kia: mentor |
+| PP-SWR-056 | Trong khi có xe lớn ngang hàng với khoảng hở tới xe lớn < `gap_truck_min`, path không được lệch khỏi tâm làn thật về phía xe lớn có khoảng hở nhỏ nhất | Test: S3, S3b, S15, S35 (g), S36 (a, b, c), S37, S38 | Safety, SG-01 | mentor |
+| PP-SWR-058 | Khi xe lớn ở làn bên kề đang tới gần, path phải bắt đầu dời trước lúc xe lớn tới ngang hàng | Test: S3, S36 (a, b, c), S38 (a, b) | Functional | đề bài |
 | PP-SWR-065 | Trong khi một xe lớn ngang hàng ở một làn bên kề và có xe không phải xe lớn ngang hàng hoặc sắp ngang hàng ở làn bên kia, lệch ngang của path so với tâm làn thật phải ≤ 0,02 m | Test: S3b (b), S15 (c) | Functional | mentor (chỉ dời khi làn bên kia không có xe tới); dung sai: nhóm tự thống nhất |
-| PP-SWR-066 | Khi path dời khỏi tâm làn thật vì đúng một xe lớn (PP-SWR-055), lệch ngang lớn nhất của path so với tâm làn thật phải ≤ 0,12 m | Test: S3 (a, b, c) | Functional | mentor (10 cm); dung sai 0,02 m: nhóm tự thống nhất |
-| PP-SWR-067 | Khi LCC ở REQUEST, `path_valid = true` và không có điều kiện nào của PP-SWR-124, 142 đến 145, LCC planner phải đặt `lcc_mode` khác NONE | Test: S1, S2, S11 | Safety, SG-02 | nhóm tự thống nhất (trước đây nằm trong PP-SWR-030) |
+| PP-SWR-066 | Khi path dời tâm vì đúng một xe lớn (PP-SWR-055), lệch ngang lớn nhất trên đoạn 0–1 s phải ≤ 0,12 m. Khi khoảng trống mỗi bên đủ cho độ dời 0,10 m cộng `dlc_offset_min`, ít nhất một path trong pha ngang hàng phải đạt độ lệch trung bình trên đoạn này ≥ 0,08 m về phía xa xe lớn | Test: S3, S3b (a, d), S36 (a, b, c), S38 (a, b) | Functional | mentor (10 cm); dung sai 0,02 m: nhóm tự thống nhất |
+| PP-SWR-067 | Khi LCC ở REQUEST, `path_valid = true` và không có điều kiện nào của PP-SWR-124, 142 đến 145, LCC planner phải đặt `lcc_mode` khác NONE | Test: S1, S2, S11, S25, S26, S29, S35, S41, S43, S44 | Safety, SG-02 | nhóm tự thống nhất (trước đây nằm trong PP-SWR-030) |
+| PP-SWR-071 | Trong điều kiện danh định, sau khi LCC đưa xe về tâm, tâm cầu sau phải duy trì cách tâm làn thật ≤ 0,10 m | Test, vòng kín: S1, S2 | Functional | mentor (bám tâm làn). Dung sai do nhóm tự thống nhất |
 
 ### 8.5 LCC: làn thay đổi và ODD {#req-hwa-lane-change}
 
@@ -236,24 +238,24 @@ PP-SWR-030 đến 038, 041, 045 đến 047, 049 áp cho LKA/ELK planner. PP-SWR-
 | PP-SWR-060 | Khi một biên làn mở rộng (làn dừng khẩn cấp, tách nhánh, thêm làn), DLC so với biên làn thật ở phía mở rộng phải ≥ 0 | Test, vòng kín: S6b | Safety, SG-01 | mentor |
 | PP-SWR-061 | Khi lane model chuyển sang làn mới, path phải thoả PP-SWR-100 đến 102 | Test: S17 | Safety, SG-04 | nhóm tự thống nhất |
 | PP-SWR-062 | Mọi requirement ở mục 8 phải thoả trong toàn bộ ODD ở mục 5, với cùng một bộ calibration | Test: S19 | Functional | nhóm tự thống nhất |
-| PP-SWR-063 | Khi khoảng trống mỗi bên nhỏ hơn `free_space_min`, LCC planner phải đặt `lane_too_narrow = true` trong LccStatus | Test: S19 (b, f) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-063 | Khi khoảng trống mỗi bên nhỏ hơn `free_space_min`, LCC planner phải đặt `lane_too_narrow = true` trong LccStatus | Test: S19 (b, f), S42 | Safety, SG-01 | nhóm tự thống nhất |
 
 ### 8.6 LKA và ELK {#req-intervention}
 
 | ID | Yêu cầu | Kiểm chứng | Type | Nguồn |
 |---|---|---|---|---|
-| PP-SWR-080 | Khi LKA hoặc ELK bắt đầu can thiệp, điểm đầu của path phải khớp trạng thái ngang thật của xe: lệch vị trí ≤ 0,1 m, lệch v_lat ≤ 0,1 m/s | Test: S4, S5, S6 | Functional | đề bài, dung sai do nhóm tự thống nhất |
+| PP-SWR-080 | Khi LKA hoặc ELK bắt đầu can thiệp, điểm đầu của path phải khớp trạng thái ngang thật của xe: lệch vị trí ≤ 0,1 m, lệch v_lat ≤ 0,1 m/s | Test: S4, S5, S6, S28, S31, S32, S33, S34, S36 (d, e) | Functional | đề bài, dung sai do nhóm tự thống nhất |
 | PP-SWR-083 | obsolete (1.14, PP-TS-016): R79 5.1.6.1.2.1 và EU 2021/646 Annex I 3.6.4.1.1 cho phép can thiệp dài hơn 10 s, chỉ đòi cảnh báo âm thanh | — | Safety, SG-01 | R79 5.1.6.1.2.1, Annex 8 3.1.1.1; EU 2021/646 Annex I 3.6.4.1.1 |
-| PP-SWR-084 | Khi LKA hoặc ELK báo COMPLETED, DLC ở cả hai phía phải ≥ 0 và lệch tâm phải ≤ 2·`d_end` | Test, vòng kín: S4, S5, S6, S20, F24 | Functional | đề bài (DLC); mentor (`d_end`); hệ số 2 chừa sai số ước lượng: nhóm tự thống nhất |
-| PP-SWR-085 | Sau một lần LKA hoặc ELK, DLC nhỏ nhất ở phía đối diện phải ≥ 0 | Test, vòng kín: S4, S4b, S5, S6, S7, S8, S8b (c, d, e), S20, S21, F24 | Safety, SG-01 | đề bài |
-| PP-SWR-086 | DTLE nhỏ nhất trong một lần can thiệp phải ≥ −0,3 m với LKA và ELK vạch liền, và ≥ −0,1 m với ELK mép đường | Test, vòng kín: S4, S5, S6, S20, F24 | Regulatory, SG-03 | Euro NCAP Assessment 4.3.2, 4.3.3.3; EU 2021/646 3.6.2 |
-| PP-SWR-088 | Trong lúc ELK can thiệp vì xe ở làn bên, khoảng cách ngang nhỏ nhất tới xe đó khi hai xe ngang hàng phải ≥ 0,3 m | Test, vòng kín: S7, S8, S8b (c, d, e), S21 | Regulatory, SG-03 | Euro NCAP SA 4.3.3.4 (no impact) là mức tối thiểu, 0,3 m theo LSS 7.4.7, nhóm chọn chặt hơn |
+| PP-SWR-084 | Khi LKA hoặc ELK báo COMPLETED, DLC ở cả hai phía phải ≥ 0 và lệch tâm phải ≤ 2·`d_end` | Test, vòng kín: S4, S5, S6, S20, F24, S28, F26, S31, S32, S33, S34, S36 (d, e) | Functional | đề bài (DLC); mentor (`d_end`); hệ số 2 chừa sai số ước lượng: nhóm tự thống nhất |
+| PP-SWR-085 | Sau một lần LKA hoặc ELK, DLC nhỏ nhất ở phía đối diện phải ≥ 0 | Test, vòng kín: S4, S4b, S5, S6, S7, S8, S8b (c, d, e), S20, S21, F24, S28, F26, S31, S32, S33, S34, S36 (d, e) | Safety, SG-01 | đề bài |
+| PP-SWR-086 | DTLE nhỏ nhất trong một lần can thiệp phải ≥ −0,3 m với LKA và ELK vạch liền, và ≥ −0,1 m với ELK mép đường | Test, vòng kín: S4, S5, S6, S20, F24, S28, F26, S34 | Regulatory, SG-03 | Euro NCAP Assessment 4.3.2, 4.3.3.3; EU 2021/646 3.6.2 |
+| PP-SWR-088 | Trong lúc ELK can thiệp vì xe ở làn bên, khoảng cách ngang nhỏ nhất tới xe đó khi hai xe ngang hàng phải ≥ 0,3 m | Test, vòng kín: S7, S8, S8b (c, d, e), S21, S31, S32, S33, S36 (d, e) | Regulatory, SG-03 | Euro NCAP SA 4.3.3.4 (no impact) là mức tối thiểu, 0,3 m theo LSS 7.4.7, nhóm chọn chặt hơn |
 | PP-SWR-089 | Nếu ELK được yêu cầu khi lốp trước đã sang quá 0,3 m qua vạch phía side, thì planner không được bắt đầu can thiệp ELK đó | Test: S8 | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-090 | Planner không được báo COMPLETED khi điều kiện kết thúc chưa giữ liên tục `T_end_hold` | Test: S4, S5, S20 | Functional | nhóm tự thống nhất |
+| PP-SWR-090 | Planner không được báo COMPLETED khi điều kiện kết thúc chưa giữ liên tục `T_end_hold` | Test: S4, S4b, S5, S6, S20, S21, F24, S28, F26, S31, S32, S33, S34, S36 (d, e) | Functional | nhóm tự thống nhất |
 | PP-SWR-091 | Khi trễ EPS tới 100 ms, DTLE nhỏ nhất phải vẫn đạt PP-SWR-086 | Test, vòng kín: S13 (a, b) | Safety, SG-03 | nhóm tự thống nhất |
 | PP-SWR-092 | Nếu LKA, hoặc ELK với lý do khác mép đường, được yêu cầu về một phía mà vạch làn mình ở phía đó không là biên làn đủ tin trong lane model planner nhận, thì planner không được bắt đầu can thiệp đó | Test: F04 | Safety, SG-01 | EU 2021/646 recital 6, Annex I 3.6.2 (vạch nhìn thấy được); Euro NCAP LSS 7.2.6 |
 | PP-SWR-093 | Nếu biên phía nguy hiểm của làn đang chạy báo nhảy ra xa biên thật 0,3–1,0 m trong lúc LKA hoặc ELK đang can thiệp, thì PP-SWR-085 và 086 phải vẫn thoả | Test, vòng kín: F24 (a–e) | Safety, SG-01 | mentor (làn nhảy ra xa, planner đẩy xe về làn rồi kéo ra) |
-| PP-SWR-094 | Trong một lần LKA hoặc ELK, sau thời điểm DLC thật phía `side` nhỏ nhất của lần đó, DLC này không được giảm quá 0,1 m so với giá trị lớn nhất đã đạt sau thời điểm đó | Test, vòng kín: S4, S4b, S5, S6, S7, S8, S8b (c, d, e), S12 (b, c, d), S13, S16, S20, S21, F24 | Safety, SG-01 | mentor (hiện tượng đẩy về rồi kéo ra); 0,1 m ≈ 3·σ_c0 ban ngày (PP-ASM-011): nhóm tự thống nhất |
+| PP-SWR-094 | Trong một lần LKA hoặc ELK, tính từ khi DLC thật phía `side` tăng ít nhất 0,02 m so với giá trị nhỏ nhất đã đo từ lúc bắt đầu can thiệp, DLC không được giảm quá 0,10 m so với giá trị lớn nhất đã đạt kể từ lúc đó | Test, vòng kín: S4, S4b, S5, S6, S7, S8, S8b (c, d, e), S12 (b, c, d), S13, S16, S20, S21, F24, S28, F26, S31, S32, S33, S34, S36 (d, e) | Safety, SG-01 | mentor (hiện tượng đẩy về rồi kéo ra); 0,10 m ≈ 3·σ_c0 ban ngày (PP-ASM-011). Mốc hồi phục 0,02 m do nhóm tự thống nhất |
 
 Không có mốc cắt thời lượng. Một lần LKA hoặc ELK kết thúc khi COMPLETED (PP-SWR-032), khi REQUEST rời (PP-SWR-036, 037), khi tài xế ghi đè, hoặc khi không còn đủ điều kiện tiếp tục (PP-SWR-046, 047). Can thiệp dài hơn 10 s được cảnh báo âm thanh ở khối Chức năng ADAS (ADAS Function Specification mục 10).
 
@@ -264,12 +266,12 @@ Không có mốc cắt thời lượng. Một lần LKA hoặc ELK kết thúc k
 | PP-SWR-100 | Trong khi `path_valid = true`, lệch ngang giữa hai path liên tiếp phải ≤ 0,05 m ở đoạn 0–1 s, ≤ 0,1 m ở đoạn 1–2 s, ≤ 0,2 m sau 2 s của path | Test: mọi kịch bản, mọi lỗi | Safety, SG-04 | nhóm tự thống nhất (0–2 s); mentor (sau 2 s) |
 | PP-SWR-101 | Trong khi `path_valid = true`, lệch hướng giữa hai path liên tiếp phải ≤ 0,005 rad ở đoạn 0–1 s, ≤ 0,01 rad ở đoạn 1–2 s, ≤ 0,02 rad sau 2 s của path | Test: mọi kịch bản, mọi lỗi | Safety, SG-04 | nhóm tự thống nhất (0–2 s); mentor (sau 2 s) |
 | PP-SWR-102 | Trong khi `path_valid = true`, lệch độ cong giữa hai path liên tiếp phải ≤ 0,0003 1/m ở đoạn 0–1 s, ≤ 0,0006 1/m ở đoạn 1–2 s, ≤ 0,0012 1/m sau 2 s của path | Test: mọi kịch bản, mọi lỗi | Safety, SG-04 | nhóm tự thống nhất (0–2 s); mentor (sau 2 s) |
-| PP-SWR-110 | Trong khi LKA đang lái, a_y của path phải ≤ 3,0 m/s² | Test: S4, S4b | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-111 | Trong khi ELK đang lái, a_y của path phải ≤ 4,0 m/s² | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21 | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-112 | Trong khi LKA đang lái, a_y thêm vào phải ≤ 1,5 m/s² | Test: S4, S4b | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-113 | Trong khi ELK đang lái, a_y thêm vào phải ≤ 3,0 m/s² | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21 | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-114 | Trong khi LKA đang lái, jerk ngang của path phải ≤ 5 m/s³ | Test: S4, S4b | Safety, SG-01 | ISO 11270, cần kiểm số mục |
-| PP-SWR-115 | Trong khi ELK đang lái, jerk ngang của path phải ≤ 10 m/s³ | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21 | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-110 | Trong khi LKA đang lái, a_y của path phải ≤ 3,0 m/s² | Test: S4, S4b, S28 (a, b) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-111 | Trong khi ELK đang lái, a_y của path phải ≤ 4,0 m/s² | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21, S28 (c, d), S31, S32, S33, S34, S36 (d, e) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-112 | Trong khi LKA đang lái, a_y thêm vào phải ≤ 1,5 m/s² | Test: S4, S4b, S28 (a, b) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-113 | Trong khi ELK đang lái, a_y thêm vào phải ≤ 3,0 m/s² | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21, S28 (c, d), S31, S32, S33, S34, S36 (d, e) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-114 | Trong khi LKA đang lái, jerk ngang của path phải ≤ 5 m/s³ | Test: S4, S4b, S28 (a, b) | Safety, SG-01 | ISO 11270, cần kiểm số mục |
+| PP-SWR-115 | Trong khi ELK đang lái, jerk ngang của path phải ≤ 10 m/s³ | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21, S28 (c, d), S31, S32, S33, S34, S36 (d, e) | Safety, SG-01 | nhóm tự thống nhất |
 | PP-SWR-116 | `front_wheel_angle` tại mọi điểm của path phải ≤ `max_wheel_angle` của VehicleConfig | Test: mọi kịch bản | Safety | VehicleConfig |
 | PP-SWR-117 | Tốc độ quay vô lăng suy ra từ path (tốc độ đổi `front_wheel_angle` nhân `steering_ratio`) phải ≤ `max_steering_wheel_rate` của VehicleConfig | Test: mọi kịch bản | Safety | VehicleConfig |
 
@@ -279,14 +281,14 @@ Nguồn của giới hạn quyền lái: R79 không giới hạn a_y của CSF. 
 
 | ID | Yêu cầu | Kiểm chứng | Type | Nguồn |
 |---|---|---|---|---|
-| PP-SWR-120 | Khi lane model có nhiễu c0, c1 tới mức ban đêm (gấp 2,5 lần ban ngày), path phải thoả giới hạn jerk của chức năng đang lái và PP-SWR-100 đến 102 | Test: F01 | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-121 | Khi c0 nhảy 0,3–1,0 m trong một frame, path phải thoả PP-SWR-100 đến 102 | Test: F02 | Safety, SG-04 | đề bài |
-| PP-SWR-149 | Khi tầm nhìn của lane model ngắn lại trong chốc lát, khác nhau giữa các vạch, đổi theo từng frame, hoặc được báo dài hơn đoạn đã thật sự quan sát, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F22 (a, b, c, d, e, f) | Safety, SG-01 | đề bài (detection range là một tín hiệu chất lượng) |
-| PP-SWR-122 | Khi lane model nhận nhầm vạch làn bên, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F03 | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-123 | Khi lane model mất một vạch, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F04 (a–d) | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-124 | Khi lane model không còn biên làn đủ tin nào (vạch làn mình, vạch làn bên, mép đường) hoặc không hợp lệ, planner phải giữ `path_valid = true` trong `T_coast` rồi đặt `path_valid = false`, sai lệch thời điểm không quá một chu kỳ. Trong khi LCC planner ở `lcc_mode = FOLLOW`, `T_coast` chưa tính (PP-SWR-170 đến 173) | Test: F05, F21 (e), F12 (Lane Model) | Safety, SG-02 | nhóm tự thống nhất |
-| PP-SWR-147 | Khi lane model mất cả hai vạch của làn mình mà còn ít nhất một biên làn đủ tin khác, planner phải giữ `path_valid = true` | Test: F21 (a–d) | Functional | mentor |
-| PP-SWR-148 | Khi lane model mất cả hai vạch của làn mình mà còn ít nhất một biên làn đủ tin khác, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F21 (a–d) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-120 | Khi lane model có nhiễu c0, c1 tới mức ban đêm (gấp 2,5 lần ban ngày), path phải thoả giới hạn jerk của chức năng đang lái và PP-SWR-100 đến 102 | Test: F01, F28 (a, d, g) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-121 | Khi c0 nhảy 0,3–1,0 m trong một frame, path phải thoả PP-SWR-100 đến 102 | Test: F02, F27 | Safety, SG-04 | đề bài |
+| PP-SWR-149 | Khi tầm nhìn của lane model ngắn lại trong chốc lát, khác nhau giữa các vạch, đổi theo từng frame, hoặc được báo dài hơn đoạn đã thật sự quan sát, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F22 (a, b, c, d, e, f), F28 (a, d, g) | Safety, SG-01 | đề bài (detection range là một tín hiệu chất lượng) |
+| PP-SWR-122 | Khi lane model nhận nhầm vạch làn bên, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F03, S29 | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-123 | Khi lane model mất một vạch, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F04 (a–d), F28 (c) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-124 | Khi lane model không còn biên làn đủ tin nào (vạch làn mình, vạch làn bên, mép đường) hoặc không hợp lệ, planner phải giữ `path_valid = true` trong `T_coast` rồi đặt `path_valid = false`, sai lệch thời điểm không quá một chu kỳ. Trong khi LCC planner ở `lcc_mode = FOLLOW`, `T_coast` chưa tính (PP-SWR-170 đến 173) | Test: S44 (e, f, g, h), F05, F21 (e), F12 (Lane Model), F28 (b) | Safety, SG-02 | nhóm tự thống nhất |
+| PP-SWR-147 | Khi lane model mất cả hai vạch của làn mình mà còn ít nhất một biên làn đủ tin khác, planner phải giữ `path_valid = true` | Test: F21 (a–d), F28 (e, f), S30 (g, h), S40 | Functional | mentor |
+| PP-SWR-148 | Khi lane model mất cả hai vạch của làn mình mà còn ít nhất một biên làn đủ tin khác, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F21 (a–d), F28 (e, f), S30 (g, h), S40 | Safety, SG-01 | nhóm tự thống nhất |
 
 ### 8.9 Chịu lỗi: thời gian và toàn vẹn {#req-timing-faults}
 
@@ -344,14 +346,14 @@ Khi mất cả hai vạch làn mình mà không còn biên đủ tin khác, LCC 
 
 | ID | Yêu cầu | Kiểm chứng | Type | Nguồn |
 |---|---|---|---|---|
-| PP-SWR-170 | Khi LCC ở REQUEST, hai vạch L1, R1 đều không đủ tin, không còn biên làn đủ tin khác, và thoả mọi điều kiện V1 đến V6 và M1 đến M6 ở hai bảng dưới, thì LCC planner phải đặt `lcc_mode = FOLLOW` trong không quá một chu kỳ | Test: S22 (a, c, d, e) | Functional | mentor |
-| PP-SWR-171 | Nếu một điều kiện V1 đến V6 hoặc M1 đến M6 không thoả, thì LCC planner không được đặt `lcc_mode = FOLLOW` | Test: S23 (a–e) | Safety, SG-01 | mentor |
-| PP-SWR-172 | Khi `lcc_mode = FOLLOW` và một điều kiện M1 đến M6 không còn thoả, thì LCC planner phải rời FOLLOW trong không quá một chu kỳ | Test: S22 (b, c, e), F25 (c) | Safety, SG-01 | mentor |
-| PP-SWR-173 | Khi LCC planner rời FOLLOW mà lane model vẫn không có biên làn đủ tin nào, thì PP-SWR-124 phải áp dụng, với `T_coast` tính từ lúc rời FOLLOW | Test: S22 (b) | Safety, SG-02 | nhóm tự thống nhất |
-| PP-SWR-174 | Khi hai vạch L1, R1 đủ tin trở lại trong lúc `lcc_mode = FOLLOW`, thì `lcc_mode` phải về LANE và path phải thoả PP-SWR-100 đến 102 | Test: S22 (a) | Safety, SG-04 | nhóm tự thống nhất |
-| PP-SWR-175 | Trong khi `lcc_mode = FOLLOW`, path phải thoả PP-SWR-001, 003, 051 và 100 đến 102 | Test, vòng kín: S22 (a, c, d) | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-176 | Nếu LeadTarget không hợp lệ (mất, quá timeout, quá tuổi hoặc ngoài dải), thì LCC planner không được vào FOLLOW và phải rời FOLLOW trong không quá một chu kỳ | Test: F25 (a, b, d) | Safety, SG-01 | nhóm tự thống nhất |
-| PP-SWR-177 | `LccStatus.lcc_mode` phải đúng chế độ mà path của chu kỳ đó được dựng | Test: S22, S23 | Interface | nhóm tự thống nhất |
+| PP-SWR-170 | Khi LCC ở REQUEST, hai vạch L1, R1 đều không đủ tin, không còn biên làn đủ tin khác, và thoả mọi điều kiện V1 đến V6 và M1 đến M6 ở hai bảng dưới, thì LCC planner phải đặt `lcc_mode = FOLLOW` trong không quá một chu kỳ | Test: S22 (a, c, d, e), F25 (b trên S22b), S27, S30 (a, c, e, j, l, m, n), S39 (c, d) | Functional | mentor |
+| PP-SWR-171 | Nếu một điều kiện V1 đến V6 hoặc M1 đến M6 không thoả, thì LCC planner không được đặt `lcc_mode = FOLLOW` | Test: S22 (b), S23 (a–e), F25 (b trên S22b), S27, S30 (b, d, f, g, h, i, k), S39 (a, b) | Safety, SG-01 | mentor |
+| PP-SWR-172 | Khi `lcc_mode = FOLLOW` và một điều kiện M1 đến M6 không còn thoả, thì LCC planner phải rời FOLLOW trong không quá một chu kỳ | Test: S22 (b, c, e), F25 (b trên S22b, c), S27, S30 (c, e), S39 (a, b) | Safety, SG-01 | mentor |
+| PP-SWR-173 | Khi LCC planner rời FOLLOW mà lane model vẫn không có biên làn đủ tin nào, thì PP-SWR-124 phải áp dụng, với `T_coast` tính từ lúc rời FOLLOW | Test: S22 (b), F25 (b trên S22b), S27, S30 (c, e), S39 (a, b) | Safety, SG-02 | nhóm tự thống nhất |
+| PP-SWR-174 | Khi hai vạch L1, R1 đủ tin trở lại trong lúc `lcc_mode = FOLLOW`, thì `lcc_mode` phải về LANE và path phải thoả PP-SWR-100 đến 102 | Test: S22 (a), S27, S30 (l) | Safety, SG-04 | nhóm tự thống nhất |
+| PP-SWR-175 | Trong khi `lcc_mode = FOLLOW`, path phải thoả PP-SWR-001, 003, 051 và 100 đến 102 | Test, vòng kín: S22 (a, c, d), S27, S30 (a, j, l, m, n), S39 (c, d) | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-176 | Nếu LeadTarget không hợp lệ (mất, quá timeout, quá tuổi hoặc ngoài dải), thì LCC planner không được vào FOLLOW và phải rời FOLLOW trong không quá một chu kỳ | Test: F25 (a, b, d), S27 | Safety, SG-01 | nhóm tự thống nhất |
+| PP-SWR-177 | `LccStatus.lcc_mode` phải đúng chế độ mà path của chu kỳ đó được dựng | Test: S22, S23, S27, S30, S39 | Interface | nhóm tự thống nhất |
 
 **Điều kiện vào bám xe** (mentor):
 
@@ -372,7 +374,7 @@ Khi mất cả hai vạch làn mình mà không còn biên đủ tin khác, LCC 
 | M2 | Hai vạch làn mình vẫn mất và có path bám hợp lệ | |
 | M3 | Tốc độ xe mình < 60 km/h | `ESC_Speed` |
 | M4 | Góc vô lăng < 20° | `SAS_Steering` |
-| M5 | Quãng đường đã đi từ lúc vào FOLLOW < 30 m | Tích phân ego-motion |
+| M5 | Tổng quãng đường đi ở FOLLOW từ lần gần nhất hai vạch L1, R1 đủ tin < 30 m | Tích phân ego-motion |
 | M6 | Xe trước vẫn là xe tải hoặc xe con, cùng `id` | |
 
 ### 8.14 Ghép với arbitrator {#req-arbitrator}
@@ -388,7 +390,7 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 
 | ID | Yêu cầu | Kiểm chứng | Type | Nguồn |
 |---|---|---|---|---|
-| PP-SWR-050 | Lệch ngang của path nên nhỏ, trong toàn bộ ODD và khi lane model có lỗi | Test: S1 (a, b, d, e), S6b, S11, S19, F03, F04, F21, F22, Q4 | Performance | đề bài |
+| PP-SWR-050 | Lệch ngang của path nên nhỏ, trong toàn bộ ODD và khi lane model có lỗi | Test: S1 (a, b, d, e), S6b, S11, S19, F03, F04, F21, F22, Q4, S25, S26, F27, F28, S29, S35, S40, S41, S43 | Performance | đề bài |
 | PP-SWR-002 | a_y thêm vào lớn nhất khi LCC đưa xe về giữa hoặc dời tâm nên nhỏ | Test: S2, S3 | Performance | nhóm tự thống nhất |
 | PP-SWR-004 | Jerk ngang của path khi LCC đang lái nên nhỏ | Test: S1 | Performance | nhóm tự thống nhất |
 | PP-SWR-008 | Thời gian từ lúc a_y cần lớn nhất < aysmax tới lúc `lateral_limit_reached` tắt nên ngắn | Test: S1 (a, b, d, e) | Performance | nhóm tự thống nhất |
@@ -400,9 +402,9 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 | PP-SWR-059 | Thời gian từ lúc đuôi xe lớn qua tới lúc lệch ngang ≤ 0,1 m nên ngắn | Test: S3 | Performance | nhóm tự thống nhất |
 | PP-SWR-068 | Trong khi LCC đang lái, a_y lớn nhất của xe nên nhỏ | Test, vòng kín: S1, S1b, S14 | Performance | nhóm tự thống nhất |
 | PP-SWR-069 | Trong khi LCC đang lái, jerk ngang lớn nhất của xe nên nhỏ | Test, vòng kín: S1, S1b, S14 | Performance | nhóm tự thống nhất |
-| PP-SWR-070 | Trong khi LCC đang lái, DLC nhỏ nhất của xe ở hai phía nên lớn | Test, vòng kín: S1, S1b, S2, S3 | Performance | nhóm tự thống nhất |
+| PP-SWR-070 | Trong khi LCC đang lái, DLC nhỏ nhất của xe ở hai phía nên lớn | Test, vòng kín: S1, S1b, S2, S3, S25, S26, S29, S35, S36 (a, b, c), S37, S38, S40, S41, S43 | Performance | nhóm tự thống nhất |
 | PP-SWR-081 | Thời gian từ lúc LKA bắt đầu path can thiệp tới COMPLETED nên ngắn | Test: S4 | Performance | nhóm tự thống nhất |
-| PP-SWR-082 | Thời gian từ lúc ELK bắt đầu path can thiệp tới COMPLETED nên ngắn | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21 | Performance | nhóm tự thống nhất |
+| PP-SWR-082 | Thời gian từ lúc ELK bắt đầu path can thiệp tới COMPLETED nên ngắn | Test: S5, S6, S7, S8, S8b (c, d, e), S20, S21, S31, S32, S33, S34, S36 (d, e) | Performance | nhóm tự thống nhất |
 | PP-SWR-087 | DTLE nhỏ nhất của LKA nên lớn | Test, vòng kín: S4 | Performance | nhóm tự thống nhất |
 | PP-SWR-125 | Khi lane model có c2 sai, tỉ lệ giữa lệch ngang của path trên đoạn 2–3 s và lệch của một path bám đúng lane model sai đó nên nhỏ | Test: F06 | Performance | đề bài |
 | PP-SWR-178 | Trong khi `lcc_mode = FOLLOW`, lệch ngang giữa path và vết thật của xe trước, tại cùng vị trí dọc, nên nhỏ | Test: S22 (a, c, d) | Performance | nhóm tự thống nhất |
@@ -411,32 +413,9 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-10 | Refactor thành Software Requirements Specification, baseline BL1. Tách requirement, performance target và giới hạn calibration parameter; thêm ODD (bề rộng làn 2,5–5,5 m, bề rộng xe ≤ 2,5 m kể cả gương), cột Loại kèm safety goal; chốt toàn bộ việc mở cũ của tài liệu (thêm PP-SWR-041 đến 047, 063; thêm PP-ASM-017, 018); bỏ nhãn trạng thái và mục việc mở |
-| 1.1 | 2026-11-10 | Thêm PP-ASM-019: nền tảng đích chưa biết, planner chỉ cần trình biên dịch C11 |
-| 1.2 | 2026-11-11 | PP-SWR-006 chỉ xét đoạn 0–1 s của path. Lý do: ở tầm xa, đa thức bậc 3 của lane model đọc thấp độ cong của clothoid ngắn (6–11 % ở 72 m), nên không planner nào đảm bảo được; xe chỉ chạy theo phần gần, phần xa được lập lại mỗi chu kỳ |
-| 1.3 | 2026-11-11 | PP-SWR-007 lấy mốc của R79: cờ phải đang bật khi lốp trước bắt đầu đè vạch. Lý do: câu cũ đo bằng chính calibration parameter `T_flag`, tăng `T_flag` là đạt. PP-SWR-008 chuyển thành performance target; thêm target PP-SWR-064 (thời gian báo trước); bỏ `delta_ay`, `T_flag` khỏi mục 7; ghi lại nguồn của PP-SWR-006 và `epsilon_ay` |
-| 1.4 | 2026-11-11 | PP-SWR-051 chỉ áp dụng khi khoảng trống mỗi bên ≥ `free_space_min`. Lý do: ODD cho làn 2,5 m với xe rộng 2,5 m (PP-SWR-062), khi đó không xe nào giữ được DLC ≥ 0; hành vi đúng là báo `lane_too_narrow` (PP-SWR-063) để HWA không khả dụng. Các requirement dựa vào PP-SWR-051 (122, 123, 135 đến 139, 148) kế thừa điều kiện này |
-| 1.5 | 2026-11-11 | PP-SWR-055, 056 viết lại theo khoảng hở tới xe lớn và `gap_truck_min`; thêm định nghĩa Ngang hàng, Khoảng hở tới xe lớn; thêm `gap_truck_min` vào mục 7. Lý do: câu cũ so khoảng hở tới xe lớn với khoảng hở tới biên làn, nên xe lớn ở giữa làn bên thì không dời hoặc dời về phía xe lớn |
-| 1.6 | 2026-11-12 | PP-SWR-032, 041 tách pha LKA và ELK. PP-SWR-036, 037 chọn lại theo 030 khi hủy. PP-SWR-047 phân biệt biên trực tiếp và biên ngoài làn. Mục 4 dùng trị tuyệt đối của a_y thêm vào khi kết thúc. Làm rõ nguồn 080, 083, 088, 114 |
-| 1.7 | 2026-11-12 | Tầm nhìn của lane model: thêm PP-SWR-017 (nhận mọi tầm nhìn), 149 (chịu lỗi tầm nhìn, F22), PP-ASM-020, định nghĩa Tầm nhìn của lane model; PP-SWR-151 giới hạn 126 m; PP-SWR-050, 151 thêm quét Q4. Lý do: planner phải chạy đúng với mọi tầm nhìn, không chỉ 80 m |
-| 1.8 | 2026-11-12 | PP-SWR-042, 149 thêm F22 (f): tầm nhìn tụt lâu, HWA trả lái rồi trở lại |
-| 1.9 | 2026-11-12 | PP-SWR-100 đến 102 chỉ xét phần path trong tầm nhìn lane model báo (định nghĩa Hai path liên tiếp); thêm PP-SWR-018 (`observed_horizon_s`), PP-ASM-021. Lý do: phần ngoài tầm nhìn là ngoại suy, giữ nó liên tục làm path không theo được làn khi tầm nhìn ngắn (PP-PR-021, PP-TS-014). Ảnh hưởng: mọi requirement dựa vào PP-SWR-100 đến 102 (031, 061, 120 đến 128, 135 đến 139, 148, 149), Interface Control Document 6.1, Software Detailed Design T4, Software Qualification Test Specification 8.1 |
-| 1.10 | 2026-11-12 | PP-SWR-018 chỉ chặn phía trên. Lý do: khi bám reference line cũ (c0 jump, F02) planner báo phần quan sát ngắn hơn tầm nhìn lane model báo; báo ngắn là phía an toàn và bên chấm không biết lúc nào planner bám reference line cũ. Đổi sau lần chạy 20261112-1240-matrix-M1-1bfd184 |
-| 1.11 | 2026-11-12 | PP-ASM-021 ghi kiểu controller và thời gian nhìn trước tối đa 0,6 s, để kiểm được các ngưỡng tầm nhìn của khối Chức năng ADAS |
-| 1.12 | 2026-11-12 | Thêm PP-SWR-048: FunctionRequests quá tuổi 45 ms xử lý như chưa nhận. Lý do: Q3 ở 60 ms vượt tuổi tối đa của Interface Control Document mà SRS chưa nói planner phải làm gì (PP-PR-023) |
-| 1.13 | 2026-11-13 | Thêm PP-SWR-156: LongitudinalPlan ngoài dải xử lý như chưa nhận. Lý do: B0 C2 trượt, plan ở đầu cao của dải float32 làm Trajectory có vô cực (PP-PR-024). Kiểm chứng bằng F23 |
-| 1.14 | 2026-11-13 | PP-SWR-083 obsolete và ghi chú mục 8.6 theo PP-TS-016: R79 và EU 2021/646 chỉ đòi cảnh báo khi can thiệp quá 10 s; cắt ở 10 s đi ngược SG-02, SG-03. S8b (c) chuyển thành ca can thiệp ở PP-SWR-082, 085, 111, 113, 115 (PP-PR-027). Ảnh hưởng: Hazard Analysis and Risk Assessment mục 4, Software Architectural Design, Software Detailed Design T7, T9, Software Qualification Test Specification 5, 8.1, Mentor Report |
-| 1.15 | 2026-11-13 | PP-SWR-088 chỉ xét lúc hai xe ngang hàng; thêm S8b (c, d, e) vào cột Kiểm chứng; định nghĩa Ngang hàng dùng cho mọi xe. Lý do: khoảng hở ngang khi xe kia còn ở phía sau không cho biết rủi ro va chạm; S8b (c, d, e) là ELK vì xe ở làn bên (PP-PR-029). Ảnh hưởng: Software Qualification Test Specification 8.2, bên chấm |
-| 1.16 | 2026-11-13 | Định nghĩa Hai path liên tiếp: không tính cặp path trong lúc tài xế ghi đè. Lý do: khi tài xế lái, PP-SWR-039 và 100 không cùng thoả được; R79 5.6.4.3 ưu tiên tài xế (PP-TS-017, PP-PR-032). Ảnh hưởng: PP-SWR-100 đến 102 và các requirement dựa vào chúng; Software Qualification Test Specification 8.1; bên chấm |
-| 1.17 | 2026-11-14 | Mục 5 ghi giới hạn quan sát khi vào cua ở tốc độ cao theo PP-PR-007, phương án B. Giữ phạm vi áp dụng của PP-SWR-051 |
-| 1.18 | 2026-11-14 | Thêm PP-SWR-092: không bắt đầu LKA, ELK vạch về phía có vạch làn mình không đủ tin. Lý do: EU 2021/646 không đòi ELKS khi không có vạch; hệ thống trên xe bán ra không can thiệp về phía không nhận ra vạch; hành vi này trước chỉ có ở Software Detailed Design (PP-PR-038). Ảnh hưởng: Software Qualification Test Specification 5 (F04), 8.1; Software Detailed Design T9; bên chấm |
-| 1.19 | 2026-11-14 | PP-SWR-129, 130: counter nhảy trong MaxDeltaCounter thì dùng message (như không lỗi), quá giới hạn hoặc đứng yên thì như mất message. Lý do: PP-PR-035, câu cũ hiểu được theo hai cách; theo trạng thái của AUTOSAR E2E Profile 5. Ảnh hưởng: Interface Control Document 1.11 mục 3, 4; Software Detailed Design T1; F15 (thêm g); bên chấm |
-| 1.20 | 2026-11-14 | PP-SWR-032: báo COMPLETED trong tối đa 0,5 s sau khi điều kiện giữ đủ `T_end_hold`, thay cho đúng tick. Lý do: PP-TS-018 V1; planner chỉ thấy trạng thái ước lượng nên không báo được đúng tick của chuyển động thật; báo sớm vẫn trượt PP-SWR-090. Ảnh hưởng: PP-SWR-032; S4, S5, S12, S13 |
-| 1.21 | 2026-11-16 | PP-SWR-100 đến 102 nới theo mentor: 0,05 → 0,2 m, 0,005 → 0,02 rad, 0,0003 → 0,0012 1/m (cùng hệ số 4); nguồn đổi từ đề bài sang mentor. Lý do: mentor nới SWR-100 lên 0,2 m, 101 và 102 nới tương ứng. Ảnh hưởng: mọi requirement dựa vào PP-SWR-100 đến 102 (031, 061, 120 đến 128, 135 đến 139, 148, 149), Software Qualification Test Specification 8.1, Software Detailed Design T4, Software Architectural Design A.3; PP-SWR-039, 040 (0,05 m) giữ nguyên, không còn trùng ngưỡng với 100 |
-| 1.22 | 2026-11-16 | PP-SWR-100 đến 102 chia ba đoạn theo thời gian trên path: 0–1 s giữ 0,05 m, 0,005 rad, 0,0003 1/m; 1–2 s gấp đôi; sau 2 s theo mentor (SRS 1.21). Lý do: controller nhìn trước trong đoạn đầu (PP-ASM-021); ở 25 m/s, lệch 0,2 m tại 15 m làm a_y nhảy khoảng 1,1 m/s² trong một chu kỳ, 0,05 m khoảng 0,28 m/s² (PP-TS-019). Ảnh hưởng: như 1.21; Software Qualification Test Specification 8.1, Software Detailed Design T4, Software Architectural Design A.3, Mentor Report |
-| 1.23 | 2026-11-17 | PP-SWR-031: ngoại lệ áp cho chu kỳ đầu của mọi lần LKA, ELK bắt đầu, bỏ điều kiện xe lệch path cũ quá 0,1 m hoặc 0,1 m/s. Thêm PP-SWR-049: độ cong điểm đầu khớp độ cong thật của xe. Lý do: PP-PR-062; path của chức năng trước bám theo xe đang trôi ra, nên khi xe còn trong dung sai, path ELK bị trộn với path hướng ra ngoài và ELK quay vào muộn (DTLE tới −0,54 m). Đề bài chỉ đòi không có bước nhảy ở lệnh lái. Ảnh hưởng: PP-SWR-031, 049, 080, 100 đến 102; Software Qualification Test Specification 8.1; T4, T7 |
-| 1.24 | 2026-11-18 | Tách thành hai planner: LCC planner (LCC, tên khác của HWA) và LKA/ELK planner; bỏ arbitration giữa ba chức năng vì arbitrator thuộc công ty (PP-ASM-022). Giữ LKA và ELK riêng, chọn ELK > LKA trong LKA/ELK planner. Điều kiện kết thúc thêm lệch tâm ≤ `d_end` = 10 cm và `v_lat_end` = 0,15 m/s theo mentor; PP-SWR-084 đổi theo đích tâm làn. Dời tâm vì xe lớn: một xe lớn thì lệch 10 cm khi làn bên kia không có xe tới, hai xe lớn thì giữ cách cân bằng (PP-SWR-055, 065, 066). Thêm PP-SWR-093, 094 (biên nhảy lúc can thiệp), 170 đến 178 (LCC bám xe trước), 180, 181, 019, 067 (LCC phải lái khi ở REQUEST, trước đây nằm trong PP-SWR-030); PP-SWR-039, 040 thêm vế LKA, LCC ở REQUEST; PP-ASM-022 đến 028. Lý do: mentor đổi sản phẩm ngày 18/11. Ảnh hưởng: mọi requirement dùng chữ HWA, `active_function`, PathStatus; Interface Control Document, Software Architectural Design, Software Detailed Design, ADAS Function Specification, Hazard Analysis and Risk Assessment, Software Qualification Test Specification, Mentor Report |
-| 1.25 | 2026-11-18 | Mục 7: thêm giới hạn của `T_end_margin`, `T_return`, `T_return_object`. Không đổi requirement. Lý do: PP-TS-026, PP-PR-072 |
-| 1.26 | 2026-11-23 | PP-SWR-001: trần a_y của path LCC từ aysmax lên aysmax + 0,3 m/s² theo R79 5.6.2.1.1; mục 7 thêm `ay_margin_hwa` (0–0,3 m/s²); thêm PP-ASM-029. Lý do: PP-TS-020 chọn V1a; ở cua cần đúng aysmax, path cần phần a_y để kéo xe về khi xe lệch. PP-SWR-094: cột Kiểm chứng mở sang mọi kịch bản có LKA, ELK (S4b, S7, S8, S8b, S12, S13, S16, S21). Lý do: PP-PR-077; câu requirement áp cho mọi lần can thiệp. Ảnh hưởng: PP-SWR-001, 051, 094; Software Architectural Design mục 6.2, 9, 11; Software Detailed Design T10; Software Qualification Test Specification 5; `calibration.yaml` |
-| 1.27 | 2026-11-23 | PP-SWR-130 bỏ qualifier FAULT, chỉ giữ lỗi truyền thông (counter, CRC) và message pub/sub `valid = false`; PP-SWR-142 thêm qualifier FAULT và F16 (b). Lý do: PP-PR-036; qualifier FAULT là cảm biến tự báo hỏng, khác lỗi truyền thông mà E2E bảo vệ, và phản ứng ngay an toàn hơn chờ hết timeout. Ảnh hưởng: PP-SWR-130, 142; Software Qualification Test Specification 6 (F16); `sim/faults/channel.py`. PP-SWR-063: thêm S19 (f), làn hẹp dần trong lúc LCC lái; S19 (b) giờ bị từ chối vào LCC theo ADAS Function Specification mục 7 (PP-PR-003) |
-| 1.28 | 2026-11-23 | Thêm performance target PP-SWR-068 (a_y lớn nhất của xe), 069 (jerk ngang lớn nhất của xe), 070 (DLC nhỏ nhất của xe). Lý do: so sánh kỹ thuật sinh path cần chỉ số đo trên chuyển động thật của xe; giá trị đỉnh trên path bị giới hạn khả thi kẹp nên không phân biệt được kỹ thuật; khoảng cách tới biên làn là đại lượng an toàn trực tiếp, lệch khỏi tâm làn (PP-SWR-050) chỉ là đại lượng thay thế (PP-TS-031). Không đổi requirement. Ảnh hưởng: Software Qualification Test Specification 8.2, 9.1, 9.2; bên chấm |
+| 1.0–1.8 | 2026-11-10–2026-11-12 | Baseline BL1; phân loại requirement, target và calibration; làm rõ ODD, giới hạn, dời tâm, tầm nhìn và pha can thiệp. |
+| 1.9–1.23 | 2026-11-12–2026-11-17 | Làm rõ tính liên tục, lỗi input và điều kiện can thiệp; cập nhật giới hạn theo mentor (PP-TS-014, 016–019; PP-PR-023, 024, 027, 029, 032, 035, 038, 062). |
+| 1.24–1.30 | 2026-11-18–2026-11-26 | Tách hai planner theo mentor; bổ sung bám xe, hành lang và giới hạn; cập nhật a_y, lỗi cảm biến và điều kiện hoàn tất (PP-TS-020, 026, 031–033; PP-PR-036, 077, 091, 093). |
+| 1.31–1.34 | 2026-11-26–2026-11-27 | Mở rộng kiểm chứng S25–S42 và F26–F28, gồm làn hỗn hợp, điều kiện bám xe, đường Việt Nam và hết làn. |
+| 1.35 | 2026-11-27 | Thêm S43 vào phạm vi kiểm chứng LCC trên cua tay áo và chuyển ca cua chữ S vượt aysmax sang S41f |
+| 1.36 | 2026-11-30 | Truy vết các yêu cầu LCC áp dụng cho S44 đi thẳng qua ngã tư; PP-SWR-124 theo các biến thể mất mọi biên |

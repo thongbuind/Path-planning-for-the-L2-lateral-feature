@@ -109,7 +109,7 @@ static void plan_lkaelk(pp_lkaelk_state_t *s, uint64_t t0_us, const pp_usable_in
         /* Hold tính trên ước lượng, nên T_end_margin kéo dài COMPLETED qua khoảng hold thực. */
         .hold_s = (double)s->core.cal->T_end_hold + (double)s->core.cal->T_end_margin,
     };
-    pp_core_frame(&s->core, in, t0_us, ego_motion, context, &f);
+    pp_core_frame(&s->core, in, t0_us, false, ego_motion, context, &f);
     if (!f.forward) {
         (void)memset(&s->edge_mem, 0, sizeof(s->edge_mem));
         s->end_velocity.valid = false;

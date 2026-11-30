@@ -89,7 +89,7 @@
     return fence + "text\n" + text + "\n" + fence;
   }
 
-  function mount({ page, docId, draftDoc = docId, mergedDraftDoc, staticSite, tr, reportTitle, revision }) {
+  function mount({ page, docId, draftDoc = docId, mergedDraftDocs = [], staticSite, tr, reportTitle, revision }) {
     const listButton = document.getElementById("review-list");
     const prompt = document.getElementById("review-prompt");
     const marks = document.getElementById("review-marks");
@@ -146,20 +146,20 @@
 
     function readDrafts() {
       const data = readStoredDrafts(draftDoc);
-      if (!mergedDraftDoc) return data;
-
-      let merged;
-      try {
-        merged = readStoredDrafts(mergedDraftDoc);
-      } catch {
-        return data;
-      }
       // Giữ ID nháp để lần đọc hoặc lưu sau nhận ra nhận xét đã được gộp.
       const ids = new Set(data.reviews.map(item => item.id));
-      for (const item of merged.reviews) {
-        if (!item?.id || !item.anchor || ids.has(item.id)) continue;
-        data.reviews.push({ ...item, number: data.nextNumber++, sourceDoc: mergedDraftDoc });
-        ids.add(item.id);
+      for (const sourceDoc of mergedDraftDocs) {
+        let merged;
+        try {
+          merged = readStoredDrafts(sourceDoc);
+        } catch {
+          continue;
+        }
+        for (const item of merged.reviews) {
+          if (!item?.id || !item.anchor || ids.has(item.id)) continue;
+          data.reviews.push({ ...item, number: data.nextNumber++, sourceDoc });
+          ids.add(item.id);
+        }
       }
       return data;
     }
@@ -570,7 +570,7 @@
       for (const item of openReviews()) {
         const { anchor } = item;
         const sourceDoc = item.sourceDoc || docId;
-        const folder = item.sourceDoc
+        const folder = sourceDoc === "moi-truong-gia-lap"
           ? (anchor.language === "en" ? "web/en/" : "")
           : "docs/" + anchor.language + "/";
         const file = folder + sourceDoc + ".md";

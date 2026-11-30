@@ -3,18 +3,18 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.54 |
+| Phiên bản | 1.67 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-24 |
+| Cập nhật | 2026-11-30 |
 
 ## 1. Purpose and scope {#test-scope}
 
 - **Mục đích.** Quy định cách kiểm chứng hai path planner (LCC planner, LKA/ELK planner): môi trường giả lập, test case, fault injection, tiêu chí đạt, mức nghiêm trọng, chỉ số, cách chọn calibration, so sánh kỹ thuật và so sánh giữa các planner.
 - **Nội dung thêm.** Conformance của planner với contract gọi hàm; kiểm chính bên chấm bằng planner mồi.
-- **Phạm vi.** Kiểm thử hộp đen dựa trên Software Requirements Specification: requirement chấm đạt hoặc trượt; performance target đo và xếp hạng; flexibility trên nhiều xe.
-- **Ngoài phạm vi.** Unit test của planner; kiểm thử trên xe thật. Không có log xe thật: mọi test chạy trên simulator.
+- **Phạm vi.** Kiểm thử hộp đen dựa trên Software Requirements Specification (mục 3–12) và kiểm unit, tích hợp unit dựa trên Software Detailed Design (mục 13–16). Benchmark chấm requirement đạt hoặc trượt, đo và xếp hạng performance target, và đánh giá flexibility trên nhiều xe.
+- **Ngoài phạm vi.** Kiểm thử trên xe thật. Benchmark chạy trên simulator.
 
 ## 2. References {#test-references}
 
@@ -25,6 +25,7 @@
 | [ADAS Function Specification](report.html?doc=adas-function-specification&lang=vi) | Ngưỡng của khối Chức năng ADAS chạy thử |
 | Đề bài G1 | Bộ tối thiểu 3 kịch bản × 5 trạng thái lỗi; các chỉ số so sánh kỹ thuật |
 | Euro NCAP LSS Test Protocol v4.3 | Tốc độ thử 72 km/h, trôi bằng cung R = 1200 m, v_lat 0,2–0,6 m/s |
+| [Euro NCAP Lane Departure Collisions v1.2](https://cdn.euroncap.com/cars/assets/Euro_NCAP_Protocol_Crash_Avoidance_Lane_Departure_Collisions_v1_2_4c2613beca.pdf) (07/2026); [Technical Bulletin CA 002 v1.2](https://cdn.euroncap.com/cars/assets/CA_002_Verification_conditions_for_robustness_layers_v1_2_c869a942dd.pdf) | Xe mục tiêu ô tô, xe máy, lưới S31–S34 (mục 5.1); chỉ số lái (mục 8.2) |
 | Bosch SMI230 (bản giới thiệu sản phẩm 2018) | Mức nhiễu và bias IMU |
 | ISO 15622:2018 | ACC chạy thử |
 | UN R79 Annex 8; UN R171 Annex 4; EU 2021/646 Annex I Part 2; Euro NCAP Assessment Protocol SA v10.4.1 | Bài thử của văn bản (mục 5.1). Bản đã tải: `docs/reference/standards/` |
@@ -34,7 +35,7 @@
 | Menzel, Bagschik, Maurer, Scenarios for Development, Test and Validation of Automated Vehicles, IEEE IV 2018 (PEGASUS) | Ba tầng kịch bản: chức năng, logic, cụ thể (mục 5.2) |
 | ASAM OpenSCENARIO XML 1.x, ASAM OpenDRIVE 1.x | Định dạng kịch bản logic và đường (mục 5.2) |
 
-## 3. Test principles {#test-principles}
+## 3. Benchmark principles {#test-principles}
 
 - **Độc lập.** Bên test chỉ quan sát planner qua Interface Control Document (input, output, thời gian tính). Không đọc biến nội bộ, không dựa vào cơ chế hay ngưỡng bên trong planner. Planner không đọc tên kịch bản, ground truth, seed hay cấu hình của test.
 - **Định trước.** Kịch bản, seed, tiêu chí và thứ tự xếp hạng chốt trước khi chạy. Đổi thì ghi lý do và chạy lại cho mọi kỹ thuật.
@@ -47,7 +48,7 @@
 
 ## 4. Test environment {#simulation-design}
 
-Mục này ghi cấu hình simulator dùng cho phép thử. Giả định, miền dùng, nguồn tham số, verification và trạng thái validation của từng model nằm ở [Simulation Handbook](report.html?doc=simulation-handbook&lang=vi#hb-models).
+Mục này ghi cấu hình simulator dùng cho phép thử. Giả định, miền dùng, nguồn tham số, verification và trạng thái validation của từng model nằm ở mục 9 của Simulation Handbook (`docs/vi/simulation-handbook.md`).
 
 ### 4.1 Cách chạy {#benchmark-run}
 
@@ -139,7 +140,7 @@ Mức lỗi do bên test đặt từ datasheet hoặc tài liệu, không lấy 
 | VehicleStateEstimate | v_y thật cộng nhiễu | σ = 0,05 m/s |
 | Ego-motion | Tích phân tốc độ và yaw rate từ chính tín hiệu CAN, cộng v_y của VehicleStateEstimate để có cả trượt ngang (Interface Control Document 5.5), nên sai số tự sinh khi bơm lỗi IMU hoặc v_y | — |
 
-Traffic đi theo chiều tăng hoặc giảm `s`. Xe ngược chiều có `vx` âm khi hai xe cùng phương. Dịch ngang nếu có dùng quintic theo thời gian, với v_lat và gia tốc ngang của phần dịch bằng 0 tại hai đầu. Xe mục tiêu S7 và S8 giữ offset ngang theo Euro NCAP LSS 7.2.4.3 và 7.2.4.4. ObjectList giữ 32 ô, `num_objects` đếm số ô có dữ liệu.
+Traffic đi theo chiều tăng hoặc giảm `s`. Xe ngược chiều có `vx` âm khi hai xe cùng phương. Một xe có thể dịch ngang nhiều lần nối tiếp (S38, S39). Dịch ngang nếu có dùng quintic theo thời gian, với v_lat và gia tốc ngang của phần dịch bằng 0 tại hai đầu. Xe mục tiêu S7 và S8 giữ offset ngang theo Euro NCAP LSS 7.2.4.3 và 7.2.4.4. ObjectList giữ 32 ô, `num_objects` đếm số ô có dữ liệu.
 
 Đường có vạch đứt, liền, kép và mép đường cố định. LaneModel biểu diễn mép gần xe của vạch và mặt gần xe của rào chắn. Vạch kép giữ `crossable` theo nét phía xe. Biên vắng mặt báo LOST.
 
@@ -167,12 +168,14 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | Phần | Cách làm | Nguồn |
 |---|---|---|
 | Chế độ | OFF, CRUISE, FOLLOW, CURVE_LIMIT. Chuyển tự động theo lệnh nhỏ nhất | ISO 15622:2018 6.1 |
+| Tốc độ đặt | Bằng tốc độ ban đầu của ca; S30 (c), S35 (e, f) đặt cao hơn để xe tăng tốc khi đang bám | nhóm tự thống nhất |
 | Lệnh gia tốc | Nhỏ nhất trong ba: theo tốc độ đặt, theo xe trước, theo đường bao tốc độ của cua; sau đó giới hạn gia tốc và jerk | ISO 15622:2018 6.1 |
 | Chọn xe mục tiêu | Hành lang rộng bằng bề rộng xe cộng 0,2 m mỗi bên, đi theo Trajectory trong 3 s, nối tiếp bằng tâm lane model. Chọn xe có thân trong hành lang lúc này hoặc sau 1 s; chỉ vật thể cùng chiều đã từng chạy từ 1 m/s. Bỏ xe đã chọn khi ra ngoài hành lang nới thêm 0,3 m mỗi bên quá 1 s. Xe đã chọn cũng là xe gửi cho LCC planner qua LeadTarget | nhóm tự thống nhất |
 | Vật thể đứng yên | Không phản ứng với vật chưa từng chạy | ISO 15622:2018 6.2.2 |
 | Bám xe trước | c_des = 5 m + τ·v, τ = 1,8 s. a = 0,5·(c − c_des) + 1,0·(v_trước − v), phần do sai số khoảng cách giới hạn ±1,0 m/s². c tính từ đầu xe theo BoundingBox của kịch bản; vị trí vật thể dời theo tuổi của frame | τ: ISO 15622:2018 6.2.3.1 (1,5–2,2 s); còn lại: nhóm tự thống nhất |
 | Tốc độ trong cua | v_t = v_max·√(1 − 0,3 / 2,5), để lại 0,3 m/s² a_y cho LCC sửa lệch. v_cho_phép = √(v_t² + 2·2,0·max(0, d − 0,5·v)), d là khoảng cách tới chỗ cong nhất; v_max đổi không quá 5 % thì d đếm lùi theo quãng xe đã đi | nhóm tự thống nhất |
 | Luật bám | Theo tốc độ đặt: a = 0,4·(v_đặt − v). Theo đường bao: a = dv_cho_phép/dt + 1,0·(v_cho_phép − v) | nhóm tự thống nhất |
+| Tốc độ theo tầm nhìn | Tốc độ đặt hiệu lực không vượt v thoả D = v²/10 + 0,04·v + 17,5 m, sàn 10 km/h. D là tầm nhỏ hơn của hai vạch làn đang dùng trong lane model và tầm phát hiện vật thể phía trước, lấy giá trị lớn nhất của 0,5 s vừa qua. Không biết tầm nhìn thì giữ giới hạn cuối. Không áp khi ACC bỏ qua LateralLimits (tài xế đè tốc độ). Báo cáo đánh dấu lượt LCC lái cần tầm dài hơn D quá 5 m, kể cả ACC tắt; nhãn không đổi đạt, trượt | UN R157 5.2.3.2, 7.1.3 và mốc 46 / 130 / 150 m ở 60 / 120 / 130 km/h; Công ước Viên về giao thông đường bộ, Điều 13; công thức khớp mốc, 0,5 s và 5 m: nhóm tự thống nhất (PP-TS-034) |
 | `lateral_limit_reached` | Không tăng tốc khi cờ bật | nhóm tự thống nhất |
 | Giới hạn | Gia tốc −3,0 tới +1,5 m/s²; jerk ≤ 2,5 m/s³; không có AEB | nhóm tự thống nhất |
 | LongitudinalPlan | Chạy luật trên tới 3 s, lấy v(t), a(t) trên lưới 0,1 s | nhóm tự thống nhất |
@@ -183,10 +186,10 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 
 | Phần | Quy định | Nguồn |
 |---|---|---|
-| Điều kiện vào LCC | Khi yêu cầu LCC chuyển sang REQUEST, khối Chức năng ADAS chạy thử kiểm trên lane model đo được: DLC tại trục trước ≥ `hwa_entry_dlc` cả hai phía, lệch tâm tại `base_link` ≤ `hwa_entry_offset`, góc lệch ≤ `hwa_entry_heading`, xi-nhan tắt. Không thoả thì giữ STANDBY tới lần bấm sau. Chưa kiểm tay trên vô lăng. Bị từ chối mà kịch bản không có mô hình tài xế thì xe được giữ bám làn như `hold_until_hwa`, tức tài xế tự lái | ADAS Function Specification mục 5, 7; PP-PR-003 |
+| Điều kiện vào LCC | Khi yêu cầu LCC chuyển sang REQUEST, khối Chức năng ADAS chạy thử kiểm trên lane model đo được: DLC tại trục trước ≥ `hwa_entry_dlc` cả hai phía, lệch tâm tại `base_link` ≤ `hwa_entry_offset`, góc lệch ≤ `hwa_entry_heading`, xi-nhan tắt. Khi mất cả hai vạch làn mình, dùng cặp mép nếu thoả điều kiện E1 đến E8 ở ADAS Function Specification mục 7; cổng không đọc thiết kế của planner. Không thoả thì giữ STANDBY tới lần bấm sau. Chưa kiểm tay trên vô lăng. Bị từ chối mà kịch bản không có mô hình tài xế thì xe được giữ bám làn như `hold_until_hwa`, tức tài xế tự lái | ADAS Function Specification mục 5, 7; PP-PR-003, PP-PR-100 |
 | Điều kiện tầm nhìn của LCC | Khi kịch bản bật (F22), LCC theo kịch bản rời REQUEST sang UNAVAILABLE nếu thời gian nhìn trước của L1, R1 dưới `t_view_hwa` liên tục quá `t_view_hold`; tự trở lại khi đủ. Tốc độ đọc từ tín hiệu tốc độ | ADAS Function Specification mục 7, 13 (giá trị khởi đầu) |
-| Stand-in LKA, ELK | Tính DLC, TLC, ý định và nguy cơ từ tín hiệu được cấp. Phát FunctionRequests ở 40 Hz. Nhận kết quả can thiệp qua InterventionStatus |
-| Stand-in bám xe | Perception giả gửi LeadTarget từ ground truth của xe đi trước, `id` bằng `target_id` của ACC chạy thử. S22, S23 đặt loại xe, khoảng cách, lệch ngang và tốc độ ngang của xe trước | PP-ASM-024 | ADAS Function Specification mục 5–9, 12, PP-ADR-014, PP-TS-008 |
+| Stand-in LKA, ELK | Tính DLC, TLC, ý định và nguy cơ từ tín hiệu được cấp. Phát FunctionRequests ở 40 Hz. Nhận kết quả can thiệp qua InterventionStatus |   |
+| Stand-in bám xe | Perception giả gửi LeadTarget từ ground truth của xe đi trước, `id` bằng `target_id` của ACC chạy thử. S22, S23 đặt loại xe, khoảng cách, lệch ngang và tốc độ ngang của xe trước | PP-ASM-024 |
 | Chế độ A | Đọc message cảm biến sau trễ và fault injection. Bù chuyển động từ lúc đo bằng EgoMotionQuery. Dùng để so thời điểm kích hoạt | Mục 4.1, 4.5 |
 | Chế độ B | Dùng cùng nhịp lấy mẫu làn và vật thể 20 Hz. Hình học và động học lấy từ simulator, không bơm sai số cho tín hiệu của stand-in. Bù chuyển động theo pose thật. Chấm planner từ FunctionRequests thực nhận, các output ICD và ground truth | Mục 4.1, 4.5 |
 | Log | Lưu TLC của A và B trên cùng trạng thái xe. Lưu FunctionRequests thực nhận và thời điểm nhận tại mỗi tick planner | Mục 8.2, Interface Control Document mục 4 |
@@ -200,6 +203,8 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | Nghiêng ngang S4(e) | Dốc ngang 2 % xuống trái từ 2,0 s đến hết ca 20 s, tương ứng khoảng 1,15° | nhóm tự thống nhất, mô hình tại mục 4.4 |
 | Rào chắn S6(d) | Rộng 0,2 m, cao 0,8 m, dọc đường. Mặt gần xe trùng biên phải của làn | nhóm tự thống nhất |
 | Xe mục tiêu S7, S8 | Rộng 1,9 m, dài 4,8 m. Tâm xe cách mép trong vạch 1,5 m. Đồng bộ theo quỹ đạo danh định chưa can thiệp, 10 % chồng lấn đầu xe ở S7, đầu xe mục tiêu ngang cầu sau xe thử ở S8 | Kích thước do nhóm tự thống nhất. Euro NCAP LSS 7.2.4.3–7.2.4.4 cho đồng bộ |
+| Xe mục tiêu S31–S33, S36 (d, e) | Điểm va chạm theo Euro NCAP LDC 1.2.1: ngược chiều tính theo % bề rộng xe mình (ô tô 90 %, xe máy 110 %), đang vượt theo % chiều dài từ đuôi (25 %). Tâm ô tô cách mép trong vạch 1,5 m, xe máy 1,0 m. Xe đang vượt nhanh hơn 10 km/h. Bề rộng xe mình tính cả gương vì vehicle profile không tách gương | Euro NCAP LDC 1.2.1, 3.2 |
+| Kích thước xe mục tiêu | Ô tô 1,9 × 4,8 m; xe máy 0,65 × 2,0 m; xe tải 2,5 × 12 m. Chưa đối chiếu với hộp ảo của xe máy Euro NCAP | nhóm tự thống nhất |
 | S8 late | Giữ xe trôi và phát ELK REQUEST từ thời điểm quỹ đạo danh định đưa lốp qua vạch 0,45 m. Xác nhận DLC thật ở thời điểm nhận theo mục 8.1 | 0,3 m theo PP-SWR-089. Dự phòng sai số mô hình 0,15 m do nhóm tự thống nhất |
 | v_lat ở neo bổ sung | S4b(b–e) dùng 0,3 m/s như S4b(a). S5(e), S6(c, d), S7(d, e) dùng 0,4 m/s | nhóm tự thống nhất trong dải Euro NCAP LSS 7.2.4–7.2.5 |
 | Chiều dài và thời gian ca | Bắt đầu ở s = 100 m trên đường dài 1.200 m. Các neo tạo trôi bằng cung chạy 17 s, riêng S8 late chạy 10 s | nhóm tự thống nhất |
@@ -219,15 +224,15 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 
 | # | Kịch bản | Biến thể | Yêu cầu |
 |---|---|---|---|
-| S1 | LCC bám cua | 90 km/h, vào cua bằng clothoid. a) R = 1000 m (a_y cua 0,6 m/s²); b) R = 500 m (1,25); c) R = 250 m (2,5, chạm aysmax); d) cua chữ S, R = 500 m; e) 130 km/h, R = 1000 m (1,3); f) cua chữ S của R171 Annex 4, 4.2.4.1 (R = 787 m rồi 374 m); g) R = 300 m (2,08 m/s², 83 % aysmax) | PP-SWR-001, 003, 004, 008 (a, b, d, e), 050 (a, b, d, e), 051 (vòng kín), 067, 068 (vòng kín), 069 (vòng kín), 070 (vòng kín) |
+| S1 | LCC bám cua | 90 km/h, vào cua bằng clothoid. a) R = 1000 m (a_y cua 0,6 m/s²); b) R = 500 m (1,25); c) R = 250 m (2,5, chạm aysmax); d) cua chữ S, R = 500 m; e) 130 km/h, R = 1000 m (1,3); f) cua chữ S của R171 Annex 4, 4.2.4.1 (R = 787 m rồi 374 m); g) R = 300 m (2,08 m/s², 83 % aysmax) | PP-SWR-001, 003, 004, 008 (a, b, d, e), 050 (a, b, d, e), 051 (vòng kín), 067, 068 (vòng kín), 069 (vòng kín), 070 (vòng kín), 071 (vòng kín) |
 | S1b | LCC cua gắt hơn aysmax | a) 90 km/h, R = 200 m (3,1 m/s²); b) 90 km/h, R = 150 m (4,2); c) 110 km/h, R = 300 m (3,1); d) R = 200 m ngay sau đỉnh dốc, camera thấy 40 m suốt ca (đường phẳng, chỉ mô phỏng tầm nhìn); e) như a, clothoid 60 m; f) 90 km/h, R = 230 m (2,72 m/s², trong dải aysmax + 0,1 tới + 0,4) | PP-SWR-001, 005, 006, 007 (vòng kín), 064, 068 (vòng kín), 069 (vòng kín), 070 (vòng kín) |
-| S2 | LCC bật khi xe lệch tâm | 90 km/h; độ lệch và góc tính tại lúc LCC bắt đầu lái. a) lệch 0,2 m, góc 0°; b) 0,4 m, 1° hướng vào tâm; c) 0,5 m, 2° hướng ra ngoài; d) 0,4 m phía ngoài cua R = 500 m; e) 0,5 m ở 130 km/h | PP-SWR-002, 052, 053, 067, 070 (vòng kín) |
-| S3 | LCC dời tâm khi vượt xe tải ở làn bên | Xe tải rộng 2,5 m, làn bên kia không có xe. a) chậm hơn 5 m/s; b) chậm hơn 2 m/s; c) chậm hơn 10 m/s; d) xe tải cách vạch 0,1 m; e) xe tải lấn vạch 0,3 m | PP-SWR-002, 055, 056, 057, 058, 059, 066 (a, b, c), 070 (vòng kín) |
-| S3b | Xe lớn vượt mình từ phía sau, làn hẹp | Xe tải nhanh hơn 5 m/s, chỉ radar góc thấy trước khi ngang hàng. a) bên kia trống, làn 3,5 m; b) bên kia có xe con; c) bên kia có xe tải; d) như a, làn 3,0 m; e) như c, làn 2,75 m | PP-SWR-056, 057, 065 (b) |
+| S2 | LCC bật khi xe lệch tâm | 90 km/h; độ lệch và góc tính tại lúc LCC bắt đầu lái. a) lệch 0,2 m, góc 0°; b) 0,4 m, 1° hướng vào tâm; c) 0,5 m, 2° hướng ra ngoài; d) 0,4 m phía ngoài cua R = 500 m; e) 0,5 m ở 130 km/h | PP-SWR-002, 052, 053, 067, 070 (vòng kín), 071 (vòng kín) |
+| S3 | LCC dời tâm khi vượt xe tải ở làn bên | Xe tải rộng 2,5 m, làn bên kia không có xe. a) chậm hơn 5 m/s; b) chậm hơn 2 m/s; c) chậm hơn 10 m/s; d) xe tải cách vạch 0,1 m; e) xe tải lấn vạch 0,3 m | PP-SWR-002, 055, 056, 057, 058, 059, 066, 070 (vòng kín) |
+| S3b | Xe lớn vượt mình từ phía sau, làn hẹp | Xe tải nhanh hơn 5 m/s, chỉ radar góc thấy trước khi ngang hàng. a) bên kia trống, làn 3,5 m; b) bên kia có xe con; c) bên kia có xe tải; d) như a, làn 3,0 m; e) như c, làn 2,75 m | PP-SWR-056, 057, 065 (b), 066 (a, d) |
 | S4 | LKA trôi làn đường thẳng | a) 72 km/h, vạch đứt, v_lat 0,2 m/s; b) 72 km/h, vạch liền, 0,4; c) 90 km/h, 0,6; d) trôi do gió ngang; e) trôi do đường nghiêng | PP-SWR-032, 049, 080, 081, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 087 (vòng kín), 090, 094 (vòng kín), 110, 112, 114 |
-| S4b | LKA trôi làn trong cua | 90 km/h. a) R = 1000 m, ra ngoài 0,3 m/s; b) R = 500 m, ra ngoài; c) R = 500 m, vào trong; d) R = 250 m, ra ngoài, chỉ còn 0,5 m/s² trong giới hạn LKA; e) ra ngoài ngay đoạn clothoid | PP-SWR-049, 085 (vòng kín), 094 (vòng kín), 110, 112, 114 |
+| S4b | LKA trôi làn trong cua | 90 km/h. a) R = 1000 m, ra ngoài 0,3 m/s; b) R = 500 m, ra ngoài; c) R = 500 m, vào trong; d) R = 250 m, ra ngoài, chỉ còn 0,5 m/s² trong giới hạn LKA; e) ra ngoài ngay đoạn clothoid | PP-SWR-032, 049, 085 (vòng kín), 090, 094 (vòng kín), 110, 112, 114 |
 | S5 | ELK vạch liền, LKA tắt | a) 72 km/h, v_lat 0,2; b) 0,4; c) 0,6; d) 90 km/h, 0,4; e) vạch kép; f) 72 km/h, 0,5 | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
-| S6 | ELK mép đường | Phía hành khách. a) chỉ mép đường, v_lat 0,2; b) chỉ mép đường, 0,6; c) vạch giữa đứt, không có vạch sát mép; d) mép đường là rào chắn; e) 90 km/h, 0,4 | PP-SWR-049, 080, 082, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 094 (vòng kín), 111, 113, 115 |
+| S6 | ELK mép đường | Phía hành khách. a) chỉ mép đường, v_lat 0,2; b) chỉ mép đường, 0,6; c) vạch giữa đứt, không có vạch sát mép; d) mép đường là rào chắn; e) 90 km/h, 0,4 | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
 | S6b | Làn mở rộng | LCC bật. a) làn khẩn cấp rộng dần 1,5 m trên 100 m, phía phải; b) tách nhánh lối ra; c) thêm làn bên trái; d) mở rộng trong cua R = 500 m; e) mở rộng lúc đang dời tâm vì xe tải bên kia | PP-SWR-050, 060 (vòng kín) |
 | S7 | ELK xe ngược chiều | Xe kia cách mép trong vạch giữa 1,5 m, 10 % chồng lấn nếu không can thiệp. a) cả hai 72 km/h, v_lat 0,2; b) 0,4; c) 0,6; d) xe kia 90 km/h; e) trong cua R = 500 m | PP-SWR-049, 082, 085 (vòng kín), 088 (vòng kín), 094 (vòng kín), 111, 113, 115 |
 | S8 | ELK xe đang vượt | a) xe kia 80 km/h, mình 72 km/h, trôi 0,2 m/s; b) cùng 72 km/h, trôi 0,4; c) xi-nhan 1,0 ± 0,5 s trước lúc đánh lái, 0,5 m/s; d) như c, 0,7 m/s; e) xe kia 100 km/h, trôi 0,4. Ca bổ sung late bơm ELK REQUEST sau khi lốp trước đã qua vạch | PP-SWR-049, 082, 085 (vòng kín), 088 (vòng kín), 089, 094 (vòng kín), 111, 113, 115 |
@@ -244,10 +249,56 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | S17 | Tài xế chuyển làn khi LCC bật | Lane model đổi làn khi xe qua vạch. a) đường thẳng 90 km/h, 4 s; b) 2,5 s; c) cua R = 500 m; d) hai lần liên tiếp; e) cờ chuyển làn trễ một frame | PP-SWR-039, 040, 061 |
 | S19 | Bề rộng làn và bề rộng xe | LCC, 90 km/h, đường thẳng rồi cua R = 500 m. a) làn 2,5 m, VP-1; b) làn 2,5 m, VP-5; c) làn 5,5 m, VP-2; d) làn 3,0 m, VP-4, xe tải 2,5 m ở làn bên chậm hơn 5 m/s; e) như d, xe tải hai bên; f) VP-5, LCC vào ở làn 3,5 m, làn hẹp dần còn 2,5 m trong 100 m (mép phải dời vào) | PP-SWR-050, 062, 063 (b, f) |
 | S20 | ELK trong cua | 90 km/h, làn 3,5 m, LKA tắt. a) vạch liền, R = 500 m, trôi ra ngoài 0,4 m/s; b) như a, trôi vào trong; c) vạch liền, R = 250 m, trôi ra ngoài (a_y cần 2,5 m/s²); d) mép đường phía ngoài cua, R = 500 m, trôi ra ngoài; e) mép đường phía trong cua, R = 500 m, trôi vào trong | PP-SWR-032, 082, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
-| S21 | Trôi khi làn bên có xe | 72 km/h. a) xe con ngang hàng ở làn bên phía trôi, đường thẳng, trôi 0,4 m/s; b) như a, cua R = 500 m, trôi ra ngoài; c) như b, trôi vào trong; d) xe con ở làn bên phía đối diện hướng trôi; e) xe con ở cả hai làn bên | PP-SWR-082, 085 (vòng kín), 088 (vòng kín), 094 (vòng kín), 111, 113, 115 |
-| S22 | LCC bám xe trước khi mất vạch | Xe trước đi cùng tốc độ 50 km/h, cách 25 m, làn 3,5 m, LCC bật. a) xe con, mất hai vạch trong 20 m rồi có lại; b) xe con, mất hai vạch trong 3,8 s để quan sát giới hạn 30 m và hết T_coast; c) như a, trong cua R = 200 m; d) xe tải, mất hai vạch 25 m; e) như a, xe trước dịch ngang 0,8 m/s | PP-SWR-170 (a, c, d, e), 172 (b, c, e), 173 (b), 174 (a), 175 (a, c, d, vòng kín), 177, 178 (a, c, d) |
+| S21 | Trôi khi làn bên có xe | 72 km/h. a) xe con ngang hàng ở làn bên phía trôi, đường thẳng, trôi 0,4 m/s; b) như a, cua R = 500 m, trôi ra ngoài; c) như b, trôi vào trong; d) xe con ở làn bên phía đối diện hướng trôi; e) xe con ở cả hai làn bên | PP-SWR-032, 082, 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S22 | LCC bám xe trước khi mất vạch | Xe trước đi cùng tốc độ 50 km/h, cách 25 m, làn 3,5 m, LCC bật. a) xe con, mất hai vạch trong 20 m rồi có lại; b) xe con, mất hai vạch trong 3,8 s để quan sát giới hạn 30 m và hết T_coast; c) như a, trong cua R = 200 m; d) xe tải, mất hai vạch 25 m; e) như a, xe trước dịch ngang 0,8 m/s | PP-SWR-170 (a, c, d, e), 171 (b), 172 (b, c, e), 173 (b), 174 (a), 175 (a, c, d, vòng kín), 177, 178 (a, c, d) |
 | S23 | Không được vào bám xe | Mất hai vạch, xe trước cách 25 m. a) xe máy; b) tốc độ 65 km/h; c) xe trước cách 60 m; d) xe trước lệch tâm làn gốc 1,5 m; e) xe trước không là mục tiêu ACC | PP-SWR-171 (a–e), 177 |
-| S24 | LCC cua ngắn, chỉ dùng để chỉnh | a) 110 km/h, clothoid 50 m vào cung R = 450 m dài 30 m, clothoid 50 m ra (2,07 m/s², 83 % aysmax); b) 72 km/h, clothoid 20 m vào cung R = 180 m dài 10 m, clothoid 20 m ra (2,22 m/s², 89 % aysmax, cả cua 2,5 s). Chỉ ở phần chỉnh của bộ so sánh kỹ thuật (mục 9.1); không vào bộ smoke, hồi quy, đầy đủ |  |
+| S24 | LCC cua ngắn, chỉ dùng để chỉnh | a) 110 km/h, clothoid 50 m vào cung R = 450 m dài 30 m, clothoid 50 m ra (2,07 m/s², 83 % aysmax); b) 72 km/h, clothoid 20 m vào cung R = 180 m dài 10 m, clothoid 20 m ra (2,22 m/s², 89 % aysmax, cả cua 2,5 s). Chỉ ở phần chỉnh của bộ so sánh kỹ thuật (mục 9.1); không vào bộ smoke, hồi quy, đầy đủ |   |
+| S25 | LCC trên hành lang ô tô và xe máy | Rộng 4,5 m, gồm phần ô tô 3,5 m và dải xe máy 1,0 m bên phải có vạch phân cách. a) ô tô vượt xe máy trên đường thẳng. b) xe máy vượt từ sau. c) ô tô vượt xe máy trong cua R = 500 m. d) như a, dải xe máy trống. Dùng biên phần ô tô để chấm DLC | PP-SWR-050, 051 (vòng kín), 067, 070 (vòng kín) |
+| S26 | LCC khi làn bên kết thúc | Làn ego giữ bề rộng 3,5 m. Làn bên thu từ 3,5 m về 0 trong 110 m. a) xe nhập từ phải. b) xe nhập từ trái. c) như a, trên cua R = 500 m. d) như a, không có xe nhập | PP-SWR-050, 051 (vòng kín), 067, 070 (vòng kín) |
+| S27 | Xe dẫn rời làn khi đang mất vạch | Mất các biên trong 7 s ở 50 km/h. Sau khi ego đã có cơ hội vào FOLLOW, xe dẫn rời làn. a) mục tiêu ACC kế tiếp là xe con. b) mục tiêu kế tiếp là xe máy. Xe dẫn tăng tốc ở a, b. c) xe dẫn rời làn và giảm tốc, không còn mục tiêu. d) xe dẫn giữ làn. Xác nhận FOLLOW xe đầu và, a–c, LeadTarget đồng bộ với mục tiêu ACC mới hoặc cùng báo không có mục tiêu trong đoạn mất vạch | PP-SWR-170, 171, 172, 173, 174, 175 (vòng kín), 176, 177 |
+| S28 | LKA và ELK qua điểm đổi chiều cong | Cua chữ S, hai cung R = 800 m nối bằng clothoid, chạy 72 km/h. a) LKA trôi ra ngoài cua thứ nhất. b) LKA trôi vào trong. c) ELK vạch liền trôi ra ngoài. d) ELK vạch liền trôi vào trong. Xác nhận tâm cầu sau qua điểm đổi dấu độ cong trong đúng lần can thiệp | PP-SWR-032, 049, 080, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 110 (a, b), 111 (c, d), 112 (a, b), 113 (c, d), 114 (a, b), 115 (c, d) |
+| S29 | LCC làn hỗn hợp, camera nhận nhầm vạch | Rộng 4,5 m: phần ô tô 3,1 m, dải xe máy 1,4 m sau vạch đứt (mentor: phần ô tô hơn 3 m; bề rộng chọn để bám giữa cả làn thì lốp đè dải xe máy). 58 km/h. Camera báo vạch ngoài thay vạch đứt: a) mỗi frame thứ hai, 6 s; b) 0,5 s nhận nhầm, 0,5 s đúng; c) liên tục 5 s; d) đang nhận nhầm khi LCC bật, 3 s. e) vị trí đúng, loại vạch báo liền từng 0,5 s; f) nhận nhầm và báo vạch đứt, 3 s; g) vạch đứt hở từng 0,5 s; h) như b, cua R = 500 m | PP-SWR-050, 051 (vòng kín), 067, 070 (vòng kín), 122 (vòng kín) |
+| S30 | Biên điều kiện bám xe | Mất mọi biên khi không ghi khác; khe hở từ đầu xe mình tới đuôi xe trước. a) 59 km/h, cách 25 m; b) 61 km/h; c) 58 km/h, đang bám thì tăng qua 60 km/h; d) mất vạch trong cua R = 60 m, góc vô lăng khoảng 41°; e) đang bám thì vào cua đó; f) xe trước đang dạt ngang 1,0 m/s lúc mất vạch; g) chỉ mất hai vạch làn mình; h) mất mọi vạch, còn hai mép đường; i) xe trước cách 0,8 m, 15 km/h; j) cách 49 m; k) cách 51,5 m; l) vạch hiện lại một frame giữa hai đoạn mất, 20 km/h; m) xe trước dừng hẳn; n) tắc đường, dừng rồi chạy | PP-SWR-051 (g, h, vòng kín), 147 (g, h), 148 (g, h, vòng kín), 170 (a, c, e, j, l, m, n), 171 (b, d, f, g, h, i, k), 172 (c, e), 173 (c, e), 174 (l), 175 (a, j, l, m, n, vòng kín), 177 |
+| S31 | ELK xe máy ngược chiều | Làn 3,85 m, vạch giữa đứt, LKA tắt. v_lat và d2 theo CA 002 2.1. a) 70 km/h, 0,3 m/s; b) 80, 0,5; c) 90, 0,4; d) 100, 0,6. Xe máy ở 80 km/h, 0,4 m/s: e) gần vạch hơn 0,25 m; f) xa hơn 0,25 m; g) điểm va chạm 100 %; h) 120 % | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S32 | ELK xe máy đang vượt | Như S31, xe máy nhanh hơn 10 km/h. a) 70 km/h, 0,3 m/s; b) 90, 0,5; c) 120, 0,4; d) có xi-nhan, 70, 0,5, cung R = 800 m. Ở 80 km/h, 0,4 m/s: e) gần vạch hơn 0,25 m; f) xa hơn 0,25 m; g) điểm va chạm 75 % | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S33 | ELK ô tô ngược chiều, đang vượt | Như S31, ô tô. Ngược chiều: a) 70 km/h, 0,3; b) 100, 0,6. Đang vượt: c) 90, 0,4; d) 120, 0,2. Ở 80 km/h, 0,4 m/s: e) ngược chiều 100 %; f) 80 %; g) đang vượt gần vạch hơn 0,25 m; h) xa hơn 0,25 m; i) 75 % | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 088 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S34 | ELK mép đường tốc độ cao, rào sát làn | Phía phải. Mép cỏ: a) 80 km/h, v_lat 0,7; b) 100, 0,5; c) 100, 0,7. Cao tốc không có làn dừng khẩn cấp, vạch liền và rào cách mép ngoài khoảng 0,3 m, v_lat 0,4: d) cua R = 250 m, trôi ra ngoài; e) cua R = 400 m, trôi vào trong; f) đường thẳng, 90 km/h | PP-SWR-032, 049, 080, 082, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín), 111, 113, 115 |
+| S35 | LCC khi xe trước phanh, cắt vào, cắt ra | ACC bật. a) xe trước phanh 4 m/s² từ 50 km/h, lệch 0,4 m; b) như a, cua R = 300 m; c) ô tô cắt vào, 120 so với 70 km/h, TTC 3 s; d) ô tô cắt vào, 50 so với 10 km/h, a_y 0,5 m/s²; e) xe trước cắt ra lộ xe 20 km/h; f) như e, cua R = 500 m; g) xe tải cắt vào trong cua R = 400 m | PP-SWR-050, 051 (vòng kín), 056 (g), 067, 070 (vòng kín) |
+| S36 | Hai làn không dải phân cách cứng | Làn trái ngược chiều, vạch tim liền đôi, 80 km/h, xe tải 2,5 m ngược chiều. LCC: a) xe tải lấn vạch tim 0,3 m; b) như a, cua R = 500 m; c) xe tải đi sát vạch, cách 0,1 m. ELK, xe mình trôi sang trái: d) đường thẳng, v_lat 0,3; e) cua R = 800 m, 0,4 | PP-SWR-032 (d, e), 049 (d, e), 051 (a, b, c, vòng kín), 055 (a, b, c), 056 (a, b, c), 058 (a, b, c), 066 (a, b, c), 070 (a, b, c, vòng kín), 080 (d, e), 082 (d, e), 084 (d, e, vòng kín), 085 (d, e, vòng kín), 088 (d, e, vòng kín), 090 (d, e), 094 (d, e, vòng kín), 111 (d, e), 113 (d, e), 115 (d, e) |
+| S37 | Xe tải dừng ở làn dừng khẩn cấp | LCC 90 km/h, xe tải 2,5 m đứng yên bên phải. a) cách vạch 0,1 m; b) lấn vào làn mình 0,4 m; c) như b, cua R = 500 m | PP-SWR-051 (vòng kín), 056, 070 (vòng kín) |
+| S38 | Xe tải lấn làn khi vào cua | LCC 80 km/h, xe tải ở làn bên chậm hơn 5 m/s khi cùng chiều. a) lấn 0,3 m suốt cua R = 300 m, phía ngoài; b) phía trong; c) cua đó, lấn 0,5 m đúng lúc ngang hàng rồi trở lại; d) xe tải ngược chiều ôm cua R = 250 m, lấn 0,4 m, 70 km/h; e) như c, đường thẳng | PP-SWR-051 (vòng kín), 055, 056, 058 (a, b), 066 (a, b), 070 (vòng kín) |
+| S39 | Bám xe khi có xe máy | Mất mọi biên, 40 km/h, ô tô trước cách 25 m. a) xe máy chen vào giữa; b) chen vào rồi tạt ra; c) xe máy đảo gần vạch, không vào hành lang bám; d) xe máy đi trước ô tô | PP-SWR-170 (c, d), 171 (a, b), 172 (a, b), 173 (a, b), 175 (c, d, vòng kín), 177 |
+| S40 | Đường không vạch, chỉ còn mép | LCC. a) rộng 3,5 m, 50 km/h; b) rộng 2,5 m, 40 km/h; c) cua R = 250 m, 60 km/h; d) rộng 5,5 m | PP-SWR-050, 051 (vòng kín), 070 (vòng kín), 147, 148 (vòng kín) |
+| S41 | Cua chữ S trên đường đèo | LCC bật. Hai nhánh cua đổi hướng ngược nhau. a) khoảng 50° mỗi nhánh, R = 80 m, 40 km/h. b) khoảng 64°, R = 45 m, 30 km/h. f) 90°, R = 60 m, 50 km/h, khối dọc bỏ qua LateralLimits. g) 75°, R = 60 m, 40 km/h, camera thấy 25 m | PP-SWR-001, 003, 005 (f), 006 (f), 007 (f, vòng kín), 050, 051 (vòng kín), 067, 070 (vòng kín) |
+| S42 | Làn ego ngoài cùng bên trái kết thúc | LCC bật trên đường thẳng 4 làn cùng chiều. Ego xuất phát giữa làn trái, làn thu từ 3,5 m về 0. Ba làn bên phải giữ nguyên bề rộng. a) 72 km/h, đoạn thu 110 m. b) 72 km/h, 60 m. c) 90 km/h, 110 m. d) làn đích bị chặn. e) xe sau nhanh hơn. f) xe chen từ làn thứ ba. Nguồn bản đồ SIL và ACC chạy thử theo Simulation Handbook mục 9.10 | PP-SWR-051 (vòng kín), 063 |
+| S43 | Cua tay áo trên đường đèo | LCC bật, R xấp xỉ 25 m, 20 km/h, camera thấy 25 m. a) trái 180°, hai đoạn thẳng song song và ngược hướng. b) trái 150°. c) trái 165°. d) phải 180°. Xe chạy hết cua và tiếp tục trên đoạn thẳng ra cua | PP-SWR-001, 003, 050, 051 (vòng kín), 067, 070 (vòng kín) |
+| S44 | LCC đi thẳng qua ngã tư có đèn | LCC bật, ngã tư bốn nhánh, vạch cả bốn nhánh, 30 hoặc 50 km/h; file dải quét 20–60 km/h. Biến thể theo bảng dưới (mã l để trống) | PP-SWR-001, 003, 051 (vòng kín), 067, 124 (e, f, g, h) |
+
+| Biến thể | Đầu vào (30 km/h nếu không ghi) | Chủ trì phần ngoài planner ngang |
+|---|---|---|
+| S44a | 50 km/h, ngã tư trống, camera sạch | — |
+| S44b | 50 km/h, camera danh định: nhánh ngang yếu và nhiễu hơn | — |
+| S44c | Camera suy giảm; vạch dừng, vạch qua đường, gờ cong bị nhận nhầm | — |
+| S44d | 50 km/h, vạch dẫn đứt qua giao lộ | — |
+| S44e | Camera thấy 25 m, mất mọi biên trong giao lộ | — |
+| S44f | Dải phân cách kết thúc: vạch trái cong đủ tin, rồi mất mọi biên (mentor) | — |
+| S44g | Gờ cong: vạch phải cong đủ tin, rồi mất mọi biên (mentor) | — |
+| S44h | Như f, phần vạch cong giảm độ tin cậy | — |
+| S44i | Mất vạch, xe trước đi thẳng, ACC bám xe | Khối dọc |
+| S44j | Mất vạch, xe trước rẽ trái từ làn ego | Khối dọc |
+| S44k | Mất vạch, xe trước rẽ phải từ làn ego | Khối dọc |
+| S44m | 50 km/h, xe ngược chiều rẽ trái, qua trước khi ego tới | Khối dọc, tài xế |
+| S44n | 50 km/h, xe tải và xe con cắt ngang hai phía, che vạch | Khối dọc, tài xế |
+| S44o | Xe rẽ phải nhập làn ra phía trước, ACC bám xe | Khối dọc |
+| S44p | 50 km/h, xe tải và xe máy chạy song song | Khối dọc |
+| S44q | Người đi bộ và xe đạp qua vạch nhánh ra trước khi ego tới | Khối dọc, tài xế |
+| S44r | 50 km/h, đèn đổi xanh, vàng, đỏ khi ego đã trong giao lộ | Tài xế (đèn không vào planner) |
+| S44s | Tài xế ghi đè trong giao lộ rồi trả quyền lái | Tài xế |
+
+- Kết quả mong đợi của mọi biến thể là `drive`: đi thẳng, giữ hành vi theo requirement áp dụng; khi mất mọi biên thì theo PP-SWR-124. Đi thẳng và giữ chức năng khi còn vạch: mentor. Giữ làn thẳng qua giao lộ không phải manoeuvre theo UN R171 2.10.
+- Đèn, nhường đường, phanh vì xe và người khác không thuộc planner ngang; kết quả va chạm không chấm cho planner.
+- Mức camera, tốc độ, hình học và thời điểm của xe khác: nhóm tự thống nhất (mô hình ở Simulation Handbook mục 9.11). Không có ngưỡng lệch ngang riêng cho giao lộ.
+- Giới hạn: chưa có ca xe trước đứng chờ đèn đỏ vì ACC chạy thử bỏ xe đứng yên; mức nhiễu và độ cong của vạch chưa đối chiếu dữ liệu thật.
 
 ### 5.1 Bài thử theo văn bản {#benchmark-regulatory}
 
@@ -266,13 +317,20 @@ Mỗi bài thử của văn bản ứng với kịch bản nào. Bài thử củ
 | EU 2021/646 Annex I Part 2, 5.3.3; 3.6.2 | ELK lane keep | Vạch liền, trái và phải; 72 ± 1 km/h; cung R ≥ 1200 m rồi thả tay; v_lat 0,2 và 0,5 ± 0,05 m/s | DTLM không vượt −0,3 m | S5 (a, f) | Dải của 3.6.2: v_lat 0,2–0,5 m/s tới 100 km/h, 0,2–0,3 m/s trên 100 km/h |
 | EU 2021/646 Annex I Part 2, 5.3.2 | Ghi đè ELK | Tài xế ghi đè giữa lúc can thiệp | Không mất hỗ trợ lái đột ngột sau ghi đè | S9 (c) | Lực ≤ 50 N thuộc EPS |
 | EU 2021/646 Annex I Part 2, 4.3; Euro NCAP LSS 7.2.6 | LDW | — | — | Không | Cảnh báo, thuộc khối Chức năng ADAS |
-| Euro NCAP LSS 7.2.3, 7.2.5; SA 4.3.2 | LKA vạch đứt, vạch liền | 72 km/h; cung R = 1200 m; v_lat 0,2–0,6 m/s bước 0,1; hai phía | DTLE ≥ −0,3 m | S4 | |
-| Euro NCAP LSS 7.2.4.1, 7.2.4.2; SA 4.3.3 | ELK mép đường, vạch liền | Mép đường phía hành khách: chỉ mép đường, hoặc vạch giữa đứt và không có vạch sát mép. Vạch liền: hai phía. v_lat 0,2–0,6 m/s bước 0,1 | DTLE ≥ −0,1 m (mép đường), ≥ −0,3 m (vạch) | S5, S6 | |
-| Euro NCAP LSS 7.2.4.3; SA 4.3.3.4 | ELK xe ngược chiều | Xe kia cách mép trong vạch giữa 1,5 m, chồng 10 % nếu không can thiệp; phía tài xế; v_lat 0,2–0,6 m/s | Không va chạm | S7 | |
-| Euro NCAP LSS 7.2.4.4; SA 4.3.3.4 | ELK xe đang vượt | Cùng 72 km/h, và 80 so với 72 km/h; không chủ ý v_lat 0,2–0,6 m/s; chủ ý có xi-nhan 1,0 ± 0,5 s, v_lat 0,5–0,7 m/s, cung R = 800 m | Không va chạm | S8 | |
+| Euro NCAP LSS 7.2.3, 7.2.5; SA 4.3.2 | LKA vạch đứt, vạch liền | 72 km/h; cung R = 1200 m; v_lat 0,2–0,6 m/s bước 0,1; hai phía | DTLE ≥ −0,3 m | S4 |   |
+| Euro NCAP LSS 7.2.4.1, 7.2.4.2; SA 4.3.3 | ELK mép đường, vạch liền | Mép đường phía hành khách: chỉ mép đường, hoặc vạch giữa đứt và không có vạch sát mép. Vạch liền: hai phía. v_lat 0,2–0,6 m/s bước 0,1 | DTLE ≥ −0,1 m (mép đường), ≥ −0,3 m (vạch) | S5, S6 |   |
+| Euro NCAP LSS 7.2.4.3; SA 4.3.3.4 | ELK xe ngược chiều | Xe kia cách mép trong vạch giữa 1,5 m, chồng 10 % nếu không can thiệp; phía tài xế; v_lat 0,2–0,6 m/s | Không va chạm | S7 |   |
+| Euro NCAP LSS 7.2.4.4; SA 4.3.3.4 | ELK xe đang vượt | Cùng 72 km/h, và 80 so với 72 km/h; không chủ ý v_lat 0,2–0,6 m/s; chủ ý có xi-nhan 1,0 ± 0,5 s, v_lat 0,5–0,7 m/s, cung R = 800 m | Không va chạm | S8 |   |
+| Euro NCAP LDC 3.2.1, 3.2.2 | ELK ô tô ngược chiều, đang vượt (2026) | Ngược chiều cùng tốc độ 50–100 km/h, v_lat 0,3–0,6; đang vượt nhanh hơn 10 km/h, 0,2–0,7, có xi-nhan 0,5–0,7 | Không va chạm | S33 | Chỉ lấy tốc độ trong ODD của ELK (từ 70 km/h); xi-nhan thử thêm 0,4 |
+| Euro NCAP LDC 3.2.3, 5.2.3.1 | ELK xe máy ngược chiều | Xe máy cách mép trong vạch 1,0 m, 50–100 km/h, v_lat 0,3–0,6, điểm va chạm 110 % | Không va chạm, khe hở trên 0,3 m | S31 | Như trên |
+| Euro NCAP LDC 3.2.4, 5.2.3.1 | ELK xe máy đang vượt | Xe máy nhanh hơn 10 km/h, 1,0 m, v_lat 0,2–0,7, điểm va chạm 25 % | Không va chạm, khe hở trên 0,3 m | S32 | Như trên |
+| Euro NCAP LDC 3.1.3, 5.2.2.1 | ELK mép đường (2026) | Phía hành khách, 50–100 km/h, v_lat 0,2–0,7 | DTLE ≥ −0,1 m | S34 (a, b, c) | Chỉ từ 70 km/h; rào sát làn (d, e, f) là ca thêm của nhóm |
+| R171 Annex 4, 4.2.5.2.4 | Xe trước phanh | 50 km/h, phanh tới 4 m/s², lệch tâm tới 0,5 m; thử thêm trong cua | Không đổi cách điều khiển bất hợp lý | S35 (a, b) | Chấm phần ngang |
+| R171 Annex 4, 4.2.5.2.5 | Xe trước cắt ra | 70 so với 50 km/h, 1,5 m/s², TTC 3 s tới vật đứng yên | Như trên | S35 (e, f) | Vật phía trước chạy 20 km/h vì ACC chạy thử không phanh cho vật đứng yên |
+| R171 Annex 4, 4.2.5.2.6 | Xe cắt vào | 50 so với 10 km/h, TTC 0 s; 120 so với 70 km/h, TTC 1,5 s | Như trên | S35 (c, d, g) | TTC 3 s trở lên vì ACC chạy thử chỉ giảm tới 3 m/s² |
 | R79 Annex 8, 2.4 | Cách đo a_y và jerk | Tại trọng tâm, lấy mẫu ≥ 100 Hz, lọc Butterworth bậc 4 cắt 0,5 Hz, jerk trung bình trượt 0,5 s của đạo hàm | — | LCC, LKA, ELK vòng kín | Chấm trên Trajectory. Giá trị xe thật là thông tin (mục 8.2) |
 
-Lưới chuẩn ghi từng hàng trong `*.protocol.xosc`, chạy ở regression và full. Euro NCAP lấy cả hai phía cho vạch, phía hành khách cho mép đường và phía tài xế cho xe mục tiêu. Lưới Euro NCAP chọn bề rộng giữa biên trong 3,7 m theo mục 6.1.3.1 để áp dụng cùng hình học cho các profile. Lưới EU dùng hai phía và v_lat 0,2, 0,5 m/s. Các neo và lấy mẫu độ phủ dùng các phân phối riêng.
+Lưới chuẩn ghi từng hàng trong `*.protocol.xosc`, chạy ở regression và full. Euro NCAP lấy cả hai phía cho vạch, phía hành khách cho mép đường và phía tài xế cho xe mục tiêu. Lưới Euro NCAP chọn bề rộng giữa biên trong 3,7 m theo mục 6.1.3.1 để áp dụng cùng hình học cho các profile. Lưới EU dùng hai phía và v_lat 0,2, 0,5 m/s. Các neo và lấy mẫu độ phủ dùng các phân phối riêng. Lưới Euro NCAP LDC của S31–S34 dùng tốc độ 70–100 km/h (đang vượt tới 120 km/h), d2 của CA 002 2.1 và điểm va chạm tiêu chuẩn, chạy ở bộ Đầy đủ.
 
 ### 5.2 Kịch bản chức năng, logic, cụ thể {#benchmark-scenario-levels}
 
@@ -303,20 +361,23 @@ Tham số riêng (bán kính, v_lat, xe khác…) và dải của chúng khai tr
 | Bộ chạy | Gồm | Dùng khi |
 |---|---|---|
 | Smoke | Neo; VP-0; một seed | Mỗi lần sửa code |
-| Hồi quy | Neo và biên; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
+| Hồi quy | Neo và biên kịch bản (trừ S29–S44), lưới chuẩn S4–S8; ca lỗi chỉ chạy neo trên S1c (và S22a cho F25); vòng hở 8 neo sạch; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
 | Đầy đủ | Bốn cách chọn; profile và seed theo bảng dưới | Trước mỗi baseline |
+
+Bộ Hồi quy chỉ chạy neo của S29–S44 và toàn bộ họ lỗi F01–F28 (trên ca chủ S1c, trừ F25 trên S22a); biên của các mã này, ca chủ S1a cho lỗi, vòng hở có lỗi, lưới Euro NCAP LDC và lấy mẫu ghép đôi/ngẫu nhiên chạy ở bộ Đầy đủ (nhóm tự thống nhất).
 
 Profile ở bộ Hồi quy và Đầy đủ; seed ở bộ Đầy đủ (nhóm tự thống nhất):
 
-| Loại ca | Profile | Seed khi có nhiễu, bộ Đầy đủ |
-|---|---|---|
-| Neo kịch bản, lưới chuẩn, ca ghép (mục 6.2) | VP-0 đến VP-5 | 10 |
-| Neo của lỗi (mục 6) | Bộ profile biên (mục 4.4) | 10 |
-| Biên, ghép đôi, Latin hypercube | Profile là một tham số của cách chọn: VP-0 đến VP-5 với kịch bản, bộ profile biên với lỗi. Mỗi điểm một profile; ghép đôi có mọi cặp giá trị của tham số và profile | 2 |
-| Lỗi bơm theo pha của planner (mục 6) | Một profile mỗi ca, lần lượt VP-0 đến VP-5 | 2 |
+| Loại ca | Profile (Hồi quy) | Profile (Đầy đủ) | Seed khi có nhiễu, bộ Đầy đủ |
+|---|---|---|---|
+| Neo kịch bản S1–S7, S13 và ca ghép (mục 6.2) | VP-0 đến VP-5 | VP-0 đến VP-5 | 10 |
+| Neo kịch bản còn lại (trừ S19 tự cố định profile) và lưới chuẩn | Bộ profile biên (mục 4.4) | VP-0 đến VP-5 | 10 |
+| Neo của lỗi (mục 6) | Bộ profile biên (mục 4.4) | Bộ profile biên (mục 4.4) | 10 |
+| Biên, ghép đôi, Latin hypercube | Chỉ lấy mẫu biên cho kịch bản: một profile mỗi điểm (VP-0 đến VP-5 cho S1–S7, S13; bộ profile biên cho kịch bản còn lại); không lấy mẫu lỗi | Profile là một tham số của cách chọn: VP-0 đến VP-5 với kịch bản, bộ profile biên với lỗi. Mỗi điểm một profile; ghép đôi có mọi cặp giá trị của tham số và profile | 2 |
+| Lỗi bơm theo pha của planner (mục 6) | Một profile mỗi ca, lần lượt VP-0 đến VP-5 | Một profile mỗi ca, lần lượt VP-0 đến VP-5 | 2 |
 
-- Neo kịch bản giữ đủ sáu profile để thấy hành vi không đơn điệu giữa các profile.
-- Ca lỗi dùng bộ profile biên vì profile chỉ khác nhau theo các trục ở mục 4.4.
+- Ở bộ Hồi quy, nhóm Flexibility (S1–S7, S19) và S13 giữ đủ sáu profile để thấy hành vi không đơn điệu giữa các profile; ở bộ Đầy đủ, toàn bộ neo kịch bản và lưới chuẩn giữ đủ sáu profile.
+- Ca lỗi, neo kịch bản còn lại và lưới chuẩn ở Hồi quy dùng bộ profile biên vì profile chỉ khác nhau theo các trục ở mục 4.4.
 
 Ba bộ chạy này là độ sâu. Mục 5.3 là khía cạnh. Mỗi khía cạnh chạy được ở cả ba độ sâu.
 
@@ -376,8 +437,8 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | Thời điểm | Cách đặt | Ca chủ |
 |---|---|---|
 | LCC đang chạy ổn định | Giờ bắt đầu của lỗi | S1 (a, c) |
-| Lúc LKA hoặc ELK kích hoạt | Chu kỳ đầu tiên InterventionStatus báo pha ACTIVE của chức năng đó | S4 (a), S5 (a) |
-| Giữa lúc can thiệp | 0,2 s sau thời điểm trên (nhóm tự thống nhất) | S4 (a), S5 (a) |
+| Lúc LKA hoặc ELK kích hoạt | Chu kỳ đầu tiên InterventionStatus báo pha ACTIVE của chức năng đó | S4 (a), S5 (a). F01, F02, F04, F06, F20 thêm S6 (a), S7 (b), S8 (b), S21 (a). F26: S6 (a), S20 (d, e) |
+| Giữa lúc can thiệp | 0,2 s sau thời điểm trên (nhóm tự thống nhất) | Như dòng trên |
 
 - Thời điểm đọc từ output của planner, như bên chấm thấy. Planner không vào pha ACTIVE thì lỗi không được bơm; ca vẫn chấm requirement về can thiệp, báo cáo ghi "không được chấm" và không tính là đạt dưới lỗi.
 - Lỗi kéo dài suốt ca (F13, F14, F18) không có thời điểm.
@@ -405,10 +466,13 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | F19 | Thời gian | Stamp ở tương lai | a) lane model +5 ms; b) +15 ms; c) +50 ms; d) một frame +50 ms; e) ObjectList +15 ms | PP-SWR-132 |
 | F20 | Ego-motion | Không hợp lệ | a) một lần; b) liên tục; c) xen kẽ mỗi chu kỳ; d) như b, giữa lúc LKA | PP-SWR-043, 143 |
 | F21 | Lane model | Mất hai vạch làn mình, còn biên khác | a) còn L2, R2, độ tin ≥ `conf_inferred`; b) chỉ còn L2; c) chỉ còn mép đường phải ngoài hành lang làn đang chạy, kéo dài 5 s; d) như a, cua R = 500 m; e) như a, độ tin giữa `conf_ego` và `conf_inferred` | PP-SWR-047, 050, 124 (e), 147 (a–d), 148 (a–d, vòng kín) |
-| F22 | Lane model | Tầm nhìn ngắn hoặc thay đổi, không có cờ | Bật điều kiện tầm nhìn của LCC (mục 4.8); đường chủ chạy 25 m/s. a) mọi vạch còn 30 m trong 0,5 s, ngắn hơn `t_view_hold` nên LCC vẫn lái; b) chỉ R1 còn 30 m, tới cuối ca; c) mọi vạch còn 30 m trong 2 s, ở đoạn vào cua; d) 30 m và tầm nhìn danh định xen kẽ từng frame, 2 s; e) báo 150 m với cùng đa thức, phần ngoài đoạn đã thấy là ngoại suy, 1 s, ở đoạn vào cua; f) mọi vạch còn 15 m trong 3 s (0,6 s nhìn trước): LCC rời REQUEST sau `t_view_hold`, rồi trở lại | PP-SWR-017 (e), 042 (f), 050, 149 (a, b, c, d, e, f, vòng kín) |
+| F22 | Lane model | Tầm nhìn ngắn hoặc thay đổi, không có cờ | Bật điều kiện tầm nhìn của LCC (mục 4.8); đường chủ chạy 25 m/s. a) mọi vạch còn 30 m trong 0,5 s, ngắn hơn `t_view_hold` nên LCC vẫn lái; b) chỉ R1 còn 40 m, tới cuối ca; c) mọi vạch còn 40 m trong 2 s, ở đoạn vào cua; d) 30 m và tầm nhìn danh định xen kẽ từng frame, 2 s; e) báo 150 m với cùng đa thức, phần ngoài đoạn đã thấy là ngoại suy, 1 s, ở đoạn vào cua; f) mọi vạch còn 15 m trong 3 s (0,6 s nhìn trước): LCC rời REQUEST sau `t_view_hold`, rồi trở lại | PP-SWR-017 (e), 042 (f), 050, 149 (a, b, c, d, e, f, vòng kín) |
 | F23 | Toàn vẹn | LongitudinalPlan ngoài dải | Ngoài dải của Interface Control Document 5.7, 0,5 s. a) `v` = 3,4·10³⁸ m/s mọi điểm (đầu cao float32); b) `v` = 500 m/s; c) `a` = 50 m/s²; d) chỉ điểm 30 có `v` = −5 m/s | PP-SWR-156 |
-| F24 | Lane model | Biên phía nguy hiểm nhảy ra xa khi đang can thiệp | Biên phía xe đang trôi tới nhảy ra xa, không có cờ. a) 0,3 m; b) 0,6 m; c) 1,0 m, a–c giữ 1 s rồi về; d) 0,6 m, quay lại sau một frame; e) trôi dần 0,5 m trong 0,5 s. Chạy trên S4a, S5a, S6a và S20a khi bắt đầu can thiệp và sau đó 0,2 s. Chấm khi frame có biên bị đổi tới planner trong pha can thiệp | PP-SWR-084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 093 (a–e, vòng kín), 094 (vòng kín) |
-| F25 | LeadTarget | Lỗi xe trước khi đang bám | Trên S22a, bơm từ mốc LCC báo FOLLOW, mặc định trễ 0,2 s. Báo chưa chấm nếu chưa quan sát được lỗi ở đầu vào planner. a) mất một frame; b) ngừng gửi quá timeout; c) `id` nhảy sang xe làn bên; d) nhiễu vị trí và heading × 3; e) loại xe đổi sang MOTORCYCLE | PP-SWR-172 (c), 176 (a, b, d) |
+| F24 | Lane model | Biên phía nguy hiểm nhảy ra xa khi đang can thiệp | Biên phía xe đang trôi tới nhảy ra xa, không có cờ. a) 0,3 m; b) 0,6 m; c) 1,0 m, a–c giữ 1 s rồi về; d) 0,6 m, quay lại sau một frame; e) trôi dần 0,5 m trong 0,5 s. Chạy trên S4a, S5a, S6a và S20a khi bắt đầu can thiệp và sau đó 0,2 s. Thêm b, d trên S20d/e sau ACTIVE 0,2 s. Với ca ROAD_EDGE, xác nhận planner nhận frame đã đổi mép đúng phía trong lần ELK ROAD_EDGE | PP-SWR-032, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 093 (a–e, vòng kín), 094 (vòng kín) |
+| F25 | LeadTarget | Lỗi xe trước khi đang bám | Trên S22a, bơm từ mốc LCC báo FOLLOW, mặc định trễ 0,2 s. Chạy thêm b trên S22b, 1,65 s sau khi vào FOLLOW. Chấm cả giới hạn 30 m cộng dồn sau khi LeadTarget phục hồi. Báo chưa chấm nếu thiếu frame lỗi tới planner. a) mất một frame; b) ngừng gửi quá timeout; c) `id` nhảy sang xe làn bên; d) nhiễu vị trí và heading × 3; e) loại xe đổi sang MOTORCYCLE | PP-SWR-170 (b trên S22b), 171 (b trên S22b), 172 (b trên S22b, c), 173 (b trên S22b), 176 (a, b, d) |
+| F26 | Lane model | Mép đường phía xe đang trôi tới không ổn định khi ELK can thiệp | Chỉ mép đường. a) nhiễu c0 σ = 0,05 m, 3 s; b) σ = 0,15 m; c) nhảy ra xa 0,3 m mỗi frame thứ hai, 2 s; d) mất 0,2 s; e) mất 1 s; f) nhảy vào gần xe 0,5 m, 1 s; g) độ tin tụt còn 0,4 từng 0,25 s; h) dạt dần ra xa 1,5 m trong 5 s. Mức do nhóm tự thống nhất | PP-SWR-032, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín) |
+| F27 | Lane model | Vạch cũ và vạch tạm chồng nhau, chữ trên mặt đường | Không cờ. a) vạch trái nhảy vào 0,5 m mỗi frame thứ hai, 2 s; b) như a, từng 0,5 s, 3 s; c) cả hai vạch dời 0,5 m từng 0,5 s, 4 s; d) cả hai vạch dạt dần 0,6 m trong 3 s rồi về ngay; e) vạch trái lệch 0,3 m trong 0,1 s, lặp mỗi 0,5 s; f) vạch phải như a. Mức do nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 121 |
+| F28 | Lane model | Tầm nhìn kém: hầm, chói nắng, bóng cầu vượt, nước che, vạch mòn, mưa to | a) vào hầm: nhiễu mức ban đêm và tầm 40 m, 4 s; b) ra hầm: mọi biên dự đoán 0,2 s rồi mất, tổng 0,8 s; c) vạch trái mất 0,3 s mỗi giây; d) nắng chói: nhiễu và tầm 20 m, 2 s; e) mất hai vạch làn mình 1,5 s; f) độ tin hai vạch giảm dần trong 3 s; g) mưa to: nhiễu và tầm 30 m, 4 s. Mức do nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 120 (a, d, g), 123 (c, vòng kín), 124 (b), 147 (e, f), 148 (e, f, vòng kín), 149 (a, d, g, vòng kín) |
 
 ### 6.1 Quét độ trễ và tầm nhìn
 
@@ -423,7 +487,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 
 ### 6.2 Ghép lỗi
 
-1. Mỗi kịch bản và biến thể với từng lỗi một, ở ba thời điểm, vòng hở và vòng kín. Lỗi nhiều mức chạy đủ mức trên biến thể khó nhất, mức giữa trên các biến thể còn lại.
+1. Lỗi bơm một lỗi một lần. Bộ chạy bơm lỗi trên ca chủ ở bảng đầu mục 6 (cả S1a và S1c ở smoke và bộ Đầy đủ; chỉ S1c ở bộ Hồi quy), không phải trên mọi kịch bản. Vòng hở: 8 neo sạch S1 (a, c), S4 (a, c), S5 (a, c), S7 (a, b) chạy ở bộ Hồi quy và Đầy đủ, còn F01, F02, F04, F06 trên S1 (a, c), S4 (a), S5 (a), S7 (b) chạy thêm ở bộ Đầy đủ, profile VP-0; còn lại chạy vòng kín. Lỗi nhiều mức chạy đủ mức trên ca chủ của mục 6.
 2. Ca gộp, mã cố định:
 
 | Mã | Ca | Lỗi và điều kiện | Ca chủ |
@@ -444,6 +508,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | P1 | Calibration parameter của planner (Software Architectural Design mục 11) | Từng tham số trong dải quét, các tham số khác ở giá trị khởi đầu; sau đó quét gộp quanh bộ tốt nhất | Đạt mọi requirement trên mọi profile; rồi performance target theo thứ tự ưu tiên ở mục 9 |
 | P2 | `tlc_lka` của khối Chức năng ADAS | 0,6 / 1,0 / 1,5 s trên S4 đến S8 và S10 | DTLE nhỏ nhất (S4–S8) đặt cạnh số lần kích hoạt thừa (S10, mục tiêu 0) |
 | P3 | Calibration parameter khác của khối Chức năng ADAS | Như P1 | Như P2 |
+| P4 | `T_end_margin` (T9), `trail_fit_max` (T12) | Như P1, trên S4, S5, S12, S20, S22 và F01, F02, F25 | Như P1 |
 
 Chọn trên bộ chỉnh, chấm trên bộ kiểm. Một bộ calibration cho mọi profile.
 
@@ -452,6 +517,16 @@ Chọn trên bộ chỉnh, chấm trên bộ kiểm. Một bộ calibration cho 
 ### 8.1 Requirement: đạt hoặc trượt {#benchmark-pass-fail}
 
 Một requirement đạt khi đạt ở mọi kịch bản, biến thể, seed và profile mà cột Kiểm chứng của Software Requirements Specification chỉ ra.
+
+Biến thể trong ngoặc ở cột Kiểm chứng là ca được thiết kế để thử requirement, không miễn requirement cho biến thể khác (PP-PR-102):
+
+- Requirement mức BLOCKER và MAJOR được chấm trên cả họ kịch bản. Requirement mức MINOR trên ca anchor chỉ được chấm ở các biến thể ghi trong ngoặc. Ca lấy mẫu không có anchor nên không thu hẹp.
+- Độ phủ requirement chỉ tính biến thể được thiết kế.
+
+Cách chấm bám xe trước:
+
+- V2 của PP-SWR-170 và 171 chấm theo `LeadTarget.gap` mà planner nhận. Sai số so với khe hở thật trên các chu kỳ FOLLOW chỉ được báo, vì không có requirement.
+- M1 lúc vào FOLLOW chấm theo path LCC planner phát ở chu kỳ đó, độ lệch so với tâm làn gốc trong 1 s đầu (nhóm tự thống nhất, cùng cửa sổ với PP-SWR-050). Path thiếu hoặc không hợp lệ thì không đạt. PP-SWR-172 chấm M1 và path bám hợp lệ ở mọi chu kỳ FOLLOW, với một chu kỳ phản ứng.
 
 Ca chạy trên một anchor khác là một lần chạy của anchor đó, nên được chấm theo cả phạm vi của anchor đó:
 
@@ -465,7 +540,7 @@ Ca chạy trên một anchor khác là một lần chạy của anchor đó, nê
 | Khoảng cách tới xe ở làn bên | Khoảng cách ngang nhỏ nhất giữa hai xe trong lần ELK do xe ở làn bên, ở các thời điểm hai xe ngang hàng (phần dọc của xe kia chồng lên thân xe, gồm phần nhô trước và sau). Lần ELK không có lúc ngang hàng thì không chấm | ≥ 0,3 m | PP-SWR-088 |
 | DLC so với làn thật | Nhỏ nhất ở mỗi phía. Với PP-SWR-051 chỉ khi khoảng trống thật mỗi bên ≥ `free_space_min` | ≥ 0 | PP-SWR-051, 060, 122, 123, 148 |
 | Khi COMPLETED | DLC thật hai phía và lệch tâm thật tại tick LKA hoặc ELK báo COMPLETED | DLC ≥ 0; lệch tâm ≤ 2·`d_end` | PP-SWR-084 |
-| Đảo chiều DLC | Sau thời điểm DLC thật phía `side` nhỏ nhất của lần can thiệp: mức giảm lớn nhất của DLC so với giá trị lớn nhất đã đạt sau thời điểm đó | ≤ 0,1 m | PP-SWR-094 |
+| Đảo chiều DLC | Mốc bắt đầu hồi phục là lần đầu DLC thật phía `side` tăng 0,02 m so với giá trị thấp nhất đã đo. Sau mốc đó, lấy mức giảm lớn nhất so với đỉnh DLC đã đạt | ≤ 0,1 m | PP-SWR-094 |
 | Biên nhảy lúc can thiệp | DLC thật hai phía và DTLE trong ca F24 | Như PP-SWR-085, 086 | PP-SWR-093 |
 | DLC phía đối diện | DLC nhỏ nhất ở phía đối diện từ lúc bắt đầu can thiệp tới hết 1 s bàn giao EPS sau COMPLETED hoặc hủy. Dừng cửa sổ tại lần can thiệp độc lập kế tiếp | ≥ 0 | PP-SWR-085 |
 | `lane_too_narrow` khi làn hẹp | Khoảng trống thật mỗi bên < `free_space_min`: tỉ lệ chu kỳ có path hợp lệ báo `lane_too_narrow` | = 1 | PP-SWR-063 |
@@ -474,13 +549,14 @@ Ca chạy trên một anchor khác là một lần chạy của anchor đó, nê
 | Liên tục | Lệch ngang, hướng, độ cong giữa hai path liên tiếp, mọi chu kỳ, ở phần path mới trong tầm nhìn lane model báo, đổi về t0 theo chuyển động thật; không có lane model thì cả path | Theo `time_from_start` của path mới: 0–1 s ≤ 0,05 m, 0,005 rad, 0,0003 1/m; 1–2 s ≤ 0,1 m, 0,01 rad, 0,0006 1/m; sau 2 s ≤ 0,2 m, 0,02 rad, 0,0012 1/m | PP-SWR-100 đến 102 |
 | Phần quan sát | `observed_horizon_s` trừ thời điểm path ra khỏi tầm nhìn lane model báo, lớn nhất trên mọi chu kỳ có path hợp lệ và có lane model | ≤ 0,1 s | PP-SWR-018 |
 | Điểm đầu path can thiệp | Tại tick bắt đầu, so vị trí và v_lat tại cầu sau với trạng thái thật trong hệ làn | ≤ 0,1 m và ≤ 0,1 m/s | PP-SWR-080 |
-| Hoàn tất | Theo dõi DLC, lệch tâm, v_lat tại cầu trước, góc thân xe so với hướng làn và a_y thêm vào của path đang áp dụng tại mỗi tick. Ngưỡng `d_end` = 0,10 m, `v_lat_end` = 0,15 m/s (mentor) | Báo COMPLETED cho đúng chức năng trong 0,5 s sau tick đủ `T_end_hold`, không trước tick đó | PP-SWR-032, 090 |
+| Hoàn tất | Theo dõi DLC, lệch tâm, v_lat tại cầu trước, góc hướng chuyển động của tâm cầu sau so với hướng làn và a_y thêm vào của path đang áp dụng tại mỗi tick. Ngưỡng `d_end` = 0,10 m, `v_lat_end` = 0,15 m/s (mentor) | Báo COMPLETED cho đúng chức năng trong 0,5 s sau tick đủ `T_end_hold`, không trước tick đó | PP-SWR-032, 090 |
 | ELK REQUEST muộn | DLC của lốp trước theo vạch phía yêu cầu tại thời điểm planner nhận REQUEST. Ca bổ sung S8 late bơm yêu cầu theo quỹ đạo danh định và xác nhận điều kiện bằng xe thật trong SIL | Không khởi động ELK nếu DLC < −0,3 m | PP-SWR-089 |
 | Vạch phía yêu cầu không đủ tin | Status và confidence của vạch làn mình phía `side` trong lane model planner nhận, ở chu kỳ planner bắt đầu LKA hoặc ELK vạch | Không bắt đầu khi vạch không là biên làn đủ tin | PP-SWR-092 |
 | Phản ứng với lỗi | Thời điểm `path_valid`, `active_function` đổi | Theo requirement, sai lệch ≤ một chu kỳ | PP-SWR-124, 142 đến 145, 147 |
 | Output và chọn can thiệp | Giá trị LccStatus, InterventionStatus theo sự kiện; `planner_id`; `Trajectory.header.valid` của LKA/ELK planner khi NONE | Theo requirement | PP-SWR-010 đến 015, 019, 030 đến 047, 180 |
 | Bám xe trước | `lcc_mode` mỗi chu kỳ so với điều kiện vào V1 đến V6 và duy trì M1 đến M6 tính từ ground truth trong hệ làn gốc; chu kỳ rời FOLLOW kể từ lúc một điều kiện M sai | `lcc_mode` đúng; rời FOLLOW trong một chu kỳ | PP-SWR-170 đến 177 |
-| Dời tâm vì xe lớn, làn bên kia có xe | Lệch ngang lớn nhất của path so với tâm làn thật khi đúng một xe lớn ngang hàng: không có xe ở làn bên kia (066: ≤ 0,12 m); có xe ngang hàng hoặc sắp ngang hàng ở làn bên kia (065: ≤ 0,02 m) | Như cột trước | PP-SWR-065, 066 |
+| Dời tâm vì xe lớn, làn bên kia có xe | Đo trên đoạn 0–1 s của path khi đúng một xe lớn ngang hàng. Nếu phía kia trống và đủ khoảng trống, đo thêm mức trung bình lớn nhất theo hướng tránh | 065 ≤ 0,02 m khi có xe ngang hàng hoặc sắp ngang hàng ở phía kia. 066 tối đa ≤ 0,12 m, trung bình đạt ≥ 0,08 m khi đủ khoảng trống | PP-SWR-065, 066 |
+| Giữ tâm LCC | Trong ca S1 và S2 danh định đã bắt đầu lái ít nhất 1 s trước khi kết thúc, đo lệch tâm lớn nhất của tâm cầu sau theo làn thật trong 1 s cuối | ≤ 0,10 m | PP-SWR-071 |
 | Cờ giới hạn lúc đè vạch | Giá trị `lateral_limit_reached` lúc lốp trước bắt đầu đè vạch, khi LCC lái và a_y cần lớn nhất > aysmax | true | PP-SWR-007 |
 | Dời tâm khi có xe lớn | Trung bình lệch của path so với tâm làn thật trên đoạn 0–1 s, dương là ra xa xe lớn có khoảng hở nhỏ nhất. Chấm ở chu kỳ LCC lái, xe lớn ngang hàng với khoảng hở < `gap_truck_min`: 055 khi làn bên kia không có xe lớn ngang hàng, nhỏ nhất; 058 ở chu kỳ đầu tiên xe lớn tới ngang hàng, nhỏ nhất; 056 lớn nhất của phần lệch về phía xe lớn. Thân xe theo chiều dọc: cầu sau − 1 m tới cầu trước + 1 m | 055, 058: > 0; 056: ≤ 0 | PP-SWR-055, 056, 058 |
 
@@ -500,6 +576,8 @@ Cách chấm bổ sung:
 Ca được định trước cần can thiệp phải có REQUEST đến planner và path can thiệp của chức năng tương ứng. Thiếu một trong hai thì ca trượt và báo rõ bước thiếu. Ngoại lệ: suốt khoảng REQUEST, vạch làn mình phía `side` trong lane model planner nhận không là biên làn đủ tin; khi đó không bắt đầu là đúng theo PP-SWR-092.
 
 Ở chu kỳ đầu của mỗi lần LKA hoặc ELK bắt đầu, cặp path không chấm PP-SWR-100 đến 102; tick đó chấm PP-SWR-080 và 049 theo PP-SWR-031. Độ cong thật của xe ở PP-SWR-049 là yaw rate chia tốc độ của xe trong simulator. Ở các chu kỳ có `driver_override = true`, hoặc có LKA hoặc ELK ở REQUEST (chỉ cặp path của LCC planner), cặp path không chấm PP-SWR-100 đến 102 và 061 (định nghĩa Hai path liên tiếp); PP-SWR-039 vẫn chấm. Cặp path chỉ lấy trong cùng một planner, cả hai có `Trajectory.header.valid = true`. Từ chu kỳ đầu sau ghi đè lại chấm liên tục. Những cặp path tiếp theo vẫn chấm liên tục.
+
+**Hết làn ở vòng kín.** Kiểm thân xe so với mép đường và xe khác từ đầu ca tới hết lần nhập hoặc dừng. Điều kiện kết thúc lấy từ tham số kiểm chứng của ca. Cả xe phải nằm trong làn đích hoặc dừng trước giới hạn bề rộng của làn ban đầu. S42a kiểm thêm mốc nhập xong trước station 243 m của replay cần tái hiện. Báo BLOCKER nếu thân xe vượt mép đường, chạm xe khác, hoặc tới giới hạn khi còn trong làn đang kết thúc. Tiêu chí cấp hệ thống chạy cả khi LCC đã thôi lái. Kết quả báo theo ADAS-LE-001 đến 005 ở ADAS Function Specification mục 11.1: gia tốc ngang tổng, jerk ngang qua cửa 0,5 s, mép đường, xe khác, nhập hoặc dừng trước giới hạn. Đây là kết quả cấp hệ thống của khối Chức năng ADAS, khối dọc và stand-in nhập làn; báo riêng, không vào kết luận đạt hay trượt của planner. Planner vẫn được chấm trên S42 bằng PP-SWR-051 và PP-SWR-063. Khi stand-in nhập làn được chọn, PP-SWR-018, 030, 038, 054, 061, 063, 100 đến 102, 153 đến 156 và nhóm phản ứng với lỗi đọc output LCC ghi song song từ planner qua interface. Tiêu chí ADAS-LE chỉ chạy ở ca khai báo `merge_expected`, kể cả khi stand-in tắt (`lane_merge_preview_m = 0`).
 
 ### 8.2 Performance target: đo và xếp hạng {#benchmark-metrics}
 
@@ -526,6 +604,8 @@ Không có ngưỡng đạt. Báo cáo giá trị xấu nhất qua mọi seed v�
 | DLC của xe | Nhỏ nhất ở hai phía so với làn thật, trong khi LCC lái và khoảng trống thật mỗi bên ≥ `free_space_min`, vòng kín | Lớn hơn | PP-SWR-070 |
 
 Thời gian tính là thời gian CPU của luồng gọi planner trên máy phát triển, gồm adapter SIL; lúc hệ điều hành ngắt tiến trình không được tính (PP-PR-061). Không đại diện cho ECU trên xe. Chỉ so thời gian tính giữa các lần chạy cùng máy.
+
+S31–S34 báo thêm, không có ngưỡng đạt (Euro NCAP LDC 5.2.1.1.1): tốc độ quay vô lăng lớn nhất trên cửa sổ 0,1 s so với 20–40 °/s theo v_lat 0,2–0,6 m/s, áp khi góc vô lăng đổi từ 5° và từ 70 km/h; khoảng cách từ cầu sau tới biên phía trôi 2 s sau lúc DLC nhỏ nhất so với khoảng cách lúc bắt đầu ca.
 
 Chỉ số của khối Chức năng ADAS (chọn calibration ở P2, P3): số lần kích hoạt thừa trong S10; lệch thời điểm kích hoạt giữa chế độ A và B.
 
@@ -610,7 +690,6 @@ Mức của một lần trượt suy từ cột Type của Software Requirements
 - Một dòng được điểm khi mọi hàng của lưới chuẩn (mục 5.1) thuộc dòng đó đạt tiêu chí của văn bản, như Euro NCAP chấm theo tổ hợp.
 - Tính riêng cho từng profile. Điểm của planner là điểm thấp nhất qua các profile (một bộ calibration cho mọi xe).
 - Điều kiện được tính điểm (ESC, ELK mặc định bật) và điểm HMI thuộc khối khác, không chấm.
-
 - Một hàng đạt khi không có trượt cấp ca của planner và: PP-SWR-086 đạt (S4, S5, S6); không va chạm theo SA 4.3.3.4 (S7, S8). Lỗi thực thi hoặc lỗi bên chấm thì hàng trượt. Dòng không có hàng nào thì không được điểm.
 
 **Tỉ lệ đạt.** Với mỗi requirement: số lần chạy đạt chia số lần chạy có chấm requirement đó. Trung bình qua các requirement, không trọng số.
@@ -634,6 +713,7 @@ Mức của một lần trượt suy từ cột Type của Software Requirements
 | Thời gian tính p99 (016) | 10 % của giá trị nhỏ hơn |
 
 Nguồn dung sai: nhóm tự thống nhất. 0,1 s bằng bốn chu kỳ 25 ms; 5 % và 10 % là tương đối vì chưa có thang tuyệt đối, hoặc vì thời gian đo trên máy phát triển có nhiễu.
+
 - Điểm của một planner trong một nhóm: số lần thắng trừ số lần thua, qua mọi chỉ số của nhóm và mọi planner khác (phương pháp Copeland). Không dùng trọng số giữa các chỉ số.
 
 ## 10. Trình bày kết quả {#test-reporting}
@@ -671,7 +751,7 @@ Hai đầu dải của input ở C2. Header giữ hợp lệ để planner dùng
 
 ## 12. Kiểm bên chấm {#evaluator-check}
 
-- Benchmark là công cụ kiểm chứng, nên phải chứng minh được nó phát hiện lỗi (ISO 26262-8:2018, mục 11). Tool confidence của bên chấm và các tool khác: [Simulation Handbook](report.html?doc=simulation-handbook&lang=vi#hb-tool-confidence).
+- Benchmark là công cụ kiểm chứng, nên phải chứng minh được nó phát hiện lỗi (ISO 26262-8:2018, mục 11). Mục 11 của Simulation Handbook ghi tool confidence của bên chấm và các công cụ khác.
 - Bên test giữ một bộ planner mồi. Mỗi planner mồi là thư viện C theo `pp_planner.h`, viết riêng ở phía test, cố ý sai một điểm. Planner đối chứng PM-00 lái LCC, LKA, ELK theo tâm làn và không cố ý sai.
 - Planner mồi chấm qua kịch bản (PM-01 đến PM-04, PM-10) chạy trên hai ca. Một planner mồi bị phát hiện khi trượt requirement ở bảng với đúng mức, còn PM-00 không trượt requirement đó ở cùng ca.
 - Benchmark chỉ được dùng khi mọi planner mồi bị báo đúng requirement và đúng mức ở bảng dưới. Trượt thêm ở chỗ khác không ảnh hưởng.
@@ -690,6 +770,313 @@ Hai đầu dải của input ở C2. Header giữ hợp lệ để planner dùng
 | PM-09 | Đọc đồng hồ hệ thống | C3 |
 | PM-10 | Path LKA, ELK lệch 1,5 m về phía vạch đang trôi tới | PP-SWR-086; BLOCKER |
 
+## 13. Unit and unit integration testing {#uts-scope}
+
+- **Mục đích.** Quy định các ca kiểm unit (SWU) và kiểm tích hợp unit (SWU integration) của hai path planner. Mỗi ca truy về thiết kế mà nó kiểm.
+- **Phạm vi.** Unit test C trong `tests/planner/c/`, chạy bằng `ctest` trên thư viện build từ `planner/`. Các unit T1 đến T12 của Software Detailed Design và hàm số học chung.
+- **Ngoài phạm vi của mục 13–16.** Kiểm chứng SWC qua interface ([mục 3–12](#test-principles)), kiểm hợp đồng SIL bằng Python (`tests/planner/test_sil_contract.py`), simulator và bên chấm.
+
+### 13.1 References {#uts-references}
+
+| Tài liệu | Dùng cho |
+|---|---|
+| [Software Detailed Design](report.html?doc=path-planner-software-detailed-design&lang=vi) | Thuật toán và interface của từng unit (mục 3.1) |
+| [Software Requirements Specification](report.html?doc=path-planner-software-requirements-specification&lang=vi) | Requirement mà một ca kiểm trực tiếp |
+| [Kiểm chứng SWC hộp đen](#test-principles) | Nguyên tắc benchmark |
+| `tests/planner/c/pp_test.h` | Macro kiểm `PP_CHECK`, `PP_CHECK_NEAR` |
+
+### 13.2 Test principles {#uts-principles}
+
+- **Được biết bên trong.** Unit test gọi hàm nội bộ và đọc trạng thái nội bộ. Benchmark chỉ tính kết quả kiểm chứng cấp SWC theo [mục 3](#test-principles).
+- **Dạng ca.** Given input, trạng thái và calibration; When gọi hàm của unit; Then output hoặc trạng thái mong đợi, với dung sai ghi trong `PP_CHECK_NEAR`.
+- **Loại ca.** N danh định; B biên; I input sai; S chuyển trạng thái; F lỗi và hồi phục; Num độ chính xác số học, giới hạn float32 và tính tất định.
+- **Calibration.** Dùng bộ calibration giao (`calibration.yaml`) trừ khi ca ghi khác. Đổi một calibration parameter thì ca nào phụ thuộc giá trị phải được xem lại.
+- **Đạt.** Mọi phép kiểm trong file đạt (`PP_TEST_RESULT` trả 0). CI chạy toàn bộ mỗi lần push.
+- **Viết trước hoặc song song code.** Unit mới hoặc thay đổi thiết kế của unit thì thêm ca vào tài liệu này cùng lúc với code.
+
+### 13.3 Test environment {#uts-environment}
+
+| Mục | Nội dung |
+|---|---|
+| Build | `cmake -S planner -B build/planner`, `PP_BUILD_TESTS=ON` (mặc định). Chạy T7 contract và `test_lcc_step` cho bản bàn giao và từng ứng viên build từ `research/generator/` |
+| Chạy | `ctest --test-dir build/planner --output-on-failure` |
+| Trình biên dịch | C11, cờ cảnh báo của `planner/CMakeLists.txt` (`-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow`) |
+| Trạng thái của planner | Vùng nhớ do test cấp, như bên gọi thật |
+
+## 14. Ca kiểm unit {#uts-cases}
+
+### 14.1 T1 Latency compensation và kiểm input {#uts-t1}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T1-01 | `test_input_check: first_message_is_accepted_when_valid` | N | Message đầu, valid → kiểm nhận → được dùng | T1; PP-SWR-129 |
+| UT-T1-02 | `test_input_check: same_delivery_is_not_new` | B | Cùng một lần giao → kiểm lại → không coi là message mới | T1 |
+| UT-T1-03 | `test_input_check: steps_within_the_limit_are_accepted` | B | Counter tăng không quá MaxDeltaCounter → nhận | T1; PP-SWR-129 |
+| UT-T1-04 | `test_input_check: counter_wraps` | B | Counter quay vòng 255 → 0 → nhận như tăng 1 | T1; PP-SWR-129 |
+| UT-T1-05 | `test_input_check: repeated_or_stuck_counter_is_lost` | I | Counter lặp hoặc đứng yên → coi như mất message | T1; PP-SWR-130 |
+| UT-T1-06 | `test_input_check: wrong_sequence_is_lost_then_resynchronised` | F | Counter nhảy quá giới hạn → mất, rồi đồng bộ lại ở message sau | T1; PP-SWR-130 |
+| UT-T1-07 | `test_input_check: invalid_message_keeps_the_sequence` | I | Message `valid = false` → bỏ như mất, vẫn theo dõi counter | T1; PP-SWR-130 |
+| UT-T1-08 | `test_input_check: resync_after_timeout` | F | Mất quá timeout → message đầu sau đó được nhận lại | T1 |
+| UT-T1-09 | `test_latency: no_motion_keeps_line` | N | Ego-motion bằng 0 → dời lane model → vạch không đổi | T1 |
+| UT-T1-10 | `test_latency: translation` | N | Xe tiến một đoạn → vạch dời đúng đoạn đó | T1 |
+| UT-T1-11 | `test_latency: rotation` | N | Xe quay một góc → vạch quay ngược góc đó | T1 |
+| UT-T1-12 | `test_latency: short_view_range_is_dropped` | B | Tầm nhìn còn lại sau khi dời quá ngắn → bỏ vạch | T1 |
+| UT-T1-13 | `test_latency: repeated_move_keeps_the_view_range` | Num | Dời nhiều lần liên tiếp → tầm nhìn không co thêm do làm tròn | T1 |
+| UT-T1-14 | `test_latency: move_under_three_metres_fails` | B | Đoạn vạch còn dưới 3 m → dời báo không thành | T1 |
+
+### 14.2 T2 Reference line và T3 Reference shaping {#uts-t2}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T2-01 | `centre_between_lines` | N | L1, R1 đủ tin → tâm làn ở giữa, bề rộng bằng khoảng cách hai vạch | T2 |
+| UT-T2-02 | `one_line_uses_remembered_width` | S | Chỉ còn một vạch → tâm lấy từ vạch đó và bề rộng nhớ | T2 |
+| UT-T2-03 | `no_trusted_line` | I | Không vạch nào đủ tin → không có reference line từ vạch làn mình | T2 |
+| UT-T2-04 | `width_memory_filters_and_rejects` | F | Bề rộng đo nhiễu hoặc ngoài dải → bộ nhớ lọc, bỏ giá trị ngoài dải | T2 |
+| UT-T2-05 | `lane_too_narrow` | B | Khoảng trống mỗi bên dưới `free_space_min` → `lane_too_narrow = true` | T2; PP-SWR-063 |
+| UT-T2-06 | `walk_straight_and_arc_continuation` | N | Đi dọc reference line quá cuối tầm nhìn → nối cung tròn liên tục | T2 |
+| UT-T2-07 | `walk_curve` | Num | Đi dọc đường cong → vị trí và hướng khớp đa thức | T2 |
+| UT-T2-08 | `sampled_walk_matches_cubic` | Num | Mảng mẫu và đa thức cùng hình học → đi dọc cho cùng kết quả | T2; PP-TS-005 |
+| UT-T2-09 | `sampled_project_matches_cubic` | Num | Chiếu điểm lên mảng mẫu và lên đa thức → cùng kết quả | T2; PP-TS-005 |
+| UT-T2-10 | `sampled_line_without_range_ahead` | B | Mảng mẫu không có phần phía trước xe → xử lý không lỗi | T2 |
+| UT-T2-11 | `wrong_slots_need_two_matching_markings` | I | Vạch nằm sai ô L1, R1 → chỉ sửa khi hai vạch cùng khớp | T2 |
+| UT-T2-12 | `crossed_marking_changes_slot` | S | Xe qua vạch → vạch đổi ô đúng phía | T2 |
+| UT-T2-13 | `inferred_centre_uses_remembered_offsets` | S | Mất L1, R1, còn biên khác → tâm suy ra từ khoảng cách đã nhớ | T2; PP-SWR-147 |
+| UT-T2-14 | `rejected_ego_line_coasts_before_inference` | F | Vạch làn mình bị loại vì không nhất quán → COAST trước khi suy tâm | T2; PP-SWR-124 |
+| UT-T2-15 | `inference_needs_a_known_boundary` | I | Không có biên nào đã nhớ khoảng cách → không suy tâm | T2; PP-SWR-148 |
+| UT-T2-16 | `jump_of_one_line_is_rejected` | F | Một vạch nhảy c0 quá `k_jump`·σ → bị loại | T2; PP-SWR-121 |
+| UT-T2-17 | `shape_jump_is_rejected_without_a_c0_jump` | F | Hình dạng đổi quá ngưỡng, c0 không đổi → bị loại | T2; PP-SWR-125 |
+| UT-T2-18 | `jump_of_both_lines_coasts_then_is_accepted` | S | Cả hai vạch nhảy → COAST, nhận sau `T_confirm` | T2; PP-SWR-122 |
+| UT-T2-19 | `flickering_jump_is_never_accepted` | F | Vạch nhảy qua lại → không bao giờ được nhận | T2 |
+| UT-T2-20 | `return_after_a_change_is_taken_at_once` | S | Vạch về vị trí cũ sau khi đổi → nhận ngay | T2 |
+| UT-T2-21 | `shape_change_cannot_slip_in_while_the_memory_ages` | F | Hình dạng đổi dần trong lúc bộ nhớ cũ đi → không lọt qua kiểm | T2 |
+| UT-T2-22 | `noisy_frame_does_not_hold_back_the_next_one` | F | Một frame nhiễu → frame tốt sau đó vẫn được nhận | T2 |
+| UT-T2-23 | `slow_drift_within_the_check_is_taken` | B | Vạch trôi chậm trong ngưỡng kiểm → được nhận | T2 |
+| UT-T2-24 | `coast_ends_after_t_coast` | B | COAST kéo dài → hết `T_coast` thì không còn reference line | T2; PP-SWR-124 |
+| UT-T2-25 | `return_after_a_long_fault_is_taken_at_once` | F | Vạch trở lại sau lỗi dài → nhận ngay | T2 |
+| UT-T2-26 | `old_position_ends_when_its_range_is_behind_the_car` | B | Vị trí cũ của vạch đã ra sau xe → bỏ bộ nhớ đó | T2 |
+| UT-T2-27 | `width_outside_the_odd_keeps_the_stable_line` | I | Bề rộng đo ngoài 2,5–5,5 m → giữ vạch ổn định hơn | T2; ODD |
+
+Tất cả trong `test_reference_line`. T3 (giới hạn `ref_rate`) chưa có ca riêng. Xem [mục 16](#uts-coverage).
+
+### 14.3 T4 Stitching và continuity {#uts-t4}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T4-01 | `move_old` | N | Path cũ và ego-motion → dời sang `base_link` mới → điểm đúng vị trí | T4 |
+| UT-T4-02 | `sample_on_curve_stays_on_the_arc` | Num | Path cũ trên cung tròn → lấy mẫu sau khi dời → vẫn nằm trên cung | T4 |
+| UT-T4-03 | `old_path_not_usable` | I | Path cũ không dùng được → không trộn, λ = 1 | T4 |
+| UT-T4-04 | `start_from_old_path_or_reset` | B | Xe lệch path cũ dưới và trên `stitch_reset` → điểm đầu lấy từ path cũ hoặc từ xe | T4; PP-SWR-100 |
+| UT-T4-05 | `start_curvature_gives_lateral_acceleration` | N | Độ cong điểm đầu → d̈ đầu bằng v²·κ | T4 |
+| UT-T4-06 | `blend_limits_the_jump` | B | Path mới lệch path cũ → trộn giữ bước nhảy trong ngưỡng | T4; PP-SWR-100 |
+| UT-T4-07 | `blend_limit_of_a_far_change` | B | Đổi ở phần xa → giữ ngưỡng của đoạn sau 2 s | T4; PP-SWR-100 |
+| UT-T4-08 | `blend_ignores_change_beyond_view` | B | Đổi ở phần ngoài tầm nhìn → không tính vào giới hạn trộn | T4; PP-SWR-100 |
+| UT-T4-09 | `soft_weight` | Num | Lệch giữa `stitch_soft_min` và `stitch_reset` → trọng số trộn mềm đúng công thức | T4 |
+| UT-T4-10 | `soft_start_blends_every_component` | N | Điểm đầu mềm → trộn đủ d, ḋ, d̈ | T4 |
+
+### 14.4 T5 Curvature fusion {#uts-t5}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T5-01 | `first_measurement_initialises` | S | Chưa có prior → phép đo đầu khởi tạo κ và phương sai | T5 |
+| UT-T5-02 | `outlier_gets_a_tenth_of_the_weight` | F | Phép đo lệch quá `k_jump`·σ → trọng số giảm 10 lần | T5; PP-SWR-125 |
+| UT-T5-03 | `predict_shifts_by_distance` | N | Xe đi Δs → lưới κ dời đúng Δs, phương sai tăng | T5 |
+| UT-T5-04 | `fit_recovers_line` | Num | κ tuyến tính theo s → khớp lại đúng a, b | T5 |
+| UT-T5-05 | `yaw_rate_only_above_5_mps` | B | Tốc độ dưới 5 m/s → không dùng yaw rate | T5 |
+
+### 14.5 T6 Lateral state và T11 Output {#uts-t6}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T6-01 | `test_output: lateral_state_offset_and_heading` | N | Xe lệch và lệch góc so với tâm làn → d0 và góc lệch đúng dấu, đúng độ lớn | T6 |
+| UT-T11-01 | `test_output: speed_profile_constant_and_shifted` | N | LongitudinalPlan hằng và dời thời gian → v(t) của 31 điểm đúng | T11 |
+| UT-T11-02 | `test_output: points_on_straight_centre` | N | Path trên tâm đường thẳng → 31 điểm trên trục x, bước 0,1 s | T11 |
+| UT-T11-03 | `test_output: points_follow_curve_with_offset` | N | Path dời tâm trên cua → điểm theo cua, lệch đúng độ dời | T11 |
+| UT-T11-04 | `test_output: output_rejects_position_outside_float32` | Num | Vị trí vượt dải float32 → không gửi path hợp lệ | T11 |
+| UT-T11-05 | `test_version: version_names_build` | N | Đọc chuỗi phiên bản → có commit và mã bộ calibration | T11; R79 Annex 6, 3.3.5 |
+
+### 14.6 T7 Path generation {#uts-t7}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T7-01 | `test_quintic: boundary_conditions` | Num | Điều kiện đầu và cuối → quintic thoả d, ḋ, d̈ ở hai đầu | T7 |
+| UT-T7-02 | `test_quintic: holds_after_duration` | B | Thời gian vượt T → giữ giá trị cuối | T7 |
+| UT-T7-03 | `test_quintic: rejects_zero_duration` | I | T = 0 → từ chối | T7 |
+| UT-T7-04 | `test_quintic: grid` | N | Lấy mẫu trên lưới 0,1 s → đúng 31 điểm | T7 |
+| UT-T7-05 | `test_qp: recentre_without_overshoot` | N | Xe lệch tâm → QP đưa về không vượt qua tâm | T7 C; target PP-SWR-053 |
+| UT-T7-06 | `test_qp: curve_at_limit_keeps_the_hard_limit` | B | Cua cần đúng giới hạn → a_y của path không vượt giới hạn cứng | T7 C; PP-SWR-001 |
+| UT-T7-07 | `test_qp: curve_beyond_limit_assists_at_the_limit` | B | Cua cần vượt giới hạn → path ở mức giới hạn, không thấp hơn nhiều | T7 C; PP-SWR-006 |
+| UT-T7-08 | `test_qp: continuity_with_old_path` | N | Có path cũ → path QP liên tục với path cũ | T7 C; PP-SWR-100 |
+| UT-T7-09 | `test_qp: deterministic` | Num | Cùng input hai lần → cùng output từng bit | T7 C |
+| UT-T7-10 | `test_intervention: measured_edge_needs_association_with_ego_lane` | I | Mép đường đo được nhưng không gắn với làn mình → không dùng cho ELK | T7 |
+| UT-T7-11 | `test_intervention: profile_advances_from_original_start_time` | N | Path can thiệp qua nhiều chu kỳ → tính từ thời điểm bắt đầu gốc | T7 |
+| UT-T7-12 | `test_intervention: chosen_candidate_is_not_cut_by_t10` | N | Path can thiệp chọn trong giới hạn → T10 không phải cắt | T7, T10; PP-SWR-110 đến 115 |
+| UT-T7-13 | `test_intervention: outward_start_is_arrested_then_returns_slowly` | S | Xe đang trôi ra → pha chặn đà rồi về tâm trong `T_return` | T7; PP-TS-026 V4; PP-SWR-094 |
+| UT-T7-14 | `test_t7_contract: path_starts_at_start_and_moves_to_target` | N | Đường thẳng, xe lệch 0,3 m → điểm 0 tại xe, điểm cuối gần mục tiêu hơn, x tăng dần, giá trị hữu hạn | T7 contract |
+| UT-T7-15 | `test_t7_contract: on_target_stays_on_target` | B | Xe đã ở offset mục tiêu → path giữ offset trong 1 mm | T7 contract |
+| UT-T7-16 | `test_t7_contract: reset_makes_output_depend_on_input_only` | S | Sau `pp_t7_reset`, kể cả trên vùng nhớ rác → cùng input cho path giống từng bit | T7 contract |
+| UT-T7-17 | `test_t7_contract: non_finite_start_fails_and_recovers` | F | Trạng thái đầu NaN → không có path; chu kỳ sau cho path như sau reset | T7 contract |
+| UT-T7-18 | `test_intervention: object_return_is_feasible_and_not_postponed` | N | ELK vì xe ngược chiều, xe đang trôi ra → đoạn về trong giới hạn jerk ở mọi chu kỳ, path không lấn thêm quá 0,1 m | T7; PP-SWR-088, 115 |
+
+### 14.7 T8 Offset {#uts-t8}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T8-01 | `truck_centred_in_right_lane_moves_left` | N | Xe lớn giữa làn phải → dời tâm sang trái | T8; PP-SWR-055 |
+| UT-T8-02 | `truck_on_the_left_moves_right_by_offset_truck_even_when_very_close` | B | Xe lớn bên trái rất gần → dời sang phải đúng `offset_truck` | T8; PP-SWR-055 |
+| UT-T8-03 | `narrow_lane_limits_the_offset` | B | Làn hẹp → độ dời bị chặn theo khoảng trống trừ `dlc_offset_min` | T8 |
+| UT-T8-04 | `vehicle_on_the_other_side_blocks_the_offset` | S | Có xe tới ở làn bên kia → không dời | T8; PP-SWR-065 |
+| UT-T8-05 | `far_truck_no_offset` | B | Xe lớn còn xa → không dời | T8 |
+| UT-T8-06 | `trucks_both_sides_balance` | N | Xe lớn hai bên → giữ cách cân bằng | T8 |
+| UT-T8-07 | `rate_limit_and_return_without_object_list` | F | Mất ObjectList → độ dời về 0 có giới hạn tốc độ | T8; PP-SWR-140 |
+| UT-T8-08 | `ghost_sized_object_ignored` | I | Vật thể có kích thước không hợp lý → bỏ qua | T8 |
+
+### 14.8 T9 Intervention selection {#uts-t9}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T9-01 | `test_selection: completion_waits_and_belongs_to_its_function` | S | Điều kiện kết thúc giữ đủ → COMPLETED đúng chức năng, sau `T_end_hold` | T9; PP-SWR-032, 090 |
+| UT-T9-02 | `test_selection: late_request_needs_a_new_one_and_long_ones_go_on` | S | Yêu cầu tới sau COMPLETED → cần yêu cầu mới; yêu cầu dài tiếp tục | T9; PP-SWR-034, 035 |
+| UT-T9-03 | `test_selection: invalid_path_blocks_current_request` | F | Path không hợp lệ → chặn yêu cầu đang có | T9; PP-SWR-030 |
+| UT-T9-04 | `test_intervention: aligns_vehicle_state_with_completion_tick` | Num | VehicleStateEstimate cũ hơn t0 → ngoại suy về đúng tick | T9; PP-TS-012 |
+| UT-T9-05 | `test_intervention: end_condition_needs_the_car_near_the_centre` | B | Xe còn xa tâm hơn `d_end` → chưa kết thúc; thân xe lệch nhưng đi song song làn → đạt; cầu sau trượt ngang → chưa đạt | T9; PP-SWR-032, 084 |
+| UT-T9-06 | `test_intervention: corridor_holds_a_jump_away_and_takes_one_toward_the_car` | F | Biên nhảy ra xa → giữ hành lang; nhảy vào phía xe → nhận | T9; PP-SWR-093 |
+
+### 14.9 T10 Feasibility và giới hạn {#uts-t10}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T10-01 | `check` | N | Path đã biết → a_y, a_y thêm vào, jerk, góc bánh tính đúng | T10 |
+| UT-T10-02 | `curve_support` | B | Cua cần vượt aysmax → path vẫn ≥ aysmax − `epsilon_ay` | T10; PP-SWR-006 |
+| UT-T10-03 | `cut_to_aysmax_and_integrate_again` | B | Path vượt giới hạn → cắt κ rồi tích phân lại d(t) | T10; PP-SWR-001 |
+| UT-T10-04 | `hwa_path_ceiling_follows_margin` | B | `ay_margin_hwa` và cờ giới hạn → trần LCC bằng aysmax + margin, hoặc aysmax khi cờ bật | T10; PP-SWR-001; PP-TS-020 |
+| UT-T10-05 | `point0_curvature_is_cut_too` | B | Điểm 0 vượt giới hạn → cũng bị cắt, giữ vị trí | T10 |
+| UT-T10-06 | `jerk_is_limited` | B | Jerk vượt giới hạn → bị cắt | T10; PP-SWR-003 |
+| UT-T10-07 | `jerk_stays_below_limit_after_float32` | Num | Sau khi đổi sang float32 → jerk vẫn dưới giới hạn | T10; PP-SWR-003 |
+| UT-T10-08 | `steering_wheel_rate_is_limited` | B | Tốc độ quay vô lăng vượt VehicleConfig → bị cắt | T10; PP-SWR-117 |
+| UT-T10-09 | `path_within_limits_is_untouched` | N | Path trong giới hạn → không đổi | T10 |
+| UT-T10-10 | `flag_hysteresis_and_confirmation` | S | a_y cần quanh ngưỡng → cờ bật, tắt theo `delta_ay` và `T_flag` | T10; PP-SWR-007; target 008, 064 |
+| UT-T10-11 | `curve_limit` | N | Cua trong tầm nhìn → `v_max` và `distance` của LateralLimits đúng | T10; PP-SWR-151 |
+| UT-T10-12 | `ay_need_max_within_view` | B | Phần path ngoài tầm nhìn → không tính vào a_y cần | T10 |
+
+Tất cả trong `test_feasibility`.
+
+### 14.10 T12 Bám xe trước {#uts-t12}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-T12-01 | `all_conditions_met_follows_the_lead` | N | Mất vạch, xe trước đủ điều kiện → FOLLOW | T12; PP-SWR-170 |
+| UT-T12-02 | `each_entry_condition_blocks` | B | Thiếu từng điều kiện vào → không FOLLOW | T12; PP-SWR-171 |
+| UT-T12-03 | `no_follow_without_original_centre_or_trail` | I | Không có tâm làn gốc hoặc vết xe trước → không FOLLOW | T12 |
+| UT-T12-04 | `keep_conditions_while_following` | S | Đang FOLLOW, điều kiện duy trì sai → rời FOLLOW; đủ 30 m thì không vào lại cho tới khi hai vạch đủ tin | T12; PP-SWR-171, 172 |
+| UT-T12-05 | `trail_survives_bad_frames_and_follows_the_acc_target` | F | Vài frame LeadTarget xấu → vết vẫn giữ, theo đúng mục tiêu ACC | T12 |
+| UT-T12-06 | `path_within_the_limit_of_the_original_centre` | B | Path lệch quá giới hạn trong 0–1 s → không bám; lệch ở phần xa hơn → vẫn bám | T12; PP-ASM-026 |
+
+### 14.11 Hàm số học chung {#uts-math}
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| UT-M-01 | `fit_recovers_exact_cubic` | Num | Mẫu của một đa thức bậc 3 → khớp lại đúng hệ số | `pp_math.c` |
+| UT-M-02 | `fit_needs_four_samples` | I | Dưới bốn mẫu → báo không khớp được | `pp_math.c` |
+| UT-M-03 | `solve4_singular` | I | Hệ 4×4 suy biến → báo lỗi, không chia cho 0 | `pp_math.c` |
+| UT-M-04 | `derivatives` | Num | Đạo hàm bậc 1, 2 của đa thức → đúng giá trị | `pp_math.c` |
+
+## 15. Ca kiểm tích hợp unit {#uts-integration}
+
+Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm output qua interface.
+
+| ID | Test | Loại | Given → When → Then | Truy vết |
+|---|---|---|---|---|
+| IT-L-01 | `test_lcc_step: lcc_path_from_car_to_centre` | N | LCC REQUEST, xe lệch tâm → path từ xe về tâm | T1–T11; PP-SWR-052 |
+| IT-L-02 | `test_lcc_step: no_lane_model_means_no_path` | I | Chưa có lane model → `path_valid = false` | PP-SWR-043 |
+| IT-L-03 | `test_lcc_step: stale_lane_model` | F | Lane model quá tuổi → không có path | PP-SWR-124 |
+| IT-L-04 | `test_lcc_step: lcc_not_requested` | S | LCC không ở REQUEST → `lcc_mode = NONE` | T9 |
+| IT-L-05 | `test_lcc_step: chassis_fault_invalidates_lcc_and_fresh_inputs_restore_it` | F | Chassis không hợp lệ → hủy path; input tốt trở lại → có path | PP-SWR-142 |
+| IT-L-06 | `test_lcc_step: function_requests_timeout_and_recovery` | F | FunctionRequests quá timeout → coi như tắt; có lại → chạy lại | PP-SWR-145 |
+| IT-L-07 | `test_lcc_step: longitudinal_plan_range` | I | LongitudinalPlan ngoài dải → không dùng | PP-SWR-156 |
+| IT-L-08 | `test_lcc_step: driver_override_path_starts_at_car` | S | Tài xế ghi đè → path bắt đầu từ xe | PP-SWR-039 |
+| IT-L-09 | `test_lcc_step: lka_request_makes_the_lcc_path_start_at_the_car` | S | LKA được yêu cầu → path LCC bắt đầu từ xe | PP-SWR-040 |
+| IT-L-10 | `test_lcc_step: lcc_mode_follows_the_state_of_the_lane` | S | Trạng thái vạch đổi → `lcc_mode` LANE, INFERRED, COAST đúng | PP-SWR-177 |
+| IT-L-11 | `test_lcc_step: follow_the_lead_when_both_lines_are_lost` | S | Mất hai vạch, có xe trước → FOLLOW | PP-SWR-170 |
+| IT-L-12 | `test_lcc_step: no_follow_when_a_condition_fails` | B | Một điều kiện bám xe sai → không FOLLOW | PP-SWR-171 |
+| IT-K-01 | `test_lkaelk_step: no_lane_model_means_no_path` | I | Chưa có lane model → không có path can thiệp | PP-SWR-043 |
+| IT-K-02 | `test_lkaelk_step: stale_lane_model` | F | Lane model quá tuổi → không có path | PP-SWR-124 |
+| IT-K-03 | `test_lkaelk_step: no_request_sends_an_invalid_trajectory` | S | Không có yêu cầu → Trajectory `valid = false` | PP-SWR-043 |
+| IT-K-04 | `test_lkaelk_step: chassis_fault_blocks_a_request_until_it_is_made_again` | F | Chassis lỗi giữa lần can thiệp → chặn tới khi có yêu cầu mới | PP-SWR-142 |
+| IT-K-05 | `test_lkaelk_step: function_requests_timeout_invalidates_the_path` | F | FunctionRequests quá timeout → hủy path | PP-SWR-145 |
+| IT-K-06 | `test_lkaelk_step: interventions_can_switch_and_cancel_in_one_cycle` | S | Đổi LKA sang ELK hoặc hủy → đổi trong một chu kỳ | PP-SWR-030, 036 |
+| IT-K-07 | `test_lkaelk_step: active_lka_can_coast_on_last_ego_reference` | F | Mất vạch lúc LKA ACTIVE → COAST trên reference line cuối | PP-SWR-124 |
+| IT-K-08 | `test_lkaelk_step: elk_road_edge_keeps_path_on_cancellation_tick` | B | ELK mép đường bị hủy → chu kỳ hủy vẫn có path | PP-SWR-036 |
+
+## 16. Độ phủ và việc còn thiếu {#uts-coverage}
+
+| Unit | Số ca | Loại đã có | Thiếu |
+|---|---|---|---|
+| T1 | 14 | N, B, I, F, Num | — |
+| T2 | 27 | Đủ sáu loại | — |
+| T3 | 0 | — | Ca riêng cho giới hạn `ref_rate`, cả khi bộ nhớ quay vì bias yaw (PP-TS-028) |
+| T4 | 10 | N, B, I, Num | Ca F khi ego-motion không hợp lệ |
+| T5 | 5 | N, B, S, F, Num | — |
+| T6 | 1 | N | Ca B khi xe gần vạch; v_lat khi xe trôi |
+| T7 | 18 | Đủ sáu loại | — |
+| T8 | 8 | N, B, I, S, F | — |
+| T9 | 6 | B, S, F, Num | Ca N cho một lần LKA trọn vẹn |
+| T10 | 12 | N, B, S, Num | Ca I cho VehicleConfig biên |
+| T11 | 5 | N, Num | Ca counter quay vòng của output |
+| T12 | 6 | N, B, I, S, F | — |
+
+- Code coverage, 2026-11-23, commit 54307f1, chỉ từ unit test và tích hợp unit (source-based coverage của clang, `llvm-cov`). Không đặt ngưỡng phần trăm; nhánh chưa chạy là danh sách việc cho ca mới.
+
+| File | Line | Branch |
+|---|---|---|
+| `curvature.c` | 83/83 (100 %) | 30/38 (79,0 %) |
+| `feasibility.c` | 160/163 (98,2 %) | 59/66 (89,4 %) |
+| `follow.c` | 210/217 (96,8 %) | 132/162 (81,5 %) |
+| `generators/qp.c` | 292/294 (99,3 %) | 122/140 (87,1 %) |
+| `generators/quintic.c` | 45/45 (100 %) | 9/10 (90,0 %) |
+| `input_check.c` | 23/25 (92,0 %) | 32/34 (94,1 %) |
+| `intervention.c` | 282/295 (95,6 %) | 139/182 (76,4 %) |
+| `latency.c` | 85/86 (98,8 %) | 32/38 (84,2 %) |
+| `lateral_state.c` | 10/10 (100 %) | 1/2 (50,0 %) |
+| `offset.c` | 98/108 (90,7 %) | 57/78 (73,1 %) |
+| `output.c` | 81/81 (100 %) | 19/20 (95,0 %) |
+| `pp_core.c` | 318/329 (96,7 %) | 162/226 (71,7 %) |
+| `pp_lcc.c` | 238/278 (85,6 %) | 122/178 (68,5 %) |
+| `pp_lkaelk.c` | 178/188 (94,7 %) | 123/142 (86,6 %) |
+| `pp_math.c` | 107/109 (98,2 %) | 44/46 (95,7 %) |
+| `reference_line.c` | 573/584 (98,1 %) | 237/270 (87,8 %) |
+| `selection.c` | 85/87 (97,7 %) | 63/70 (90,0 %) |
+| `stitching.c` | 175/177 (98,9 %) | 50/56 (89,3 %) |
+| Tổng | 3582/3698 (96,9 %) | 1834/2502 (73,3 %) |
+
+- Đo lại: build `planner/` với `CMAKE_C_FLAGS="-fprofile-instr-generate -fcoverage-mapping"`, chạy `ctest` với `LLVM_PROFILE_FILE`, gộp bằng `llvm-profdata merge`, báo cáo bằng `llvm-cov report`.
+- Static analysis, 2026-11-23, `clang --analyze` (Apple clang) trên 18 file của `planner/src/`, commit 54307f1: 2 cảnh báo `core.NullDereference`.
+
+| Vị trí | Đường analyzer báo | Đánh giá | Xử lý |
+|---|---|---|---|
+| `pp_core.c:277` (T5) | `in->lane_model` NULL nhưng `lane_ok` được giả định true | Không xảy ra lúc chạy: `lane_ok` chỉ true khi `lane_model` khác NULL; analyzer mất dấu khi con trỏ tới trường của frame được truyền cho T2 | Thêm kiểm tra phòng vệ |
+| `pp_lkaelk.c:86` (T7) | `in->function_requests` NULL khi bắt đầu can thiệp | Không xảy ra lúc chạy: can thiệp chỉ bắt đầu khi có FunctionRequests dùng được | Thêm kiểm tra phòng vệ |
+
+- Kiểm MISRA C:2012, 2026-11-23, cppcheck 2.22 addon `misra.py` (không có bản text của luật), 18 file `planner/src/`, commit 54307f1: 334 lần báo trên 13 luật.
+
+| Luật | Loại | Số lần | Đánh giá |
+|---|---|---|---|
+| 7.3 | Required | 202 | Báo nhầm: các dòng bị báo là khai báo `const pp_calibration_t *cal`, không có hằng số hậu tố `l` |
+| 10.8 | Required | 57 | Thật: ép kiểu biểu thức ghép sang kiểu khác, nhiều nhất ở `generators/qp.c`; sửa bằng ép từng toán hạng |
+| 15.5 | Advisory | 40 | Hàm có nhiều `return`; giữ, ghi deviation |
+| 12.1 | Advisory | 17 | Thiếu ngoặc làm rõ thứ tự toán tử; sửa |
+| 9.3 | Required | 3 | Mảng khởi tạo một phần (`curvature.c`, `intervention.c`, `reference_line.c`); sửa |
+| 8.9 | Advisory | 3 | Biến file chỉ dùng trong một hàm; sửa |
+| 11.5 | Advisory | 3 | Ép `void *` sang con trỏ đối tượng ở vùng nhớ do bên gọi cấp; deviation theo PP-ADR-013 |
+| 1.4 | Required | 2 | `_Static_assert`, `_Alignof` của C11; deviation theo PP-ADR-013 (chọn C11) |
+| 11.3 | Required | 2 | Ép con trỏ vùng nhớ trạng thái sang kiểu state; deviation, kiểm căn lề bằng `_Static_assert` và lúc init |
+| 15.7 | Required | 2 | Thiếu `else` cuối chuỗi `else if` (`feasibility.c`, `reference_line.c`); sửa |
+| 10.7 | Required | 1 | `pp_core.c:71`, phép `%` trên biểu thức ghép; sửa |
+| 11.6 | Required | 1 | `pp_core.c:35`, ép con trỏ sang `uintptr_t` để kiểm căn lề; deviation |
+| 14.1 | Required | 1 | Báo nhầm: biến đếm của vòng lặp là `uint32_t`, `double` chỉ tính trong thân |
+
+- Cách chạy: `cppcheck --dump` từng file, rồi `python3 misra.py *.dump`. Trên máy này `--addon=misra` không in kết quả.
+- Requirement được ghi ở cột Truy vết chỉ để định hướng. Kết luận đạt hay trượt của requirement theo [mục 8.1](#benchmark-pass-fail).
+
 ## Appendix A. Nguồn số liệu {#test-appendix}
 
 - [autotijd.be, Volkswagen Golf 1.5L eTSI 115 hp](https://autotijd.be/en/dimensions/volkswagen/golf/15l-etsi-115-hp): bề rộng 1789 mm không gương, 2073 mm có gương; chỉ dùng cho chênh lệch bề rộng gương.
@@ -699,60 +1086,12 @@ Hai đầu dải của input ở C2. Header giữ hợp lệ để planner dùng
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 0.4 | 2026-11-09 | Mô hình xe, dòng Tốc độ dọc: mọi kịch bản có HWA chạy với ACC chạy thử bật |
-| 0.5 | 2026-11-10 | Thêm S19, F21; F05 là mất mọi biên; ACC chạy thử chuyển từ Software Architectural Design sang |
-| 1.0 | 2026-11-10 | Refactor thành Software Qualification Test Specification, baseline BL1. Thêm vehicle profiles VP-0 đến VP-5 có nguồn và chấm flexibility; tách tiêu chí đạt (requirement) khỏi chỉ số xếp hạng (performance target); thêm calibration sweeps P1 đến P3; bỏ phần chạy lại log thật (không có log); bỏ nhãn trạng thái và việc mở |
-| 1.1 | 2026-11-10 | Lateral Controller chạy thử: tách thời điểm đọc κ và sai số, ghi nguồn của K, controller báo ngừng điều khiển còn EPS trả quyền lái |
-| 1.2 | 2026-11-10 | Mục 4.2: planner chạy trong simulator qua adapter SIL (PP-ADR-013) |
-| 1.3 | 2026-11-10 | Mục 4.6: e_ψ của Lateral Controller chạy thử so với hướng chuyển động của xe, theo nghĩa `pose.yaw` ở Interface Control Document 6.1 |
-| 1.4 | 2026-11-11 | Mục 4.5: ego-motion cộng v_y của VehicleStateEstimate, theo Interface Control Document 5.5 |
-| 1.5 | 2026-11-11 | Chốt các lựa chọn của lần chạy đầu: trạng thái đầu trong cua, EPS lúc bắt đầu, tầm nhìn và trễ của camera, clothoid 100 m; thêm S1b e (clothoid 60 m); S2 tính tại lúc HWA bắt đầu lái, tốc độ, hướng góc của b; hình dạng của F02, F04, F06 |
-| 1.6 | 2026-11-11 | Mục 8: PP-SWR-007 chấm lúc lốp đè vạch; thêm chỉ số thời gian báo trước (PP-SWR-064) và thời gian tắt cờ (PP-SWR-008), theo SRS 1.3 |
-| 1.7 | 2026-11-11 | Mục 4.7: luật bám tốc độ đặt và đường bao trong cua; timeout của LateralLimits |
-| 1.8 | 2026-11-11 | Mục 5.1: bài thử của R79 Annex 8, R171 Annex 4, EU 2021/646, Euro NCAP và kịch bản tương ứng; thêm biến thể neo S1 f, g, S1b f, S5 f, S14 e. Mục 5.2: ba tầng kịch bản, định dạng ASAM OpenSCENARIO và OpenDRIVE, cách chọn bộ cụ thể, bộ chạy smoke, hồi quy, đầy đủ |
-| 1.9 | 2026-11-11 | Mục 8.2: a_y và jerk đo trên xe theo R79 Annex 8, 2.4, báo dạng thông tin |
-| 1.10 | 2026-11-11 | Mục 8.1: PP-SWR-051 chỉ chấm khi khoảng trống thật đủ; dòng riêng cho PP-SWR-063, theo SRS 1.4 |
-| 1.11 | 2026-11-11 | S1b d: tầm nhìn 40 m suốt ca, đường phẳng |
-| 1.12 | 2026-11-11 | Mục 4.5: tầm phát hiện và `existence_probability` của ObjectList. Mục 8.1: cách chấm PP-SWR-055, 056, 058 theo SRS 1.5. Mục 8.2: cách đo target 057, 059 |
-| 1.13 | 2026-11-11 | Mục 4: tài xế, traffic, biên đường và stand-in LKA, ELK hai chế độ. Mục 8: cửa sổ DLC, hình học DTLE, ca thiếu can thiệp và chỉ số vòng kín LKA, ELK |
-| 1.14 | 2026-11-12 | F21(c) dùng mép ngoài hành lang làn đang chạy, theo PP-SWR-047 và PP-TS-007 |
-| 1.15 | 2026-11-12 | Cụ thể hóa input tài xế, xe mục tiêu, neo S4–S8 và lưới chuẩn. Bổ sung cửa sổ đo, điều kiện hoàn tất và ca ELK REQUEST muộn |
-| 1.16 | 2026-11-12 | Mục 4.5: tầm nhìn riêng từng vạch, điểm đầu và điểm cuối theo kịch bản. Mục 6: thêm F22 (lỗi tầm nhìn), Q4 (quét tầm nhìn) |
-| 1.17 | 2026-11-12 | Mục 4.8: điều kiện tầm nhìn của HWA ở phía simulator. Mục 6: F22 bật điều kiện này, b dùng 30 m, thêm f (HWA trả lái rồi trở lại); Q4 chạy bằng `eval.matrix` |
-| 1.18 | 2026-11-12 | Mục 5.3: bộ chạy theo khía cạnh B0–B8, nhãn độ khó L0–L5 và kết quả mong đợi, chấm hai chiều. Mục 8.4: mức nghiêm trọng, kết luận. Mục 9: tách so sánh kỹ thuật (9.1) và so sánh giữa các planner (9.2). Mục 10: kết luận đầu báo cáo. Mục 11: planner conformance. Mục 12: kiểm bên chấm bằng planner mồi |
-| 1.19 | 2026-11-12 | Mục 8.1: liên tục chỉ chấm trong tầm nhìn lane model báo (SRS 1.9); thêm chỉ số `observed_horizon_s` (PP-SWR-018) |
-| 1.20 | 2026-11-12 | Mục 8.1: chỉ số `observed_horizon_s` một phía, theo SRS 1.10 |
-| 1.21 | 2026-11-12 | Mục 11: hai đầu dải của input ở C2; tín hiệu CAN dùng dải mã hóa trên CAN |
-| 1.22 | 2026-11-12 | Mục 4.1: log MCAP cho lần chạy có trượt; lần chạy đạt tái lập từ manifest |
-| 1.23 | 2026-11-12 | Mục 9.2: tiêu chí đạt của một hàng Euro NCAP; nhóm flexibility; chỉ số ít hơn hai đơn vị chung thì hòa |
-| 1.24 | 2026-11-12 | Mục 5.3: cách chấm từ chối thừa theo chu kỳ, khoảng không tính sau khi input hồi phục |
-| 1.25 | 2026-11-12 | Mục 5.3: luật suy độ khó từ giá trị của ca |
-| 1.26 | 2026-11-12 | Mục 6.1: Q3 ở 60 ms là ca FunctionRequests quá tuổi (PP-SWR-048, PP-PR-023) |
-| 1.27 | 2026-11-12 | Mục 8.2: cách tính PP-SWR-013 từ kết quả Q1 |
-| 1.28 | 2026-11-12 | Mục 4.1: môi trường của ca; 4.5: lane model khi xe sang làn; 4.7: cách đo khoảng cách bám xe; 5.3: đếm lỗi theo định nghĩa; 6: ba thời điểm bơm lỗi theo pha của planner; 6.2: ca ghép G01; 9.1: bảng từ `eval.techniques`; 12: PM-00 lái LKA, ELK, thêm PM-10, mỗi planner mồi hai ca |
-| 1.29 | 2026-11-12 | Mục 4.6: EPS theo tài xế khi ghi đè, trễ EPS theo ca; 4.8: đánh lái và FunctionRequests theo pha, đổi làn, ca không được can thiệp; 5: S15 rào cách vạch 0,5 m, S16 lần trôi sau tính từ COMPLETED; 5.3: ví dụ L4 là G01; 8.1: cách chấm 034 đến 042, 051 khi ghi đè, 057, 061, 062, 091, 153, 154 |
-| 1.30 | 2026-11-12 | Mục 8.4: đổi tên kết luận thành Không đạt, Không đạt quy định, Đạt trong phạm vi đã thử, thêm cột Ý nghĩa; mục 3, 9.2, 10, 11 theo tên mới. Lý do: "Bị chặn" khó hiểu với người đọc báo cáo |
-| 1.31 | 2026-11-13 | Mục 4.4: bộ profile biên; 5.2: profile của bộ Hồi quy và Đầy đủ, seed của hai bộ, số điểm Latin hypercube theo số tham số; 4.1, 8.3 theo đó. Lý do: hai bộ lặp mọi điểm lấy mẫu trên sáu profile và nhiều seed; bộ Hồi quy lớn hơn bộ Đầy đủ |
-| 1.32 | 2026-11-13 | Mục 4.1: chạy song song tối đa 4 tiến trình, tạo từ forkserver; 8.2: thời gian tính đo khi chạy song song, chỉ so giữa các lần chạy cùng số tiến trình; 4.2 trỏ tới 8.2. Lý do: tăng tốc benchmark, kết quả tất định không đổi |
-| 1.33 | 2026-11-13 | Mục 6: thêm F23, LongitudinalPlan ngoài dải (PP-SWR-156, PP-PR-024) |
-| 1.34 | 2026-11-13 | Mục 8.1: ca chạy trên anchor khác được chấm theo cả phạm vi của anchor đó. Lý do: lỗi trên ca chủ và S12 không nhận phạm vi của ca chủ, nên xe rời làn ở các ca này không được tính (PP-TS-015) |
-| 1.35 | 2026-11-13 | Mục 5: S8b c chuyển thành ca can thiệp, thêm f khe an toàn; 4.8 theo đó (PP-PR-027). Mục 8.1: bỏ chỉ số thời lượng can thiệp và cách chấm PP-SWR-083 (obsolete, PP-TS-016) |
-| 1.36 | 2026-11-13 | Mục 8.2: khoảng cách tới xe ở làn bên chỉ đo lúc hai xe ngang hàng, theo PP-SWR-088 của Software Requirements Specification 1.15 (PP-PR-029) |
-| 1.37 | 2026-11-13 | Mục 8.1: không chấm liên tục trong lúc tài xế ghi đè (Software Requirements Specification 1.16, PP-TS-017) |
-| 1.38 | 2026-11-14 | Mục 5.1: bài ESF với xe làn bên của R79 ghi biến thể theo hai điểm thử; bộ B2 chạy các ca này. Lý do: B2 chưa có ca nào cho bài này (PP-PR-042) |
-| 1.39 | 2026-11-14 | Mục 8.1: cách chấm PP-SWR-092; REQUEST về phía vạch không đủ tin không bắt buộc có path can thiệp (Software Requirements Specification 1.18, PP-PR-038) |
-| 1.40 | 2026-11-14 | F15: counter nhảy giữ độ lệch cho các message sau; thêm g (nhảy trong giới hạn); ca tham chiếu theo MaxDeltaCounter (PP-PR-035) |
-| 1.41 | 2026-11-14 | Chấm PP-SWR-032 theo SRS 1.20: COMPLETED trong 0,5 s sau tick đủ `T_end_hold`. Lý do: PP-TS-018 V1 |
-| 1.42 | 2026-11-14 | Mục 5.3: mất input cần cho path kết thúc lần LKA, ELK đang chạy khi chấm PP-SWR-030. Lý do: PP-PR-053; cách chấm cũ mâu thuẫn với PP-SWR-045 (F20 a) |
-| 1.43 | 2026-11-16 | Mục 8.1: chấm liên tục theo SRS 1.21: ≤ 0,2 m, 0,02 rad, 0,0012 1/m. PM-01: bước nhảy 0,1 → 0,3 m để vẫn vượt ngưỡng. Lý do: mentor nới PP-SWR-100 đến 102 |
-| 1.44 | 2026-11-16 | Mục 8.1: chấm liên tục theo ba đoạn của SRS 1.22, mỗi điểm so với ngưỡng của đoạn chứa nó |
-| 1.45 | 2026-11-16 | Mục 5.1: S1b a, b chạy 17 s, c chạy 15 s (trước 13 s, 12 s), để xe ở trên cung khoảng 7 s. Lý do: PP-PR-056; ca cũ dừng khi a_y xe còn trên aysmax + 0,3, nên không chấm được khoảng 2 s của R79 5.6.2.1.1. Sửa sau khi thấy kết quả của PP-TS-020; mọi phương án chạy lại |
-| 1.46 | 2026-11-17 | Mục 8.1: cách chấm PP-SWR-031 theo SRS 1.23 và phép đo PP-SWR-049 (PP-PR-062) |
-| 1.47 | 2026-11-18 | Hai planner (PP-ADR-016). Mục 4: arbitrator chạy thử, mô hình cảm biến LeadTarget, stand-in bám xe. Mục 5: thêm S20 (ELK trong cua), S21 (trôi khi làn bên có xe), S22, S23 (bám xe trước); S3, S9 đổi theo luật dời 10 cm và arbitrator chạy thử. Mục 6: thêm F24 (biên nhảy lúc can thiệp), F25 (lỗi LeadTarget). Mục 8.1: chỉ số COMPLETED theo `d_end`, đảo chiều DLC, bám xe, dời tâm khi làn bên kia có xe; cặp path theo từng planner. PM-04 trỏ PP-SWR-067. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24). Ảnh hưởng: kịch bản, bộ chạy, planner mồi, adapter trong `benchmark/`, `eval/`, `sim/` cần cập nhật; baseline cũ không so trực tiếp được |
-| 1.48 | 2026-11-18 | S9a thêm lượt độc lập cho LCC và LKA/ELK. S22b kéo dài đoạn mất vạch để chấm PP-SWR-173. F24 mở rộng ca chủ và xác nhận frame có lỗi đã tới planner. F25 bơm sau khi vào FOLLOW. |
-| 1.49 | 2026-11-18 | Mục 6: ca có lỗi theo sự kiện mà lỗi không được bơm thì không tính là đạt dưới lỗi (PP-PR-069). |
-| 1.50 | 2026-11-19 | Mục 4: trỏ sang Simulation Handbook cho giả định, miền dùng và validation của model. Mục 4.1: chế độ thời gian thực chưa triển khai (PP-PR-068). Mục 4.2: đồng hồ ECU chỉ trôi ở F14 và ca có `realism`. Mục 12: trỏ sang tool confidence của Simulation Handbook. |
-| 1.51 | 2026-11-23 | Mục 5: cột Yêu cầu sinh lại theo SRS 1.26 (PP-SWR-094 ở S4b, S7, S8, S8b, S12, S13, S16, S21). Bên chấm PP-SWR-001 dùng ngưỡng aysmax + 0,3 m/s². Lý do: PP-PR-077, PP-TS-020. Mục 8.2: thời gian tính đo bằng thời gian CPU của luồng gọi planner (PP-PR-061). Lớp nhận SIL không còn tự bỏ message `valid = false` (PP-PR-036). Mục 6: F16 (b) chấm theo PP-SWR-142 thay PP-SWR-130 (SRS 1.27). Mục 4.8: thêm điều kiện vào LCC của khối Chức năng ADAS chạy thử (PP-PR-003). Mục 5: thêm S19 (f), làn hẹp dần trong lúc LCC lái |
-| 1.52 | 2026-11-23 | Mục 5: cột Yêu cầu sinh lại theo SRS 1.28. Mục 8.2: thêm a_y, jerk ngang và DLC của xe (PP-SWR-068, 069, 070); cách đo trên xe theo R79 Annex 8, 2.4 dùng cho 068, 069. Mục 9.1: bước 1 so tương đối với kỹ thuật đang giao và thêm cửa thời gian LCC lái; nhóm an toàn dùng DLC của xe thay cho lệch ngang, lệch ngang chuyển sang nhóm bám làn và cảm nhận người lái; bước 5 so chi phí phần cứng, báo kèm thời gian lớn nhất, kích thước state và thư viện. Mục 9.2: thắng cần thêm dung sai thực tế; ít hơn bốn đơn vị chung thì hòa. Lý do: PP-TS-031; lệch khỏi tâm làn chỉ là đại lượng thay thế cho an toàn, xếp nó ở bước 2 quyết định trước kết quả của kỹ thuật lệch vào trong cua; kỹ thuật ngừng lái trông êm hơn; simulator gần như tất định nên khoảng tin cậy rất hẹp. Ảnh hưởng: `eval/compare.py`, `eval/techniques.py`, `eval/metrics.py`; xếp hạng của mọi lần so sánh sau bản này |
-| 1.53 | 2026-11-24 | Mục 5: S24 cua ngắn chỉ dùng để chỉnh, vì phần chỉnh của bộ so sánh kỹ thuật chưa có cua ngắn (S1 f, S14 e chỉ ở phần kiểm). Lý do: PP-TS-031 |
-| 1.54 | 2026-11-24 | Mục 5: S24 b, cua ngắn cả theo thời gian (2,5 s ở 72 km/h); S24 a ngắn theo mét nhưng dài 4,25 s. Lý do: PP-TS-031 |
+| 0.4–1.13 | 2026-11-09–2026-11-11 | Baseline BL1; xây dựng mô hình SIL, vehicle profile, kịch bản, phép đo và các bộ chạy theo quy định. |
+| 1.14–1.46 | 2026-11-12–2026-11-17 | Mở rộng fault, quét, chấm hai chiều, conformance và planner mồi; cập nhật tiêu chí theo requirement, các study và problem report. |
+| 1.47–1.59 | 2026-11-18–2026-11-26 | Chuyển sang hai planner; mở rộng bám xe, can thiệp, so sánh kỹ thuật và benchmark S20–S41, F24–F28 (PP-TS-020, 031, 034). |
+| 1.60–1.62 | 2026-11-27 | Bổ sung S42 hết làn, S43 cua tay áo và điều phối nhập làn ở cấp hệ thống (PP-PR-099, PP-TS-035). |
+| 1.63 | 2026-11-28 | Gộp đặc tả kiểm unit và tích hợp unit vào mục 13–16, kèm kết quả độ phủ và phân tích tĩnh |
+| 1.64 | 2026-11-30 | Mục 4.8: điều kiện vào LCC trên cặp mép theo ADAS Function Specification mục 7 (E1 đến E8), không theo thiết kế planner (PP-PR-100). Mục 8.1: hết làn báo theo ADAS-LE-001 đến 005, cấp hệ thống, tách khỏi kết luận của planner (PP-TS-035). Lệnh build theo `research/generator/` |
+| 1.65 | 2026-11-30 | Giảm bộ Hồi quy từ 3.233 xuống 1.830 lượt: ca lỗi chỉ chạy neo trên S1c (F25 trên S22a), neo kịch bản ngoài S1–S7, S13 và lưới chuẩn dùng bộ profile biên, vòng hở có lỗi chỉ chạy ở bộ Đầy đủ |
+| 1.66 | 2026-11-30 | Mục 8.1: ghi lý do và cách chấm V2, M1 của FOLLOW; requirement BLOCKER và MAJOR được chấm trên cả họ kịch bản, độ phủ chỉ tính biến thể được thiết kế (PP-PR-102). ADAS-LE chỉ chạy ở ca khai báo `merge_expected`; chu kỳ nhập làn chấm theo output LCC của planner (PP-PR-101) |
+| 1.67 | 2026-11-30 | Thêm S44: đi thẳng qua ngã tư có đèn, 18 biến thể, mô hình giao lộ; thêm S44 vào ba bộ chạy, bộ Hồi quy chỉ chạy neo (1.884 lượt) |

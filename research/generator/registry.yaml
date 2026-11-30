@@ -1,0 +1,13 @@
+# Ứng viên T7 của LCC trong PP-TS-031. Tên dùng chung cho build, benchmark và dashboard.
+generators:
+  quintic_duration:
+    kind: builtin
+    status: delivered
+    cmake: {PP_T7: quintic_duration}
+    study: PP-TS-031
+  qp_jerk_admm_mlp_warmstart:
+    kind: lab
+    base: qp_jerk_admm
+    status: tuning
+    cmake: {PP_T7: qp_jerk_admm_mlp_warmstart}
+    study: PP-TS-031

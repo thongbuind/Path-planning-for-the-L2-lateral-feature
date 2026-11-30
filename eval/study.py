@@ -21,23 +21,27 @@ def find_plan(study_id: str) -> Path:
 
 
 def variant_sets(plan: dict) -> list[sweep.CalSet]:
-    return [sweep.CalSet(vid, dict(v.get("calibration") or {}),
-                         tuple(sorted((v.get("cmake") or {}).items())), tuple(v.get("loops") or ()))
-            for vid, v in plan["variants"].items()]
+    """Mỗi biến thể: calibration, cmake, loops và `scenario:` (ghi đè tường minh của kịch bản, sweep.SCENARIO_KEYS)."""
+    try:
+        return [sweep.CalSet(vid, dict(v.get("calibration") or {}),
+                             tuple(sorted((v.get("cmake") or {}).items())), tuple(v.get("loops") or ()),
+                             sweep.scenario_override(v.get("scenario"), f"variant {vid}"))
+                for vid, v in plan["variants"].items()]
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
 
-def _defaults(cal_set: sweep.CalSet) -> dict:
+def _defaults(cal_set: sweep.CalSet, archived: dict | None = None) -> dict:
     """Giá trị mặc định của mọi tham số mà biến thể thấy: calibration chung, rồi generator.yaml của bản lab,
     rồi calibration riêng của biến thể trong plan."""
+    if archived is not None:
+        return {**archived["grid_defaults"].get(cal_set.name, {}), **cal_set.values}
     params = yaml.safe_load(sweep.BASE_CALIBRATION.read_text(encoding="utf-8"))["parameters"]
     values = {name: p["value"] for name, p in params.items()}
     cmake = dict(cal_set.cmake)
-    if cmake.get("PP_T7") == "lab" and cmake.get("PP_T7_LAB"):
-        lab = sweep.LAB_DIR / cmake["PP_T7_LAB"] / "generator.yaml"
-        if not lab.is_file():
-            raise FileNotFoundError(f"{lab} does not exist yet")
-        own = yaml.safe_load(lab.read_text(encoding="utf-8")).get("calibration") or {}
-        values.update({name: p["value"] for name, p in own.items()})
+    if cmake.get("PP_T7", "").startswith("qp_"):
+        qp = yaml.safe_load((sweep.LAB_DIR / "qp/solver/calibration/qp.yaml").read_text())["calibration"]
+        values.update({name: p["value"] for name, p in qp.items()})
     values.update(cal_set.values)
     return values
 
@@ -51,6 +55,12 @@ def grid_name(vid: str, values: dict) -> str:
     return vid + "".join(f"-{name}{float(value)}" for name, value in values.items())
 
 
+def campaign_defaults(plan: dict) -> dict | None:
+    if plan.get("id") == "PP-TS-031":
+        return json.loads(find_plan(plan["id"]).with_name("campaign_defaults.json").read_text())
+    return None
+
+
 def grid_sets(plan: dict, strict: bool = False) -> tuple[list[sweep.CalSet], dict, list[str]]:
     """Mở `tuning_grid` thành các cấu hình riêng, chạy như biến thể trên mọi phần của plan.
 
@@ -61,6 +71,7 @@ def grid_sets(plan: dict, strict: bool = False) -> tuple[list[sweep.CalSet], dic
     import itertools
 
     sets, groups, warnings = [], {}, []
+    archived = campaign_defaults(plan)
     base_sets = {s.name: s for s in variant_sets(plan)}
     for vid, grid in (plan.get("tuning_grid") or {}).items():
         problem = None
@@ -70,7 +81,7 @@ def grid_sets(plan: dict, strict: bool = False) -> tuple[list[sweep.CalSet], dic
             problem = f"tuning_grid {vid}: levels not defined yet"
         if problem is None:
             try:
-                defaults = _defaults(base_sets[vid])
+                defaults = _defaults(base_sets[vid], archived)
             except FileNotFoundError as error:
                 problem = f"tuning_grid {vid}: {error}"
         if problem is not None:
@@ -96,7 +107,7 @@ def grid_sets(plan: dict, strict: bool = False) -> tuple[list[sweep.CalSet], dic
                 continue
             base = base_sets[vid]
             name = grid_name(vid, values)
-            sets.append(sweep.CalSet(name, {**base.values, **values}, base.cmake, base.loops))
+            sets.append(sweep.CalSet(name, {**base.values, **values}, base.cmake, base.loops, base.scenario))
             names.append(name)
         if centre != 1:
             raise SystemExit(f"tuning_grid {vid}: the default calibration must be exactly one cell "
@@ -140,6 +151,9 @@ def main() -> None:
                         help="Official run: locked plan, clean working tree; copy to research/runs")
     args = parser.parse_args()
 
+    if args.study == "PP-TS-031":
+        parser.error("PP-TS-031 is archived. To reproduce its campaign, use its recorded commit. "
+                     "For the current generators run research/generator/bench/regression.py.")
     plan_path = find_plan(args.study)
     plan = yaml.safe_load(plan_path.read_text(encoding="utf-8"))
     if plan.get("runner") == "eval.controller_study":
@@ -174,6 +188,8 @@ def main() -> None:
         "jobs": args.jobs,
         "parts": parts,
         "variants": [s.name for s in sets],
+        # Ghi đè kịch bản của từng biến thể; cùng nội dung nằm trong plan.content và được hash cùng plan.yaml.
+        "scenario_overrides": {s.name: dict(s.scenario) for s in sets if s.scenario},
         "groups": args.group or [],
         "grid": {vid: names for vid, names in groups.items() if any(n in {s.name for s in sets} for n in names)},
         "plan": {

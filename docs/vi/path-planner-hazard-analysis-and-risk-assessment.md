@@ -207,9 +207,5 @@ Giới hạn của cảm biến và thuật toán khi không có gì hỏng. M�
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-10 | Viết lại thành HARA gửi phòng an toàn. Item definition tự đọc được; thêm operational situation, S, E, C, ASIL, safe state, FTTI đề xuất; tách HE-08 cho ELK; thêm TC-13; thêm safety mechanism và open points |
-| 1.1 | 2026-11-10 | Thêm cách tính E theo tần suất; ghi nguồn FTTI của SG-04, SG-05; safe state của SG-01 không thả mô-men đột ngột; tách open points, thêm câu hỏi về S của HE-03, HE-06; sửa lập luận ASIL của HE-05 |
-| 1.2 | 2026-11-11 | TC-07 theo cách dời tâm mới (PP-ADR-008) |
-| 1.3 | 2026-11-13 | Mục 4: bỏ giới hạn thời lượng 10 s của LKA, ELK; R79 5.1.6.1.2.1 chỉ đòi cảnh báo âm thanh khi quá 10 s. Cắt ở 10 s đi ngược SG-02, SG-03 (PP-TS-016) |
-| 1.4 | 2026-11-17 | Safety mechanism liên tục thêm PP-SWR-049: lúc LKA, ELK bắt đầu, độ cong đầu của path khớp xe (PP-PR-062) |
+| 1.0–1.4 | 2026-11-10–2026-11-17 | Lập HARA và bổ sung rationale, FTTI, safe state; cập nhật dời tâm, thời lượng và bắt đầu can thiệp (PP-ADR-008, PP-TS-016, PP-PR-062). |
 | 1.5 | 2026-11-18 | Hai planner và arbitrator của công ty (item definition, mục 9, mục 10 điểm 12). Thêm OS-08, HE-09 (LCC bám xe trước, đề xuất QM), TC-14 đến TC-16, safety mechanism cho bám xe, hành lang can thiệp và path LCC từ vị trí thật. TC-07, TC-10 theo luật dời 10 cm và bám xe. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24) |

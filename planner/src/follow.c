@@ -65,6 +65,9 @@ static double lead_normal_speed(const pp_follow_state_t *st, const pp_follow_inp
 void pp_follow_observe(pp_follow_state_t *st, const pp_follow_input_t *in,
                        const pp_calibration_t *cal)
 {
+    if (in->own_lines_trusted) {
+        st->loss_m = 0.0;
+    }
     /* Giữ tâm làn gốc bằng ego-motion và cập nhật khi vạch hiện tại đủ tin. */
     if (st->origin_valid) {
         pp_cubic_t moved;
@@ -109,9 +112,10 @@ void pp_follow_observe(pp_follow_state_t *st, const pp_follow_input_t *in,
     if (!lead_usable(in->lead, cal) || !lead_class_ok(in->lead)) {
         return;
     }
-    const bool other_than_target = (in->plan != NULL) && (in->plan->target_id != 0U)
-                                   && (in->lead->id != in->plan->target_id);
-    if (other_than_target && (st->n > 0U) && (st->trail_id == in->plan->target_id)) {
+    /* A gap in ACC selection does not identify a replacement vehicle. Preserve
+     * the existing trail until ACC explicitly selects the new ID. */
+    if (st->n > 0U && in->lead->id != st->trail_id
+        && (in->plan == NULL || in->plan->target_id != in->lead->id)) {
         return;
     }
     if ((in->lead->id != st->trail_id) || !st->has_stamp) {
@@ -159,7 +163,8 @@ bool pp_follow_candidate(const pp_follow_state_t *st, const pp_follow_input_t *i
     }
     if ((in->v >= PP_FOLLOW_SPEED_MAX_MPS)
         || (fabs((double)in->steering->steering_wheel_angle_rad) >= PP_FOLLOW_WHEEL_ANGLE_MAX_RAD)
-        || (st->active && ((lead->id != st->id) || (st->distance_m >= PP_FOLLOW_DISTANCE_MAX_M)))) {
+        || (st->loss_m + in->ds >= PP_FOLLOW_DISTANCE_MAX_M - (double)cal->follow_dist_margin)
+        || (st->active && (lead->id != st->id))) {
         return false;
     }
     double xl = (double)lead->x;
@@ -244,7 +249,8 @@ bool pp_follow_path_within(const pp_follow_state_t *st, const pp_trajectory_poin
     const double free_space = 0.5 * (st->origin_width - (double)vehicle->vehicle_width);
     const double limit = fmin(PP_FOLLOW_PATH_DEV_M, free_space - (double)cal->dlc_offset_min);
     bool ok = st->origin_valid && (limit > 0.0);
-    for (uint32_t k = 0U; ok && (k < PP_TRAJECTORY_POINTS); k++) {
+    /* M1 dùng định nghĩa Lệch ngang của path: đoạn 0–1 s. Phần xa được kiểm lại ở các chu kỳ sau. */
+    for (uint32_t k = 0U; ok && (k <= PP_FOLLOW_M1_LAST_POINT); k++) {
         ok = fabs(origin_offset(st, (double)points[k].pose.x, (double)points[k].pose.y)) < limit;
     }
     return ok;
@@ -252,6 +258,9 @@ bool pp_follow_path_within(const pp_follow_state_t *st, const pp_trajectory_poin
 
 void pp_follow_commit(pp_follow_state_t *st, bool active, const pp_lead_target_t *lead, double ds)
 {
+    if (active) {
+        st->loss_m += ds;  /* M5 tính cả chu kỳ vào lại. */
+    }
     if (active && !st->active) {
         st->id = (lead != NULL) ? lead->id : 0U;
         st->distance_m = 0.0;

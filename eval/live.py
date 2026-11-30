@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import traceback
+from itertools import groupby
 from pathlib import Path
 
 USAGE = """Live worker of the workbench: the delivered planner in the SIL, cycle by cycle, paced to the
@@ -62,6 +63,9 @@ def vn(x, nd=1):
     return f"{x:.{nd}f}".replace(".", ",")
 
 
+# Biến thể cuối của mỗi kịch bản có hơn 10 biến thể trong danh mục; mặc định là j.
+LAST_VARIANT = {"S44": "s"}
+
 FAULT_GROUP = {
     "F01": "Perception", "F02": "Perception", "F03": "Perception", "F04": "Perception", "F05": "Perception",
     "F06": "Perception", "F07": "Perception", "F08": "Perception", "F21": "Perception", "F22": "Perception",
@@ -94,9 +98,16 @@ def catalog():
                   key=lambda s: (int(re.match(r"S(\d+)", s).group(1)), s))
     scenarios = []
     for sid in sids:
-        for v in "abcdefghij":
+        path = loader.SCENARIO_DIR / f"{sid}.xosc"
+        try:
+            variants = openx.anchors(path)
+        except (OSError, ValueError):
+            continue
+        for v, overrides in sorted(variants.items()):
+            if len(v) != 1 or not "a" <= v <= LAST_VARIANT.get(sid, "j"):
+                continue
             try:
-                sc = loader.load(sid, v)
+                sc = openx.load_scenario(path, overrides)
             except Exception:
                 continue
             n = sc.notes or {}
@@ -218,25 +229,27 @@ def road_lines(road):
     geo = lay.geometry
     if geo is None:
         return [None if m is None else dict(o=round(m.offset_m, 3), t=m.type.name) for m in lay.markings]
+    import numpy as np
     from sim.world.road import lane_boundaries
     right, left = lane_boundaries(geo.id_at_index(0))
+    camera_slots = {left + 1: 0, left: 1, right: 2, right - 1: 3}
+    boundaries = {0, *(lane.id for section in geo.sections for lane in section.lanes)}
     out = []
-    for boundary, side in zip((left + 1, left, right, right - 1), (1, 1, -1, -1)):
-        paint = geo.paint_ahead(boundary, 0.0)
-        if paint is None:
-            out.append(None)
-            continue
-        xs, ys = road.marking_parallel(boundary, side, 0.0, road.length)
-        segs, cur = [], []
-        for k in range(0, len(xs), 10):
-            if cur and math.hypot(float(xs[k]) - cur[-2], float(ys[k]) - cur[-1]) > 1.6:
+    for boundary in (*camera_slots, *sorted(boundaries - camera_slots.keys(), reverse=True)):
+        offset = geo.section_at(0.0).boundary_at(boundary, 0.0)
+        samples = road.marking_samples(boundary, 0, 0.0, road.length)
+        for kind, group in groupby(samples, key=lambda sample: sample[0].type):
+            _, x, y = zip(*group)
+            xs, ys = np.concatenate(x), np.concatenate(y)
+            segs, cur = [], []
+            for px, py in zip(xs[::10], ys[::10], strict=True):
+                if cur and math.hypot(px - cur[-2], py - cur[-1]) > 1.6:
+                    segs.append(cur)
+                    cur = []
+                cur += [round(float(px), 2), round(float(py), 2)]
+            if cur:
                 segs.append(cur)
-                cur = []
-            cur += [round(float(xs[k]), 2), round(float(ys[k]), 2)]
-        if cur:
-            segs.append(cur)
-        o = geo.section_at(0.0).boundary_at(boundary, 0.0) - side * paint.width / 2
-        out.append(dict(o=round(float(o), 3), t=paint.type.name, segs=segs))
+            out.append(dict(o=round(float(offset), 3), t=kind.name, segs=segs, i=camera_slots.get(boundary, -1)))
     return out
 
 
@@ -275,6 +288,7 @@ class Pace:
         self.paused = False
         self.cv = threading.Condition()
         self.anchor = None
+        self.pending_view = None
 
     def command(self, msg):
         with self.cv:
@@ -283,6 +297,14 @@ class Pace:
                 self.paused = True
             elif c == "resume":
                 self.paused = False
+            elif c == "lane_view":
+                try:
+                    value = float(msg["value"])
+                    if 5 <= value <= 120:
+                        self.pending_view = value
+                except (KeyError, TypeError, ValueError):
+                    pass
+                return
             elif c == "rate":
                 self.rate = max(0.0, float(msg.get("value", 1)))
             self.anchor = None
@@ -334,6 +356,11 @@ class LiveView:
         self.ay_n = 0
         self.zi = self.sos = None
         self.road_view, self.road_changes = None, 0
+        # Ca có giao lộ: gửi thêm phát hiện thô và trạng thái đèn (eval.live_junction).
+        self.junction = h.scenario.junction is not None
+        self.raw_stamp = self.raw_sent = None
+        self.raw_n = 0
+        self.signal_key = None
         self.half_car = 0.5 * h.profile.width_with_mirrors
         pos = {}
         self.channel_view = []
@@ -428,6 +455,12 @@ class LiveView:
         if rx is not None and rx.message.header.stamp_us != self.lm_stamp:
             self.lm_stamp = rx.message.header.stamp_us
             lmodel = self.lane_model_points(h, rx.message)
+        merge = cyc.merge_plan
+        merge_status = None if merge is None else dict(
+            plan_us=merge.trajectory.header.stamp_us, phase=merge.phase, target=merge.target_lane,
+            stop=merge.stop_xy, safe=merge.verified, signal=merge.signal,
+            command=round(merge.command, 2), accel=round(log.a_x[i], 2),
+            yaw=[round(p.pose.yaw, 4) for p in merge.trajectory.points])
         objs = []
         for st in h.traffic.at(now_us * 1e-6):
             objs += [round(st.x, 2), round(st.y, 2), round(st.heading, 4)]
@@ -436,7 +469,7 @@ class LiveView:
         road = self.lane_road(h)
         left, right = self.clearance(road, front[0], front[1], pf.s)
         capture_us = h.clocks["camera"].to_global(lv[0]) if lv else None
-        return dict(
+        out = dict(
             type="f", t=round(now_us * 1e-6, 3),
             x=round(rear[0], 2), y=round(rear[1], 2), yaw=round(rear[2], 4),
             v=round(log.speed[i], 2), ay=round(log.a_y[i], 3), ayf=round(float(filtered[-1]), 3),
@@ -455,7 +488,7 @@ class LiveView:
             rq=[r["state"] for r in fr["requests"]] if fr else ["—", "—", "—"],
             tlc=[r["tlc"] for r in fr["requests"][1:]] if fr else [None, None],
             ovr=int(bool(fr and fr.get("driver_override"))),
-            traj=traj, tr=objs, fa=self.active_flags(h, now_us), lm=lmodel,
+            traj=traj, tr=objs, fa=self.active_flags(h, now_us), lm=lmodel, merge=merge_status,
             ch=chosen, alt=path_points(other) if other is not None and other.header.valid else None,
             lcc=None if lcc is None else dict(v=int(bool(lcc["path_valid"])), m=lcc["lcc_mode"],
                                               d=round(lcc["follow_distance"], 1),
@@ -467,6 +500,23 @@ class LiveView:
             lead=None if lead is None else dict(id=lead.id, c=lead.classification.name, gap=round(lead.gap, 1),
                                                 y=round(lead.y, 2), v=int(bool(lead.header.valid))),
             cl=round(cyc.compute_lcc_ns * 1e-6, 3), ck=round(cyc.compute_ka_ns * 1e-6, 3))
+        if self.junction:
+            self.junction_extras(h, now_us, out)
+        return out
+
+    def junction_extras(self, h, now_us, out):
+        """Chỉ để hiển thị: nhãn thật của phát hiện thô không quay lại planner."""
+        from eval import live_junction as LJ
+        raw = h.camera.last_frame
+        if raw is not None and raw.stamp_us != self.raw_stamp:
+            self.raw_stamp = raw.stamp_us
+            self.raw_n += 1
+        if raw is not None and self.raw_n % LJ.RAW_EVERY == 1 and raw.stamp_us != self.raw_sent:
+            self.raw_sent = raw.stamp_us
+            out["raw"] = LJ.raw_part(raw, LJ.pose_at(h.log, raw.stamp_us))
+        sg, self.signal_key = LJ.signal_part(h.scenario.signals, now_us * 1e-6, self.signal_key)
+        if sg is not None:
+            out["sg"] = sg
 
 
 def init_message(h, recipe, planner, seed):
@@ -477,7 +527,7 @@ def init_message(h, recipe, planner, seed):
     lay = road.layout
     step = 10
     prof = h.profile
-    return dict(
+    msg = dict(
         type="init", name=sc.name, desc=(sc.notes or {}).get("description", ""), dur=sc.duration_s, dt=0.025, seed=seed,
         pp=planner.version(),
         veh=dict(name=prof.name, wb=prof.wheelbase, w=prof.width_with_mirrors, lr=prof.lr, mass=prof.mass, sr=STEERING_RATIO),
@@ -490,6 +540,11 @@ def init_message(h, recipe, planner, seed):
         faults=fault_items(sc), conds=sim_conditions(sc),
         env=dict(rain=bool(sc.road_mu < 1.0 or sc.perception_noise_scale > 1.0)),
         acc=sc.acc, trigger=recipe.get("trigger") or None)
+    if sc.junction is not None:
+        from eval import live_junction as LJ
+        msg["jn"] = LJ.init_part(sc.junction)
+        msg["tr"]["kinds"] = [sp.kind for sp in sc.traffic]
+    return msg
 
 
 def done_message(result):
@@ -515,6 +570,7 @@ def make_harness(scenario, planner, seed, emit=None, pace=None):
     """
     from sim.harness import Harness
     view = LiveView()
+    manual_view = [None]
 
     def observer(h, now_us):
         frame = view.frame(h, h.log.cycles[-1], now_us)
@@ -522,9 +578,23 @@ def make_harness(scenario, planner, seed, emit=None, pace=None):
             pace.wait(now_us * 1e-6)
         if emit is not None:
             emit(frame)
+        if pace is not None:
+            with pace.cv:
+                pending, pace.pending_view = pace.pending_view, None
+            if pending is not None:
+                manual_view[0] = pending
+                if emit is not None:
+                    emit(dict(type="manual_lane_view", time_s=now_us * 1e-6, value=pending))
 
     h = Harness(scenario, planner, seed, observer=observer)
     view.prepare(h)
+    if pace is not None:
+        original_limits = h.lane_faults.view_limits
+        def web_view_limits(stamp_us):
+            limits = original_limits(stamp_us)
+            value = manual_view[0]
+            return limits if value is None else tuple(value if x is None else min(x, value) for x in limits)
+        h.lane_faults.view_limits = web_view_limits
     return h
 
 

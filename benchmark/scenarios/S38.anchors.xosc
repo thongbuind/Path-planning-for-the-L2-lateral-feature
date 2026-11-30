@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S38" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S38.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Xe tải làn phải lấn 0,3 m suốt cua R = 300 m, phía ngoài cua" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Xe tải làn trái lấn 0,3 m suốt cua R = 300 m, phía trong cua" />
+            <ParameterAssignment parameterRef="truck_t_m" value="2.7" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Xe tải cắt cua: lấn 0,5 m đúng lúc ngang hàng rồi trở lại" />
+            <ParameterAssignment parameterRef="truck_t_m" value="-3.5" />
+            <ParameterAssignment parameterRef="move_enabled" value="true" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Xe tải ngược chiều ôm cua R = 250 m, lấn 0,4 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S38d.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="truck_speed_mps" value="19.444444444444446" />
+            <ParameterAssignment parameterRef="truck_s_m" value="245.0" />
+            <ParameterAssignment parameterRef="truck_t_m" value="2.6" />
+            <ParameterAssignment parameterRef="truck_heading_rad" value="3.141592653589793" />
+            <ParameterAssignment parameterRef="duration_s" value="12.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Xe tải lấn 0,5 m đúng lúc ngang hàng, đường thẳng" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S38e.xodr" />
+            <ParameterAssignment parameterRef="truck_t_m" value="-3.5" />
+            <ParameterAssignment parameterRef="move_enabled" value="true" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

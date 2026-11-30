@@ -155,7 +155,7 @@ window.SPEC_CARDS = [
     "doc": "mentor-report",
     "main": true,
     "eyebrow": "Summary · Path Planner",
-    "title": "Mentor Report tuần 2",
+    "title": "Mentor Report tuần 3",
     "summary": "Tổng quan dự án từ tài liệu kỹ thuật đến framework, SIL, path planner, kết quả benchmark và các hướng nghiên cứu đang mở."
   },
   {
@@ -233,27 +233,18 @@ window.SPEC_CARDS = [
     "renamedFrom": ["benchmark-evaluation"],
     "eyebrow": "Test · Path Planner",
     "title": "Software Qualification Test Specification",
-    "summary": "Simulator, vehicle profiles, test case, fault injection, tiêu chí đạt, chỉ số và flexibility.",
-    "mergedFrom": {
-      "doc": "moi-truong-gia-lap",
-      "section": "simulation-design"
-    }
-  },
-  {
-    "id": "path-planner-unit-test-specification",
-    "kind": "doc",
-    "doc": "path-planner-unit-test-specification",
-    "eyebrow": "Unit Test · Path Planner",
-    "title": "Unit Test Specification",
-    "summary": "Ca kiểm unit và tích hợp unit của T1 đến T12, truy về Software Detailed Design."
-  },
-  {
-    "id": "path-planner-software-release-note",
-    "kind": "doc",
-    "doc": "path-planner-software-release-note",
-    "eyebrow": "Release · Path Planner",
-    "title": "Software Release Note",
-    "summary": "Nội dung bản giao, bằng chứng kiểm chứng, giới hạn đã biết và tiêu chí vào HIL."
+    "summary": "Benchmark SIL, fault injection, tiêu chí đạt, ca kiểm unit và tích hợp unit.",
+    "mergedFrom": [
+      {
+        "doc": "moi-truong-gia-lap",
+        "section": "simulation-design"
+      },
+      {
+        "doc": "path-planner-unit-test-specification",
+        "section": "uts-scope",
+        "anchors": { "revision-history": "uts-revision-history" }
+      }
+    ]
   },
   {
     "id": "sim-vehicle",

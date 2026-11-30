@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-27T00:00:00Z" description="S43" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S43.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="direction">
+        <DistributionSet>
+          <Element value="-1.0" />
+          <Element value="1.0" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

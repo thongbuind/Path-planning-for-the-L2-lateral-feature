@@ -2,10 +2,10 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Mở |
+| Trạng thái | Mở; từ 2026-11-30 là hướng generator duy nhất: V2 (`qp_jerk_admm_mlp_warmstart`). V3, V4 dừng |
 | Mở ngày | 2026-11-18 |
 | Khóa ngày | — |
-| Quyết định ngày | — |
+| Quyết định ngày | 2026-11-30 (một phần: hướng nghiên cứu) |
 | Liên quan | PP-TS-003 (T7 C QP), PP-TS-013, PP-TS-024; PP-SWR-003, 004, 006, 015, 016, 051, 100; PP-ADR-013; PP-ASM-019 |
 
 ## 1. Câu hỏi
@@ -64,8 +64,9 @@ PP-TS-003 cho thấy QP 150 vòng đưa xe về giữa nhanh hơn Quintic ở S2
 
 ## 7. Quyết định
 
-- Người quyết, ngày:
-- Chọn:
-- Lý do:
-- Đưa vào: PP-ADR-…, SDD mục 10, calibration …, SRS …
-- Hồi quy: run ID
+- Người quyết, ngày: người dùng, 2026-11-30 (quyết định về hướng nghiên cứu; chưa chọn generator).
+- Chọn: giữ V2 (MLP cho warm start của QP, `qp_jerk_admm_mlp_warmstart`). Dừng V3 (`qp_jerk_admm_mlp_weights`) và V4 (`mlp_jerk_direct`). V0 Quintic là baseline giao. V1 và V1r (QP 150 vòng và QP cùng số vòng) giữ như đối chứng để tách lợi ích của warm start, chờ người dùng xác nhận.
+- Lý do: V2 là hướng duy nhất còn nghiên cứu. Mọi so sánh giữa V2 và Quintic dùng bộ regression, không dùng suite PP-T7 của kế hoạch cũ.
+- Kết quả đã có giữ nguyên: [PP-TS-031](../PP-TS-031-t7-generator-campaign/study.md) mục 5 (H4a, H4b cho MLP warm start; H5 và H6 cho `qp_jerk_admm_mlp_weights` và `mlp_jerk_direct`, nay dừng). [PP-PR-086](../../problems/PP-PR-086-s14e-qp-not-converged.md): QP 150 vòng lệch 0,23 m ở S14 e vòng hở, liên quan trực tiếp tới warm start. Kế hoạch ở mục 3 là lịch sử, không viết lại.
+- Đưa vào: chưa. Chưa có kế hoạch mới cho V2 trên bộ regression; cần người dùng duyệt trước khi khóa.
+- Hồi quy: chưa

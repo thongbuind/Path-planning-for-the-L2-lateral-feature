@@ -2,7 +2,6 @@
 lệch output vòng hở và dữ liệu dashboard của eval.campaign (cờ, nhãn từng ô, giả thuyết; không xếp hạng)."""
 
 import json
-import re
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -243,34 +242,28 @@ def test_campaign_cells_flags_and_hypotheses_without_ranking(tmp_path):
     assert base_abs["worst"] == pytest.approx(2.65) and base_abs["n"] == 6
     assert rows["qp_jerk_admm_it010"]["failed_runs"] == {"runs": 7, "by_requirement": {"PP-SWR-006": 1}}  # 6 vòng kín và 1 vòng hở
     assert rows["quintic_duration"]["failed_runs"]["by_requirement"] == {}
-    # Trang báo cáo: 10 trang, chỉ giá trị tuyệt đối, hàng của biểu đồ chấm sắp theo giá trị.
-    build = _dashboard_module()
-    out = build.page(data)
-    assert out.count('class="page') == 10
-    assert "<script" not in out and "<button" not in out and "<select" not in out
-    assert "mốc" not in out.lower().replace("quintic_duration", "")  # Không có từ "mốc" ngoài tên thuật toán.
-    names = ["quintic_duration", "quintic_tangent_point", "qp_jerk_admm"]
-    figure = build.dot_figure(data, data["parts"]["test"], key, names, "t", "s", "m/s²")
-    order = [n for n in re.findall(r'class="lbl"[^>]*>([^<]+)<', figure)]
-    assert order == sorted(order, key=lambda n: data["parts"]["test"]["configs"][n]["absolute"][key]["mean"])
 
 
-def _dashboard_module():
-    import importlib.util
-    from pathlib import Path
-    spec = importlib.util.spec_from_file_location(
-        "dashboard_build", Path(__file__).resolve().parents[2] / "research/generators/dashboard/build.py")
-    build = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build)
-    return build
+def test_dashboard_page_is_self_contained_and_marks_drafts(tmp_path):
+    from research.generator.dashboard import build
 
-
-def test_dashboard_page_is_self_contained_and_marks_drafts():
-    build = _dashboard_module()
-    data = {"study": "PP-TS-T", "baseline": "quintic_duration", "draft": True, "parts": {}, "grid_warnings": [],
-            "note": "</script><b>"}
-    html = build.page(data)
-    assert "NHÁP" in html and 'class="page' in html
-    assert "<script" not in html and "<button" not in html and "<select" not in html
-    assert "http://" not in html.replace("http://www.w3.org", "") and "https://" not in html
-    assert "NHÁP" not in build.page({**data, "draft": False})
+    result = {"status": "passed", "requirements": [], "metrics": {"PP-SWR-070": 0.5}, "lcc_driving_cycles": 20}
+    data = {
+        "format": 1, "suite": "regression", "official": False,
+        "run_id": "</script><b>", "generation_sha256": "checksum", "planned_pairs": 2,
+        "candidates": {name: {"summary": {"verdict": "Đạt trong phạm vi đã thử"}, "libraries": []}
+                       for name in build.CANDIDATES},
+        "metrics": {"PP-SWR-070": ("DLC", "m")},
+        "pairs": [{"case": "case1", "seed": 1, "profile": "VP-0", "loop": "closed",
+                   "results": dict.fromkeys(build.CANDIDATES, result)}],
+    }
+    build.write(tmp_path, data)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "NHÁP" in html and "1 / 2" in html and "</script><b>" not in html
+    assert "case1 · seed 1 · VP-0 · Δ 0 m" in html
+    assert "LCC lái ở cả hai lượt" in html and "Conformance" in html and "Cùng đạt" in html
+    assert "<script" not in html and "http://" not in html and "https://" not in html
+    assert (tmp_path / "index.en.html").is_file()
+    assert "NHÁP" not in build.render({**data, "official": True}, "vi")
+    with pytest.raises(ValueError, match="paired SIL regression"):
+        build.write(tmp_path, {**data, "suite": "PP-T7"})

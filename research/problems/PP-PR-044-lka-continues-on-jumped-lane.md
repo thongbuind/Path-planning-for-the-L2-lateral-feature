@@ -16,6 +16,13 @@
 
 - Lỗi mới duy nhất trong phạm vi của lần chạy d7ed84c so với 1014d20.
 
+**ELK ở full 5e4f572:** hiện tượng tương tự trên ELK, seed 1.
+
+- `F02-e-S5a_at_elk_activep0.2-VP-5-ea248f5486c3`: PP-SWR-086 trượt, DTLE −0,338 m (ngưỡng −0,3 m); kèm PP-SWR-084, 090. Ở [40cc22b](../runs/20261117-2048-suite-full-40cc22b/report.md), ca cùng mã trượt PP-SWR-090, không trượt 086.
+- `F02-e-S5a_at_elk_activep0-VP-4-4045ac31c3f6`: PP-SWR-084, 090.
+- Hai ca LKA trên S4a trượt PP-SWR-084, 090 với giá trị như ở [9f2f367](../runs/20261123-1435-suite-regression-9f2f367/report.md).
+- Chưa phân tích ca ELK; chưa biết có cùng nguyên nhân với phần LKA hay không.
+
 ## 2. Nguyên nhân
 
 Chưa phân tích hết. Đã tách:
@@ -37,3 +44,5 @@ Chưa quyết. Cần xem log: T2 có nhận bước nhảy (k_jump) không, và 
 | Run ID | Kết quả |
 |---|---|
 | 20261118-2030-suite-regression-e3158a5 | F02 e còn trượt PP-SWR-051 (VP-5), 084, 090 |
+| [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md) | F02 e: ELK VP-5 trượt PP-SWR-086 (−0,338 m); bốn lượt LKA, ELK trượt PP-SWR-084, 090 |
+| [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | F02 e (lưới full): PP-SWR-094 trượt 4 lượt (0,361 đến 0,639 m), PP-SWR-084 trượt 4 lượt, PP-SWR-090 trượt 4, PP-SWR-086 trượt 1 lượt BLOCKER (`F02-e-S5a_at_elk_activep0.2-VP-5`, DTLE −0,338 m, ngưỡng −0,3 m). Mỗi ô (LKA, ELK × offset 0, 0,2 s) một lượt, seed 1 |

@@ -161,11 +161,11 @@ button:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
     <nav id="stepper" aria-label="Các bước"></nav>
   </header>
 
-  <div id="exs" class="rv" data-step="0" data-d="0.4" style="--ty:-10px">Ví dụ: bật HWA · 90 km/h · lệch phải 0,30 m</div>
+  <div id="exs" class="rv" data-step="0" data-d="0.4" style="--ty:-10px">Ví dụ: bật LCC · 90 km/h · lệch phải 0,30 m</div>
 
   <div id="intro">
     <div class="big">Path Planner</div>
-    <div class="mid">Kiến trúc và cách xử lý trong một lần gọi <code>pp_step()</code></div>
+    <div class="mid">Kiến trúc và cách xử lý của hai planner trong một tick</div>
     <p class="help">← / → để chuyển nhịp. Chọn số 0–7 để đến thẳng từng bước.</p>
   </div>
 
@@ -190,25 +190,25 @@ const dpath=(d,cls,delay,dur,extra='')=>`<path d="${d}" pathLength="1" class="dr
 
 const INPUTS=[
  ['LaneModel','20 Hz','Lane Model','vạch làn, mép đường (đa thức bậc 3)'],
- ['ObjectList','20 Hz','Perception','vật thể quanh xe'],
+ ['ObjectList + LeadTarget','20 Hz','Perception','xe quanh mình và xe trước · chỉ LCC'],
  ['Chassis CAN','100·100·50 Hz','Xe','tốc độ, yaw rate, góc lái'],
  ['VehicleStateEstimate','50 Hz','State Estimator','vận tốc ngang v_y'],
- ['FunctionRequests','40 Hz','Chức năng ADAS','yêu cầu HWA, LKA, ELK · TLC · ghi đè'],
+ ['FunctionRequests','40 Hz','Chức năng ADAS','yêu cầu LCC, LKA, ELK · TLC · ghi đè'],
  ['LongitudinalPlan','40 Hz','Khối dọc','v(t), a(t) dọc dự kiến'],
  ['EgoMotionQuery','gọi hàm','Ego-motion','dx, dy, dyaw giữa hai thời điểm'],
 ];
 const BLOCKS=[
  [2,'Kiểm input và bù độ trễ','T1 · dữ liệu tại t₀'],
  [3,'Tâm làn, độ cong và trạng thái ngang','T2, T3, T5, T6 · hình học và trạng thái xe'],
- [4,'Arbitration','T9 · chọn ELK, LKA, HWA hoặc NONE'],
- [5,'Sinh path ngang và dọc','T8, T4, T7 · đích, trạng thái đầu và ứng viên'],
+ [4,'Chọn can thiệp','T9 · LKA/ELK planner chọn ELK, LKA hoặc NONE'],
+ [5,'Sinh path ngang','T12, T8, T4, T7 · reference và path ứng viên'],
  [6,'Giới hạn và giữ liên tục','T10, T4 · kiểm ứng viên, trộn, kiểm path gửi'],
- [7,'Xuất ba bản tin','T11 · Trajectory, PathStatus, LateralLimits'],
+ [7,'Xuất kết quả','T11 · output riêng của từng planner'],
 ];
 const OUTS=[
- ['Trajectory','40 Hz','→ Lateral Controller','31 điểm, 0–3 s'],
- ['PathStatus','40 Hz','→ ADAS, Lateral Controller','path hợp lệ, chức năng đang lái'],
- ['LateralLimits','40 Hz','→ Khối dọc','tốc độ giới hạn trước cua'],
+ ['Trajectory × 2','40 Hz','→ Arbitrator','mỗi planner: 31 điểm, 0–3 s'],
+ ['Status × 2','40 Hz','→ Arbitrator, ADAS','LccStatus và InterventionStatus'],
+ ['LateralLimits','40 Hz','LCC → Khối dọc','tốc độ giới hạn trước cua'],
 ];
 
 function build(){
@@ -220,10 +220,10 @@ function build(){
   });
   h+=`<div id="band" class="abs rv" data-step="1" data-d="1" style="--sc:.8"><span>HARNESS → ADAPTER → struct C</span></div>`;
   h+=`<div id="state" class="abs rv" data-step="1" data-d="1.1" style="--ty:30px">
-        <h4>Trạng thái từ tick trước</h4>
-        <div class="chips"><span>path cũ</span><span>bề rộng làn nhớ được</span><span>pha LKA / ELK</span></div></div>`;
+        <h4>Trạng thái riêng của từng planner</h4>
+        <div class="chips"><span>path, làn riêng</span><span>vết xe trước · LCC</span><span>pha LKA / ELK</span></div></div>`;
   h+=`<div id="core" class="abs rv" data-step="0" style="--sc:.96">
-        <div class="chip">pp_step(t0)<small>mỗi 25 ms · 40 Hz</small></div></div>`;
+        <div class="chip">LCC + LKA/ELK<small>hai step độc lập · mỗi 25 ms</small></div></div>`;
   BLOCKS.forEach((b,i)=>{
     const top=154+i*86, sub=b[2];
     h+=`<button type="button" class="blk rv ghost" data-flow="${b[0]}" data-step="0" data-d="${.6+i*.14}" data-blk="${b[0]}" id="b${b[0]}" style="top:${top}px;--ty:-18px">
@@ -246,7 +246,7 @@ function build(){
   });
   w+=`<path class="wire a" data-step="7" data-d="1.4" d="M1352 621 L1352 708 L300 708 L300 694" marker-end="url(#wa)"/>`;
   w+=`<circle class="wire" data-step="7" cx="1352" cy="621" r="4.5" fill="#B25000" stroke="none"/>`;
-  w+=`<text class="wlab" data-step="7" data-d="1.6" x="830" y="727" text-anchor="middle">path vừa gửi là path cũ của tick sau</text>`;
+  w+=`<text class="wlab" data-step="7" data-d="1.6" x="830" y="727" text-anchor="middle">mỗi planner giữ path vừa gửi của riêng mình cho tick sau</text>`;
   $('#wires').innerHTML=w;
 
   let s='';
@@ -257,18 +257,21 @@ function build(){
 const scene=(unit,section,title,visual,...points)=>({unit,section,title,visual,points});
 const STEPS=[
  {t:'Một tick của Path Planner', frames:[
-  scene('§3','3','Một lần gọi pp_step() mỗi 25 ms',v0,
-    'Tại <b>t₀</b>, planner dùng input mới nhất và trạng thái đã giữ từ tick trước.',
-    'Mỗi path có <b>31 mẫu</b>, cách nhau 0,1 s, từ 0 đến 3 s.',
-    'Các nhịp sau theo cùng ca HWA: 90 km/h, xe lệch phải 0,30 m. Các nhánh khác có ví dụ riêng.')
+  scene('§3','3','Hai planner chạy mỗi 25 ms',v0,
+    'Tại <b>t₀</b>, LCC và LKA/ELK chạy độc lập, mỗi planner có state và path cũ riêng.',
+    'Mỗi Trajectory có <b>31 mẫu</b>, cách nhau 0,1 s, từ 0 đến 3 s. Arbitrator bên ngoài chọn một path.',
+    'Ví dụ LCC: 90 km/h, xe lệch phải 0,30 m. Các nhánh khác có ví dụ riêng.'),
+  scene('§3','3','Hai planner và arbitrator bên ngoài',vArchitecture,
+    'LCC planner dựng path bám làn hoặc bám xe. LKA/ELK planner dựng path can thiệp.',
+    'Arbitrator của công ty chọn giữa hai planner; Lateral Controller nhận Trajectory được chọn.')
  ]},
  {t:'Input, cấu hình và bộ nhớ', frames:[
   scene('§3','3','Input không đến cùng nhịp',v1,
-    'Harness lấy message; adapter chuyển sang struct C theo ICD rồi gọi <code>pp_step()</code>.',
+    'Harness lấy message; adapter chuyển sang struct C rồi gọi <code>pp_lcc_step()</code> và <code>pp_lkaelk_step()</code>.',
     'Camera 20 Hz: hai tick 40 Hz có thể dùng chung frame. T1 vẫn bù về <b>t₀ của từng tick</b>.',
-    'Planner giữ hình học làn, path và pha can thiệp trong bộ nhớ do bên gọi cấp.'),
+    'Mỗi planner có bộ nhớ do bên gọi cấp. ObjectList và LeadTarget chỉ cấp cho LCC.'),
   scene('§3','3','Calibration được kiểm tại pp_init',()=>vNodes('TRƯỚC TICK ĐẦU TIÊN',[
-    ['YAML','calibration.yaml'],['Build','Sinh struct C hằng'],['pp_init','Kiểm giới hạn theo SRS §7'],['pp_step','Tính double, xuất float32']
+    ['YAML','calibration.yaml'],['Build','Sinh struct C hằng'],['init riêng','Kiểm giới hạn theo SRS §7'],['step riêng','Tính double, xuất float32']
   ],'Calibration ngoài dải hoặc thiếu VehicleConfig: không gửi Trajectory.'),
     'Planner dùng C11 và chỉ phụ thuộc header <code>interfaces/c/</code>.',
     'Không cấp phát động, đọc file hay giữ biến toàn cục. <code>pp_math.c</code> chứa phép khớp bậc 3 và giải hệ 4×4.')
@@ -296,7 +299,11 @@ const STEPS=[
   scene('T2','5','Coast và kiểm tra hình học biên',vLaneCheck,
     'So biên mới với biên cũ đã bù ego-motion tại x=0 và 50%, 75% tầm nhìn chung. Ngưỡng là <code>k_jump</code>·σ.',
     'Kiểm chậm c₁ hai biên và sai lệch bề rộng. Biên nhảy phải ổn định suốt <code>T_confirm</code> mới được nhận.',
-    'Không còn biên: coast tối đa <code>T_coast</code>, rồi invalid. Nếu hai vạch bị loại vì bất nhất, coast trước khi suy từ biên ngoài.'),
+    'LCC thử FOLLOW khi mất hết biên. Nếu không bám được: coast tối đa <code>T_coast</code>, rồi invalid.'),
+  scene('T12','5.1','LCC bám vết xe trước',vFollow,
+    'LCC lưu vết LeadTarget từ khi còn vạch, dời vết bằng ego-motion và kiểm điều kiện vào, duy trì mỗi tick.',
+    'Khi không còn biên đủ tin, T12 khớp reference ảo từ vết; T7 sinh quintic về d=0, sau đó qua T4 và T10.',
+    'FOLLOW cộng dồn tối đa 30 m có dự phòng. Mất điều kiện: về LANE nếu hai vạch trở lại, nếu không thì COAST.'),
   scene('T2–T3','5–6','Đổi làn và giới hạn tốc độ dịch tâm',vShaping,
     'Hai biên cùng nhảy khoảng w hoặc có <code>lane_change</code>: gán lại L1/R1 trong một frame.',
     'Làn hẹp: nhận sau <code>T_confirm</code>. Một biên dịch ra ngoài: giữ w cũ và neo vào biên ổn định.',
@@ -311,26 +318,26 @@ const STEPS=[
     'Tại trục trước: v_lat = v_y + r·x_f − v·y′_c(x_f). Planner tự tính DLC, TLC hai phía và độ bất định.',
     'VD:Tâm làn nằm bên trái 0,30 m nên xe bắt đầu ở <b>d₀ = −0,30 m</b>.')
  ]},
- {t:'Arbitration và vòng đời can thiệp',frames:[
-  scene('T9','12','ELK ưu tiên khi cả ba đủ điều kiện',()=>v4(0),
-    'Trong số các REQUEST đủ điều kiện: <b>ELK › LKA › HWA</b>.',
-    'LKA/ELK mới cần v_y hợp lệ. Với can thiệp theo vạch, vạch đúng phía phải đủ tin, không bị T2 loại; tâm làn không suy ra và không coast.'),
+ {t:'Chọn can thiệp và vòng đời',frames:[
+  scene('T9','12','ELK ưu tiên trong LKA/ELK planner',()=>v4(0),
+    'T9 chọn <b>ELK › LKA</b> trong các REQUEST đủ điều kiện. LCC chạy ở planner riêng.',
+    'Lần mới cần v_y hợp lệ; can thiệp theo vạch cần vạch đúng phía đủ tin, không bị loại, không coast hoặc suy tâm.'),
   scene('T9','12','ELK mới bị chặn, LKA có thể lái',()=>v4(1),
     'Chặn ELK mới nếu lốp trước vượt vạch phía yêu cầu quá 0,30 m.',
-    'Pha và cờ chặn của LKA/ELK được quản lý riêng, xóa khi chức năng rời REQUEST.',
+    'Pha và cờ chặn của LKA/ELK quản lý riêng, xóa khi chức năng rời REQUEST.',
     'Nếu đang ACTIVE và chỉ mất v_y, tiếp tục lấy mẫu quintic đang giữ.'),
-  scene('T9','12','Ghi đè và bàn giao HWA',()=>v4(2),
-    'Trong tình huống minh họa, tài xế ghi đè nên LKA/ELK bị loại. HWA giữ đường song song tại lệch ngang hiện tại.',
-    'Khi hết ghi đè, HWA chuyển sang đưa xe về giữa; nhịp sinh path giải thích cách chọn đích.'),
+  scene('T9','12','Ghi đè và path LCC song song',()=>v4(2),
+    'Tài xế ghi đè: chức năng ADAS hủy LKA/ELK. Không còn ứng viên, T9 báo NONE và Trajectory không hợp lệ.',
+    'LCC chạy riêng, bắt đầu từ trạng thái đo và giữ lệch ngang hiện tại. Arbitrator bên ngoài chọn path.'),
   scene('T9','12','Kết thúc và chọn lại trong cùng tick',()=>v4(3),
-    'ACTIVE: kiểm DLC hai phía, v_lat, góc lệch và |a_y thêm| tại t₀; ngoại suy v_y từ hai mẫu hợp lệ gần nhất.',
-    'Giữ điều kiện liên tục <code>T_end_hold</code> thì COMPLETED. Giữ pha đến khi rời REQUEST.',
-    'Hoàn tất hoặc hủy: chọn chức năng kế tiếp ngay; không có timeout theo thời lượng can thiệp.'),
-  scene('T9','12','Timeout và khởi động lại yêu cầu',()=>vNodes('HAI TRƯỜNG HỢP BÁO NONE',[
-    ['Quá 75 ms','Tính từ lúc nhận FunctionRequests'],['Path invalid','Báo trên cả hai bản tin'],['Chặn yêu cầu cũ','Chờ rời REQUEST rồi yêu cầu lại'],['Hết ứng viên','Có thể giữ path bàn giao']
-  ],'Khi không còn ứng viên, path bàn giao chỉ hợp lệ nếu input còn cho phép.'),
-    'FunctionRequests quá 75 ms: <code>path_valid=false</code> trên PathStatus và Trajectory không hợp lệ.',
-    'Khi path invalid, báo NONE và chặn mọi REQUEST can thiệp đang giữ.'),
+    'ACTIVE: kiểm DLC hai phía, lệch tâm, v_lat, góc hướng và |a_y thêm| theo hành lang.',
+    'Giữ điều kiện đủ <code>T_end_hold + T_end_margin</code> thì COMPLETED; giữ pha đến khi rời REQUEST.',
+    'Hoàn tất hoặc hủy: chọn lại ngay. Không còn ứng viên thì NONE và Trajectory không hợp lệ.'),
+  scene('T9','12','Timeout và khởi động lại yêu cầu',()=>vNodes('TIMEOUT VÀ YÊU CẦU CŨ',[
+    ['Quá 75 ms','Từ lúc nhận FunctionRequests'],['Path invalid','Status và Trajectory'],['Chặn yêu cầu cũ','Chờ rời REQUEST'],['Yêu cầu mới','Xét lại điều kiện']
+  ],'Không còn ứng viên: InterventionStatus báo NONE, Trajectory không hợp lệ.'),
+    'FunctionRequests quá 75 ms: <code>path_valid=false</code> trên InterventionStatus và Trajectory không hợp lệ.',
+    'Khi path invalid, báo NONE và chặn REQUEST đang giữ tới khi rời REQUEST.')
  ]},
  {t:'Sinh path ngang và dọc',frames:[
   scene('T7','10','Tọa độ Frenet và hành lang',()=>v5(0),
@@ -342,28 +349,32 @@ const STEPS=[
     'Mỗi phía: h = max(0, gap_truck_min − khoảng hở). Dịch ra xa xe lớn hoặc cân bằng hai phía.',
     'Giới hạn |o| theo DLC còn lại và <code>offset_max</code>; giới hạn tốc độ <code>ref_rate</code>. Mất ObjectList: đưa o về 0.'),
   scene('T7','10','Đích ngang phụ thuộc chức năng',vTargets,
-    'HWA giữ làn theo offset T8. Mới lái hoặc hết ghi đè: dùng <code>T_recenter</code>, đích d=0. Khi ghi đè: giữ d hiện tại.',
-    'LKA nhắm tới <code>dlc_target_lka</code> phía xe đang trôi, trong đoạn từ tâm tới phía đó.',
-    'ELK dùng hành lang theo biên nguy hiểm, giữ ít nhất <code>dlc_target_lka</code> nếu còn chỗ.'),
+    'LCC giữ làn theo offset T8. Mới lái hoặc hết ghi đè: dùng <code>T_recenter</code>, đích d=0. Khi ghi đè: giữ d hiện tại.',
+    'LKA/ELK đưa xe về tâm hành lang can thiệp; ELK siết biên phía nguy hiểm.',
+    'FOLLOW: quintic về d=0 trên reference ảo của T12. LCC giữ lệch hiện tại khi LKA/ELK REQUEST.'),
+  scene('T7–T9','10, 12','Can thiệp hai pha và hành lang',vIntervention,
+    'Xe đang trôi ra: quintic chặn đà rồi quintic về tâm. Xe đã tự về tâm: chỉ cần pha về tâm.',
+    'ELK do xe làn bên có thể về nhanh rồi chậm. T9 chốt hành lang lúc bắt đầu và dời bằng ego-motion.',
+    'Giữ hệ số và mốc bắt đầu trong suốt can thiệp; biên thay đổi được kiểm trước khi cập nhật hành lang.'),
   scene('T4','7','Chọn trạng thái đầu trước khi sinh path',()=>vNodes('TRẠNG THÁI ĐẦU (d, ḋ, d̈)',[
     ['Path cũ','Hợp lệ trong 75 ms'],['Đổi về t₀','Bù ego-motion'],['Lấy mẫu','Hermite theo tiếp tuyến'],['Chọn nguồn','Path cũ hoặc T6']
   ],'Quá stitch_reset, can thiệp mới, ghi đè hoặc tick đầu sau ghi đè: dùng trạng thái đo.'),
     'Chiếu path cũ đã bù vào reference mới. Nội suy Hermite tại t₀ để tránh kéo điểm đầu vào trong cua.',
-    'Dùng T6 nếu không có path cũ hợp lệ hoặc phải reset. Tick đầu của ví dụ dùng (−0,30 m; 0; 0).'),
+    'LCC bắt đầu từ trạng thái đo khi ghi đè hoặc LKA/ELK REQUEST, và tick đầu sau đó. Mỗi planner chỉ dùng path cũ của mình.'),
   scene('T7','10','Sáu điều kiện của quintic',()=>v5(1),
     'Đầu: (d, ḋ, d̈) do T4 chọn. Cuối tại T: (d đích, 0, 0).',
     'Sáu điều kiện xác định sáu hệ số. LKA và ELK luôn dùng quintic ở cả hai bản build.'),
-  scene('T7','10','Giải đa thức trong ví dụ HWA',()=>v5(2),
+  scene('T7','10','Giải đa thức trong ví dụ LCC',()=>v5(2),
     'Ba hệ số đầu lấy trực tiếp từ d(0), ḋ(0), d̈(0)/2. Ba hệ số còn lại giải từ điều kiện cuối.',
     'VD:Với d₀ = −0,30 m, đích = 0 và T = 3,5 s, d(t) = −0,30 + 0,30·(10u³ − 15u⁴ + 6u⁵), u = t/T.'),
   scene('T7','10','Chọn thời lượng và giữ lần can thiệp',()=>v5(3),
-    'HWA quintic: tăng T mỗi 0,25 s nếu chưa đạt mục tiêu a_y thêm hoặc jerk, đến <code>T_max</code>.',
+    'LCC quintic: tăng T mỗi 0,25 s nếu chưa đạt mục tiêu a_y thêm hoặc jerk, đến <code>T_max</code>.',
     'LKA/ELK: thử từ <code>T_lka</code>/<code>T_elk</code> tới <code>intervention_T_max</code>. Ưu tiên path không bị T10 cắt; nếu buộc cắt, ưu tiên giảm lấn hành lang.',
-    'Giữ hệ số và mốc bắt đầu của can thiệp. Hết T thì giữ đích, ḋ=0 cho tới khi T9 kết thúc/hủy.'),
+    'Can thiệp giữ hệ số và mốc bắt đầu của cả hai pha. Sau các pha, giữ đích tới khi T9 kết thúc/hủy.'),
   scene('T7','10','Ba cách sinh d(t), cùng một giao diện',vGenerators,
     '<b>A / Quintic:</b> thử T. <b>B / Frenet:</b> thử d cuối và T, lọc vi phạm rồi xếp theo chi phí.',
     '<b>C / QP:</b> tối ưu 30 jerk ngang với ràng buộc a_y và jerk; phạt lệch đích, lệch path cũ và các slack.',
-    '<code>PP_T7</code> chọn A hoặc C cho HWA lúc build. C dùng ADMM, warm start và số vòng cố định; B là phương án so sánh.'),
+    '<code>PP_T7</code> chọn A, C hoặc generator lab cho LCC lúc build; B là phương án so sánh. FOLLOW dùng quintic.'),
   scene('T7–T11','10, 14','Đổi (s,d) sang hệ tọa độ xe',()=>v5(4),
     'T11 đổi về (x, y, yaw, κ) trong <code>base_link</code> theo hình học Frenet–Cartesian.',
     'VD:Đường thẳng, v=25 m/s: tại 1 s, x=25 m, y=0,0434 m. Tại 3 s, x=75 m, y=0,2930 m.')
@@ -376,9 +387,9 @@ const STEPS=[
   scene('T4','7','Trộn theo sai lệch chặt nhất',vBlend,
     'So Δd, Δψ, Δκ trên thời gian chung và trong tầm nhìn; khi coast xét cả path.',
     'Lấy λ nhỏ nhất từ các tỉ số có <code>cont_margin</code> và ngưỡng SRS cho đoạn 0–1 s. Trộn trên 31 điểm Cartesian.',
-    'Bỏ trộn khi path cũ invalid, đang ghi đè hoặc lần LKA/ELK mới thuộc ngoại lệ PP-SWR-031.'),
+    'Không trộn khi path cũ invalid, can thiệp mới, hoặc LCC đang ghi đè / LKA / ELK REQUEST.'),
   scene('T10','13','Kiểm lại quỹ đạo sẽ gửi',()=>v6(3),
-    'HWA kiểm trước và sau T4. Vòng sau xử lý phần do tốc độ thay đổi.',
+    'LCC kiểm trước và sau T4. Vòng sau xử lý phần do tốc độ thay đổi.',
     'Cắt κ cả tại điểm 0 nhưng giữ vị trí. Giới hạn jerk theo bước 0,1 s; chừa 10⁻⁶ tương đối khi xuất float32.',
     'Khi a_y cần vượt aysmax, giữ a_y ít nhất aysmax − <code>epsilon_ay</code>.'),
   scene('T10','13','Cờ giới hạn và tốc độ trước cua',vLimitFlag,
@@ -386,15 +397,19 @@ const STEPS=[
     'Lấy độ cong lớn hơn giữa camera và T5 để báo cờ và tính <b>v_max = √(a_y giới hạn / |κ|_max)</b>.',
     'Gửi distance = s tại |κ|_max; path vẫn bám κ đã hợp nhất của T5.')
  ]},
- {t:'Xuất ba bản tin',frames:[
+ {t:'Xuất kết quả',frames:[
   scene('T11','14','31 mẫu và tầm nhìn thực tế',vHorizon,
     'Lấy 31 mẫu t=0, 0,1, …, 3 s. <code>heading_rate</code>=vκ, <code>lateral_velocity</code>=ḋ; góc bánh sau bằng 0.',
     'Nếu path vượt <code>view_end</code>, nội suy giữa hai mẫu kề nhau để tính <code>observed_horizon_s</code>. Nếu không, dùng 3 s.',
     'VD:75 m nằm trong 77,375 m của ví dụ, nên phần quan sát đủ 3 s.'),
   scene('T11','14','Phát kết quả tại t₀ và giữ path',v7,
-    'Trajectory cho điều khiển ngang; PathStatus cho ADAS và điều khiển ngang; LateralLimits cho khối dọc.',
-    'Gắn <code>stamp_us=t₀</code>, tăng counter. Ghi log overrun khi vượt <code>t_budget</code>.',
-    'Path vừa gửi trở thành path cũ để T4 xét ở tick sau.')
+    'LCC gửi Trajectory, LccStatus, LateralLimits; LKA/ELK gửi Trajectory và InterventionStatus.',
+    'Arbitrator chọn một Trajectory; status tới ADAS, LateralLimits của LCC tới khối dọc.',
+    'Gắn <code>stamp_us=t₀</code>, planner_id; mỗi planner giữ path cũ riêng. Quá <code>t_budget</code> thì log overrun.'),
+  scene('T11','14','InterventionStatus và path can thiệp',vInterventionOutput,
+    'LKA/ELK planner phát Trajectory và InterventionStatus riêng cho arbitrator; status cũng tới ADAS.',
+    'Status báo <code>active_function</code>, pha của từng chức năng và cờ path bị cắt.',
+    'Không còn yêu cầu đủ điều kiện: <code>active_function=NONE</code>, Trajectory không hợp lệ.')
  ]}
 ];
 
@@ -410,7 +425,7 @@ function v0(){
     s+=`<g class="fade" ${D(d)}>
       <text class="sm" x="${x}" y="84" text-anchor="middle">${nm[i]}</text>
       <rect x="${x-55}" y="96" width="110" height="58" rx="12" fill="${hot?'#FFF4E5':'#FFFFFF'}" stroke="${hot?'#B25000':'#AEAEB2'}" stroke-width="2.2"/>
-      <text class="mono md ${hot?'amber':''}" x="${x}" y="132" text-anchor="middle" style="font-weight:700">pp_step()</text>
+      <text class="mono md ${hot?'amber':''}" x="${x}" y="132" text-anchor="middle" style="font-weight:700">step()</text>
       <line x1="${x}" y1="154" x2="${x}" y2="226" stroke="#AEAEB2" stroke-dasharray="3 5"/>
       <circle cx="${x}" cy="226" r="6.5" fill="${hot?'#B25000':'#8E8E93'}"/>
       <text class="${hot?'lg amber':'sm'}" x="${x}" y="256" text-anchor="middle">${tl[i]}</text></g>`;
@@ -466,7 +481,7 @@ function v1(){
     s+=`<text class="fade sm" ${D(d+.5)} x="${x(last)}" y="${y-16}" text-anchor="middle" style="font-size:14px">${T0-last} ms</text>`;
   });
   s+=`<g class="fade" ${D(1.5)}><rect x="910" y="76" width="176" height="216" rx="14" fill="#F5F5F7" stroke="#B25000" stroke-width="2"/>
-      <text class="mono amber" x="998" y="170" text-anchor="middle" style="font-weight:700;font-size:22px">pp_step(</text>
+      <text class="mono amber" x="998" y="170" text-anchor="middle" style="font-weight:700;font-size:22px">step(</text>
       <text class="mono md" x="998" y="204" text-anchor="middle" style="font-size:20px">t0, …)</text></g>`;
   s+=`<text class="fade sm" ${D(3.2)} x="${x(100)+8}" y="302" style="font-size:14px">○ chưa tới</text>`;
   return s+'</svg>';
@@ -502,19 +517,19 @@ function v2(){
 }
 
 const ARB_GATES=['Đang REQUEST','Không bị chặn','Không ghi đè','Đủ điều kiện'];
-const ALL4=['ok','ok','ok','ok'], HWA_OK=['ok','na','na','ok'], OFF=[['no','STANDBY'],'skip','skip','skip'];
+const ALL4=['ok','ok','ok','ok'], OFF=[['no','OFF'],'skip','skip','skip'];
 const ARB_SCENES=[
- {cap:'Cả ba đủ điều kiện → ELK có ưu tiên cao nhất',
-  rows:{ELK:ALL4,LKA:ALL4,HWA:HWA_OK},win:'ELK',lk:'NONE',el:'ACTIVE'},
- {cap:'ELK mới bị chặn → LKA lái',
-  rows:{ELK:['ok',['no','bị chặn'],'skip','skip'],LKA:ALL4,HWA:HWA_OK},win:'LKA',lk:'ACTIVE',el:'NONE'},
- {cap:'Tài xế ghi đè: LKA, ELK bị loại, HWA vẫn lái, path bám vị trí xe',
-  rows:{ELK:['ok','ok',['no','ghi đè'],'skip'],LKA:['ok','ok',['no','ghi đè'],'skip'],HWA:HWA_OK},win:'HWA',lk:'NONE',el:'NONE'},
- {cap:'Điều kiện kết thúc giữ đủ T_end_hold → COMPLETED → chọn lại ngay',
-  rows:{ELK:'done',LKA:OFF,HWA:HWA_OK},win:'HWA',lk:'NONE',el:'COMPLETED'},
+ {cap:'ELK ưu tiên hơn LKA trong planner can thiệp',
+  rows:{ELK:ALL4,LKA:ALL4},win:'ELK',lk:'NONE',el:'ACTIVE'},
+ {cap:'ELK mới bị chặn → LKA được chọn',
+  rows:{ELK:['ok',['no','bị chặn'],'skip','skip'],LKA:ALL4},win:'LKA',lk:'ACTIVE',el:'NONE'},
+ {cap:'Ghi đè: không còn can thiệp; arbitrator xét path LCC riêng',
+  rows:{ELK:OFF,LKA:OFF},win:'NONE',lk:'NONE',el:'NONE'},
+ {cap:'COMPLETED → chọn lại; không còn ứng viên thì NONE',
+  rows:{ELK:'done',LKA:OFF},win:'NONE',lk:'NONE',el:'COMPLETED'},
 ];
 function v4(sub){
-  const sc=ARB_SCENES[sub||0], X0=120, GW=118, GAP=10, RY=[84,140,196], NAMES=['ELK','LKA','HWA'];
+  const sc=ARB_SCENES[sub||0], X0=120, GW=118, GAP=10, RY=[98,166], NAMES=['ELK','LKA'];
   const FILL={ok:'#E4F4E8',no:'#FDE8EA',na:'#F5F5F7',skip:'#F5F5F7'};
   let s=W+`<defs>${mk('va','#5B3DF5')}</defs>`;
   s+=svgText(24,37,'LỌC REQUEST VÀ CHỌN CHỨC NĂNG','cap',16);
@@ -541,8 +556,10 @@ function v4(sub){
     if(n===sc.win)winY=y;
   });
   NAMES.forEach((n,r)=>{ if(n!==sc.win&&pass[n]) s+=`<rect class="fade" ${D(2.1)} x="20" y="${RY[r]}" width="610" height="50" rx="12" fill="#F5F5F7" fill-opacity=".65"/>`; });
-  s+=`<rect class="fade" ${D(2.1)} x="20" y="${winY}" width="610" height="50" rx="12" fill="none" stroke="#5B3DF5" stroke-width="2.5"/>`;
-  s+=`<path class="fade" ${D(2.2)} d="M634 ${winY+25} L646 ${winY+25}" stroke="#5B3DF5" stroke-width="2.5" fill="none" marker-end="url(#va)"/>`;
+  if(sc.win!=='NONE'){
+    s+=`<rect class="fade" ${D(2.1)} x="20" y="${winY}" width="610" height="50" rx="12" fill="none" stroke="#5B3DF5" stroke-width="2.5"/>`;
+    s+=`<path class="fade" ${D(2.2)} d="M634 ${winY+25} L646 ${winY+25}" stroke="#5B3DF5" stroke-width="2.5" fill="none" marker-end="url(#va)"/>`;
+  }
   const ph=v=>v==='ACTIVE'?'#1E7B34':v==='COMPLETED'?'#B25000':'#8E8E93';
   s+=`<g class="fade" ${D(2.2)}><rect x="652" y="76" width="438" height="170" rx="14" fill="#FFFFFF"/>
       <text class="mono sm" x="676" y="118" style="font-size:17px">active_function</text><text class="mono" x="1066" y="124" text-anchor="end" style="font-size:42px;font-weight:700;fill:#5B3DF5">${sc.win}</text>
@@ -559,7 +576,7 @@ const car=(x,y,d)=>`<g class="fade" ${D(d)}><rect x="${x-28}" y="${y-15}" width=
 
 function v5(sub){
   sub=sub||0;
-  let s=W+DEFS+svgText(24,36,['HỆ FRENET','ĐẦU VÀ CUỐI CỦA ĐA THỨC','HỆ SỐ QUINTIC','THỬ THỜI LƯỢNG CHO HWA QUINTIC','TỪ FRENET SANG CARTESIAN'][sub],'cap',16);
+  let s=W+DEFS+svgText(24,36,['HỆ FRENET','ĐẦU VÀ CUỐI CỦA ĐA THỨC','HỆ SỐ QUINTIC','THỬ THỜI LƯỢNG CHO LCC QUINTIC','TỪ FRENET SANG CARTESIAN'][sub],'cap',16);
   if(sub===0){
     const RY=160, x0=90, x1=560, ys=x=>x>=x1?RY:RY+66*(1-sm((x-x0)/(x1-x0)));
     s+=`<path class="fade" ${D(.2)} d="M60 ${RY} L1050 ${RY}" stroke="#8E8E93" stroke-width="3" stroke-dasharray="10 8" fill="none"/>
@@ -670,12 +687,12 @@ function v6(sub){
     s+=kChart(530,520,128,1.2);
   }
   if(sub===3){
-    s+=`<text class="fade cap" ${D(.2)} x="40" y="78" style="font-size:15px">THỨ TỰ Ở NHÁNH HWA</text>`;
+    s+=`<text class="fade cap" ${D(.2)} x="40" y="78" style="font-size:15px">THỨ TỰ Ở NHÁNH LCC</text>`;
     [['①','Giới hạn ứng viên',false],['②','Hòa với path cũ',false],['③','Giới hạn lại, trên quỹ đạo sẽ gửi',true]].forEach(([n,t,hot],i)=>{
       const y=94+i*62;
       s+=`<g class="fade" ${D(.4+i*.5)}><rect x="40" y="${y}" width="440" height="50" rx="12" fill="${hot?'#EFEBFF':'#FFFFFF'}" ${hot?'stroke="#5B3DF5" stroke-width="2"':''}/><text x="62" y="${y+33}" style="font-size:22px;font-weight:700;fill:${hot?'#5B3DF5':'#6E6E73'}">${n}</text><text x="96" y="${y+32}" style="font-size:18px;font-weight:${hot?600:500}">${t}</text></g>`;
       if(i<2)s+=`<path class="fade" ${D(.6+i*.5)} d="M260 ${y+51} L260 ${y+61}" stroke="#8E8E93" stroke-width="2" marker-end="url(#vm)" fill="none"/>`;});
-    s+=`<text class="fade sm" ${D(2)} x="40" y="296" style="font-size:15px">HWA: kiểm lần cuối khi tốc độ dự kiến thay đổi</text>`;
+    s+=`<text class="fade sm" ${D(2)} x="40" y="296" style="font-size:15px">LCC: kiểm lần cuối khi tốc độ dự kiến thay đổi</text>`;
     s+=kChart(560,500,84,1.4);
     s+=`<text class="fade cap" ${D(1.4)} x="560" y="76" style="font-size:15px">SAU KHI HÒA</text>`;
   }
@@ -688,7 +705,7 @@ function v7(){
   const card=(x,w,i,n,r)=>`<rect x="${x}" y="14" width="${w}" height="240" rx="14" fill="#FFFFFF"/>
       <text class="lg" x="${x+24}" y="50" style="font-size:24px">${n}</text><text class="green" x="${x+24}" y="76" style="font-size:16px">${r}</text>`;
   const kv=(x,y,k,v,col)=>`<text class="mono" x="${x}" y="${y}" style="font-size:15.5px"><tspan class="sm">${k} = </tspan><tspan class="${col||'green'}" style="font-weight:700">${v}</tspan></text>`;
-  s+=`<g class="fade" ${D(.2)}>${card(24,360,0,'Trajectory','→ Lateral Controller')}
+  s+=`<g class="fade" ${D(.2)}>${card(24,360,0,'Trajectory','→ Arbitrator')}
       ${kv(48,104,'valid','true')}<text class="mono sm" x="185" y="104" style="font-size:14px">31 điểm, bước 0,1 s</text>
       <g class="mono sm" style="font-size:14.5px"><text x="108" y="130" text-anchor="end">t [s]</text><text x="188" y="130" text-anchor="end">x [m]</text><text x="278" y="130" text-anchor="end">y [m]</text><text x="360" y="130" text-anchor="end">v [m/s]</text></g>`;
   [['0,0','0,0','0,0000'],['1,0','25,0','0,0434'],['2,0','50,0','0,1896'],['3,0','75,0','0,2930']].forEach((r,k)=>{
@@ -696,14 +713,14 @@ function v7(){
     s+=`<g class="mono" style="font-size:16px"><text x="108" y="${y}" text-anchor="end">${r[0]}</text><text x="188" y="${y}" text-anchor="end">${r[1]}</text><text x="278" y="${y}" text-anchor="end" class="blue">${r[2]}</text><text x="360" y="${y}" text-anchor="end">25,0</text></g>`;
   });
   s+=`${kv(48,246,'observed_horizon_s','3,0')}</g>`;
-  s+=`<g class="fade" ${D(.55)}>${card(404,360,1,'PathStatus','→ ADAS, Lateral Controller')}
-      ${kv(428,112,'path_valid','true')}${kv(428,140,'active_function','HWA','blue')}${kv(428,168,'lka_phase','NONE','sm')}${kv(428,196,'elk_phase','NONE','sm')}
-      ${kv(428,224,'lateral_limit_reached','false','sm')}${kv(428,250,'lane_too_narrow','false','sm')}</g>`;
+  s+=`<g class="fade" ${D(.55)}>${card(404,360,1,'LccStatus','→ Arbitrator, ADAS')}
+      ${kv(428,112,'path_valid','true')}${kv(428,144,'lcc_mode','LANE','blue')}${kv(428,176,'follow_distance','0 m','sm')}
+      ${kv(428,208,'lateral_limit_reached','false','sm')}${kv(428,240,'lane_too_narrow','false','sm')}</g>`;
   s+=`<g class="fade" ${D(.9)}>${card(784,302,2,'LateralLimits','→ Khối dọc')}
-      ${kv(808,112,'valid','true')}${kv(808,140,'lateral_limit_reached','false','sm')}${kv(808,168,'v_max','500 m/s','amber')}
+      ${kv(808,112,'valid','true')}${kv(808,140,'lateral_limit_reached','false','sm')}${kv(808,168,'v_max','theo κ_max','amber')}
       </g>`;
   s+=`<g class="fade" ${D(1.5)}><rect x="24" y="266" width="1062" height="36" rx="10" fill="#FFF4E5" stroke="#F0C99A" stroke-width="1.4"/>
-      <text class="amber" x="44" y="289" style="font-size:16px"><tspan class="mono" style="font-weight:700">stamp_us = t0</tspan><tspan class="sm">  ·  log overrun nếu vượt t_budget</tspan></text></g>`;
+      <text class="amber" x="44" y="289" style="font-size:16px"><tspan class="mono" style="font-weight:700">stamp_us = t0</tspan><tspan class="sm">  ·  LKA/ELK gửi Trajectory + InterventionStatus riêng</tspan></text></g>`;
   return s+'</svg>';
 }
 
@@ -751,7 +768,7 @@ function vLaneFallback(){
     ['L1 + R1','Tâm = (L1 + R1)/2',[1,2],'+0,30 m'],
     ['Chỉ L1','Tâm = L1 − w_mem/2',[1],'+0,30 m'],
     ['Chỉ biên ngoài','Tâm k = y_k − o_k',[0,3],'Hợp nhất theo 1/σ²'],
-    ['Mất hết biên','Dời reference cũ bằng ego-motion',[],'Hết T_coast: invalid']
+    ['Mất hết biên','LCC thử FOLLOW trước COAST',[],'Hết T_coast: invalid']
   ];
   views.forEach(([t,math,detected,out],i)=>{
     const x=24+i*271;
@@ -766,6 +783,44 @@ function vLaneFallback(){
     s+=fade(f,.15+.3*i);
   });
   return s+'</svg>';
+}
+
+function vArchitecture(){
+  let s=flowSvg()+svgText(24,37,'HAI PLANNER ĐỘC LẬP · ARBITRATOR BÊN NGOÀI','cap',16);
+  s+=fade(box(24,105,215,96)+svgText(42,142,'Input chung','lg',20)+svgText(42,174,'Làn, xe, yêu cầu, v(t)','sm',15),.15);
+  s+=fade(box(322,58,260,88,'#EFEBFF','#5B3DF5')+svgText(340,92,'LCC planner','blue lg',20)+svgText(340,121,'ObjectList + LeadTarget','sm',15),.4);
+  s+=fade(box(322,173,260,88,'#EFEBFF','#5B3DF5')+svgText(340,207,'LKA / ELK planner','blue lg',20)+svgText(340,236,'T9 chọn can thiệp','sm',15),.6);
+  s+=fade(box(690,105,188,96)+svgText(709,142,'Arbitrator','lg',20)+svgText(709,174,'Chọn một path','sm',15),.9);
+  s+=fade(box(932,105,154,96)+svgText(947,142,'Lateral','lg',20)+svgText(947,169,'Controller','lg',20),1.1);
+  s+=fade(`<path d="M239 153 H274 V102 H320 M274 153 V217 H320 M582 102 H635 V153 H688 M582 217 H635 M878 153 H930" fill="none" stroke="#5B3DF5" stroke-width="2"/>`,.8);
+  return s+fade(svgText(24,294,'Mỗi planner giữ state và path cũ riêng; không chia sẻ trạng thái lúc chạy.','sm',17),1.2)+'</svg>';
+}
+
+function vInterventionOutput(){
+  return vRows('OUTPUT RIÊNG CỦA LKA / ELK PLANNER',[
+    ['Trajectory','31 điểm; planner_id = LKA_ELK','→ Arbitrator'],
+    ['InterventionStatus','active_function = LKA, ELK hoặc NONE','→ Arbitrator, ADAS'],
+    ['Pha can thiệp','lka_phase và elk_phase được giữ riêng','ACTIVE / COMPLETED'],
+    ['Không còn ứng viên','Trajectory.header.valid = false','active_function = NONE','amber']
+  ],'LCC phát Trajectory, LccStatus và LateralLimits riêng trong cùng chu kỳ.');
+}
+
+function vFollow(){
+  return vRows('LCC · MẤT BIÊN, BÁM VẾT XE TRƯỚC',[
+    ['Lưu vết','LeadTarget và ego-motion, kể cả khi còn vạch','T12'],
+    ['Vào FOLLOW','Kiểm điều kiện vào và duy trì mỗi tick','lcc_mode = FOLLOW'],
+    ['Reference ảo','Khớp vết và vị trí xe trước','T7 → T4 → T10'],
+    ['Rời FOLLOW','Làn trở lại: LANE; nếu không: COAST','giới hạn 30 m','amber']
+  ],'follow_distance báo quãng của phiên hiện tại; quãng giới hạn cộng dồn đến khi hai vạch trở lại.');
+}
+
+function vIntervention(){
+  return vRows('LKA / ELK · PATH TRÊN HÀNH LANG ĐÃ CHỐT',[
+    ['Trạng thái đầu','Từ trạng thái xe đo được','T6'],
+    ['Chặn đà','Khi xe còn trôi ra phía nguy hiểm','quintic'],
+    ['Về tâm','ELK do xe làn bên có thể về nhanh rồi chậm','quintic'],
+    ['T9 theo dõi','Điều kiện kết thúc theo hành lang can thiệp','COMPLETED','green']
+  ],'Hành lang dời bằng ego-motion; thay đổi biên được kiểm trước khi cập nhật.');
 }
 
 function vLaneCheck(){
@@ -793,7 +848,7 @@ function vShaping(){
 }
 
 function vLateral(){
-  let s=flowSvg()+svgText(24,36,'TRẠNG THÁI NGANG TRONG CA HWA','cap',16);
+  let s=flowSvg()+svgText(24,36,'TRẠNG THÁI NGANG TRONG CA LCC','cap',16);
   s+=seg(48,84,675,84,'#8E8E93',2,dash)+seg(48,243,675,243,'#8E8E93',2,dash)+seg(48,150,675,150,'#5B3DF5',3,dash);
   s+=svgText(60,72,'L1','sm',16)+svgText(60,267,'R1','sm',16)+svgText(480,138,'tâm làn','blue',16);
   s+=car(218,181,.2)+seg(218,155,218,165,'#B25000',2,'marker-end="url(#vb)"')+svgText(266,188,'d₀ = −0,30 m','amber',21);
@@ -815,19 +870,19 @@ function vTruck(){
 
 function vTargets(){
   return vRows('ĐÍCH d ĐƯỢC TÍNH TRƯỚC KHI GIẢI PATH',[
-    ['HWA bám làn','Không có xe lớn thì offset bằng 0','T_hwa'],
-    ['HWA đưa về giữa','Kết thúc khi |d| ≤ recenter_done hoặc rời REQUEST','T_recenter'],
-    ['HWA ghi đè','Đích là lệch ngang hiện tại','T_recenter'],
-    ['LKA / ELK','DLC mục tiêu hoặc hành lang theo biên nguy hiểm','T_lka / T_elk']
+    ['LCC bám làn','Không có xe lớn thì offset bằng 0','T_hwa'],
+    ['LCC đưa về giữa','Kết thúc khi |d| ≤ recenter_done hoặc rời REQUEST','T_recenter'],
+    ['LCC ghi đè / can thiệp','Đích là lệch ngang hiện tại','T_recenter'],
+    ['LKA / ELK','Về tâm hành lang; ELK siết biên nguy hiểm','T_return']
   ],'ELK mép đường: dùng biên đối diện hoặc bề rộng đã nhớ nếu mép còn MEASURED và khớp vị trí.');
 }
 
 function vGenerators(){
   return vRows('CÙNG ĐẦU VÀO: TRẠNG THÁI ĐẦU, ĐÍCH, CORRIDOR, GIỚI HẠN VÀ v(t)',[
-    ['A · Quintic','Điều chỉnh thời lượng T','HWA và LKA/ELK'],
+    ['A · Quintic','Điều chỉnh thời lượng T','LCC và LKA/ELK'],
     ['B · Frenet','Lưới d cuối × T; lọc theo corridor và giới hạn','Phương án so sánh','amber'],
-    ['C · QP','30 jerk ngang; ADMM; ràng buộc a_y và jerk','Tùy chọn build HWA']
-  ],'B chấm theo jerk, thời lượng, lệch đích và lệch path cũ. C kiểm lại qua T4 và T10.');
+    ['C · QP / lab','QP hoặc generator nghiên cứu theo contract','Tùy chọn build LCC']
+  ],'LCC mặc định dùng A; FOLLOW dùng A. LKA/ELK luôn dùng quintic.');
 }
 
 function vBlend(){
@@ -867,7 +922,7 @@ function vHorizon(){
   const h=x(2.95);
   s+=fade(seg(h,80,h,188,'#B25000',2,dash)+svgText(h-22,102,'view_end tại t = 2,95 s','amber',20,'end')+
     svgText(700,236,'x(2,9) = 72,5 m      x(3,0) = 75 m','mono',16),.95);
-  return s+fade(svgText(24,287,'Ca HWA chính: view_end = 77,375 m, vượt x(3 s) = 75 m nên observed_horizon_s = 3 s.','sm',17),1.25)+'</svg>';
+  return s+fade(svgText(24,287,'Ca LCC chính: view_end = 77,375 m, vượt x(3 s) = 75 m nên observed_horizon_s = 3 s.','sm',17),1.25)+'</svg>';
 }
 
 let sub=0;
@@ -894,7 +949,7 @@ function renderDetail(){
   $('#txt').innerHTML=`<div class="th"><div class="bn">${F.unit}</div><h2>${F.title}</h2></div>
     <ul class="bl">${bullets}</ul>
     <nav id="scene-nav" aria-label="Các nhịp trong bước ${cur}">
-      <span class="source">PP-SDD 1.20 §${F.section} &nbsp;·&nbsp; Bước ${cur}, nhịp ${sub+1}/${S.frames.length}</span>
+      <span class="source">PP-SDD 1.37 §${F.section} &nbsp;·&nbsp; Bước ${cur}, nhịp ${sub+1}/${S.frames.length}</span>
       <button type="button" data-nav="prev" aria-label="Nhịp trước">‹</button>
       ${selectors}
       <button type="button" data-nav="next" aria-label="Nhịp sau" ${atEnd()?'disabled':''}>›</button>

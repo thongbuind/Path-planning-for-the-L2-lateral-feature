@@ -1,5 +1,5 @@
 /* Contract chung của T7 cho LCC planner (PP-TS-031). Mỗi bản build có đúng một generator, chọn lúc
- * build qua PP_T7. LKA và ELK không dùng contract này. */
+ * build. Bản planner dùng quintic_duration. LKA và ELK không dùng contract này. */
 
 #ifndef PP_T7_H
 #define PP_T7_H

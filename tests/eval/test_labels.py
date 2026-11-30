@@ -70,6 +70,32 @@ def test_hwa_requested_but_not_driven_is_over_refusal():
     assert not _score(cycles, "refuse").applicable
 
 
+OUTER_CAL = {"conf_ego": 0.6, "conf_inferred": 0.8}
+SEEN, GONE = (I.LineStatus.MEASURED, 1.0), (I.LineStatus.LOST, 0.0)
+
+
+def _lines_lost(after, active_after):
+    """LKA lái 40 chu kỳ với đủ vạch, rồi chỉ còn vạch ngoài."""
+    cycles = [replace(_cycle(k, active=A.LKA, hwa=I.RequestState.STANDBY, lka=I.RequestState.REQUEST,
+                             lka_phase=F.ACTIVE), lane_boundaries=(SEEN,) * 6) for k in range(40)]
+    return cycles + [replace(_cycle(k, active=active_after, hwa=I.RequestState.STANDBY,
+                                    lka=I.RequestState.REQUEST), lane_boundaries=after) for k in range(40, 80)]
+
+
+def test_dropping_lka_on_outer_lines_only_is_not_over_refusal():
+    outer = (SEEN, GONE, GONE, SEEN, GONE, GONE)
+    ok = metrics.over_refusal(_lines_lost(outer, A.NONE), "drive", cal=OUTER_CAL)
+    assert ok.applicable and ok.passed
+    kept = metrics.over_refusal(_lines_lost(outer, A.LKA), "drive", cal=OUTER_CAL)
+    assert not kept.passed
+
+
+def test_dropping_lka_with_one_ego_line_left_is_over_refusal():
+    one_ego = (SEEN, SEEN, GONE, SEEN, GONE, GONE)
+    c = metrics.over_refusal(_lines_lost(one_ego, A.NONE), "drive", cal=OUTER_CAL)
+    assert not c.passed and c.value > 0
+
+
 def test_lost_input_and_one_second_after_are_not_counted():
     bad = {**OK, "lane_model": False}
     cycles = ([_cycle(k) for k in range(40)] + [_cycle(k, valid=False, inputs=bad) for k in range(40, 60)]

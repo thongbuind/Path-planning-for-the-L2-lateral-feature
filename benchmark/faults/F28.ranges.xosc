@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="F28" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="F28.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="fault_start_s">
+        <DistributionSet>
+          <Element value="4.0" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="fault_duration_s">
+        <DistributionRange stepWidth="0.5">
+          <Range lowerLimit="1.0" upperLimit="5.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -13,6 +13,8 @@ Sau khi frame đổi ID hoặc loại xe tới planner trong F25c và F25e, bộ
 
 Đối chiếu thời điểm lane model đủ tin trở lại, trạng thái LeadTarget và thời điểm LCC rời FOLLOW trong từng log để xác định nguyên nhân.
 
+2026-11-26: S22b không được chấm vì FOLLOW bị ngắt 25 đến 50 ms nhiều lần trong một lần mất vạch, nên không phiên nào đạt 30 m. Đây không phải lỗi bên chấm theo câu requirement hiện tại. Xem [PP-PR-091](PP-PR-091-follow-distance-limit-restarts.md).
+
 ## Xác nhận 20261118-2030-suite-regression-e3158a5
 
 | Run ID | Kết quả |

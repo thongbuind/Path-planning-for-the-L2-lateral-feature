@@ -3,6 +3,7 @@ offset từ đường tham chiếu.
 """
 
 from bisect import bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass
 from math import cos, isfinite, sin
 
@@ -78,6 +79,7 @@ class Lane:
     widths: tuple[WidthPolynomial, ...]
     paint: LanePaint | None
     driving: bool
+    forward: bool = True  # Theo chiều tăng station trong bản đồ.
 
     def width_at(self, section_s):
         if isinstance(section_s, np.ndarray):
@@ -146,13 +148,14 @@ class LaneGeometry:
         current_id = self.id_at_index(current)
         if current_id in candidates:
             right, left = section.bounds(current_id, s)
-            if right <= d <= left:
+            if right < left and right <= d <= left:
                 return current
         for lane_id in candidates:
             right, left = section.bounds(lane_id, s)
             if right < left and right <= d <= left:
                 return self.index_of(lane_id)
-        return current if current_id in candidates else 0
+        # Lane removal alone does not put a vehicle outside the carriageway in another lane.
+        return current
 
     def lane_id(self, section: LaneSection, index: int) -> int:
         lane_id = self.id_at_index(index)
@@ -259,6 +262,15 @@ class Road:
 
     def marking_parallel(self, boundary: int, side: int, s_from: float,
                          s_to: float) -> tuple[np.ndarray, np.ndarray]:
+        pieces = [(x, y) for _, x, y in self.marking_samples(boundary, side, s_from, s_to)]
+        if not pieces:
+            return np.empty(0), np.empty(0)
+        xs, ys = zip(*pieces)
+        return np.concatenate(xs), np.concatenate(ys)
+
+    def marking_samples(self, boundary: int, side: int, s_from: float,
+                        s_to: float) -> Iterator[tuple[LanePaint, np.ndarray, np.ndarray]]:
+        """Yield the paint and world coordinates in each section along the boundary."""
         geometry = self.layout.geometry
         assert geometry is not None
         i0 = int(np.clip(np.floor(s_from / SAMPLE_STEP_M), 0, len(self.s) - 1))
@@ -266,7 +278,6 @@ class Road:
         stations = self.s[i0:i1]
         section_ids = np.searchsorted([section.start_m for section in geometry.sections], stations,
                                       side="right") - 1
-        xs, ys = [], []
         for i, section in enumerate(geometry.sections):
             paint = section.paint(boundary)
             if paint is None:
@@ -280,11 +291,8 @@ class Road:
                 indices, offset = indices[visible], offset[visible]
             offset = offset - side * paint.width / 2
             th = self.theta[indices]
-            xs.append(self.x[indices] - offset * np.sin(th))
-            ys.append(self.y[indices] + offset * np.cos(th))
-        if not xs:
-            return np.empty(0), np.empty(0)
-        return np.concatenate(xs), np.concatenate(ys)
+            if len(indices):
+                yield paint, self.x[indices] - offset * np.sin(th), self.y[indices] + offset * np.cos(th)
 
     def project(self, x: float, y: float, s_hint: float | None = None,
                 window_m: float = 20.0) -> LaneProjection:

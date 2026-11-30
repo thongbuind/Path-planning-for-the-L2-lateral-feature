@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-27T00:00:00Z" description="S42" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S42.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Ego ở làn ngoài cùng bên trái. Làn thu về 0 trong 110 m ở 72 km/h" />
+            <ParameterAssignment parameterRef="merge_complete_by_station_m" value="243.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Ego ở làn ngoài cùng bên trái. Làn thu về 0 trong 60 m ở 72 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S42b.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Ego ở làn ngoài cùng bên trái. Làn thu về 0 trong 110 m ở 90 km/h" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="duration_s" value="12.8" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Làn phải tắc. Giảm tốc và dừng trước đoạn thu hẹp" />
+            <ParameterAssignment parameterRef="blocked" value="true" />
+            <ParameterAssignment parameterRef="merge_expected" value="stop" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Có xe nhanh áp sát từ sau trong làn phải" />
+            <ParameterAssignment parameterRef="rear_approach" value="true" />
+            <ParameterAssignment parameterRef="merge_expected" value="either" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="f" />
+            <ParameterAssignment parameterRef="description" value="Xe từ làn thứ ba chen vào làn đích trong lúc xe chuẩn bị nhập" />
+            <ParameterAssignment parameterRef="cut_in" value="true" />
+            <ParameterAssignment parameterRef="merge_expected" value="either" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

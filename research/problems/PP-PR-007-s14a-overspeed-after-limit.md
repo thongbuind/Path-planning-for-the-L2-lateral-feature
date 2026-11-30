@@ -12,6 +12,18 @@
 - Cả 6 profile: DLC nhỏ nhất −19 m (xe ra hẳn khỏi đường); PP-SWR-100 0,073 m.
 - Ca sinh từ biên của dải tốc độ: 130 km/h vào cua R = 200 m, a_y cần 6,5 m/s².
 
+**Full 5e4f572:** S14 a trượt PP-SWR-051 ở 5 lượt, đều ACC bật, seed 1.
+
+| Ca | Tốc độ [m/s] | Làn [m] | DLC ở [40cc22b](../runs/20261117-2048-suite-full-40cc22b/report.md) [m] | DLC ở 5e4f572 [m] |
+|---|---|---|---|---|
+| `VP-0-704a3b4d5f13` | 36,1 | 5,5 | −24,06 | −0,77 |
+| `VP-0-d20fa935d75d` | 36,1 | 2,5 | −22,57 | −0,61 |
+| `VP-1-5474a3d546d9` | 36,1 | 3,5 | −22,95 | −0,05 |
+| `VP-1-9319323adc3e` | 31,5 | 2,8 | không có trong danh sách trượt | −0,01 |
+| `VP-2-3a522ed9f6de` | 35,0 | 5,0 | −14,92 | −0,75 |
+
+Mức rời làn giảm nhiều so với 40cc22b nhưng chưa đạt. Giữa hai lần chạy có nhiều thay đổi, chưa tách được thay đổi nào tạo ra phần giảm. Regression 9f2f367 không chứa năm ca này.
+
 ## 2. Nguyên nhân
 
 - Để vào cua với a_y ≤ aysmax cần v ≤ 22,4 m/s. Giảm từ 36,1 m/s ở 2 đến 3 m/s² cần khoảng 134–201 m; camera chỉ thấy khoảng 80 m.
@@ -44,3 +56,4 @@ Việc còn lại:
 | Run ID | Kết quả |
 |---|---|
 | 20261118-2030-suite-regression-e3158a5 | S14 a VP-0: một ca trượt PP-SWR-051 (−23,06 m), một ca trượt PP-SWR-030 |
+| [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md) | S14 a trượt PP-SWR-051 5 lượt, DLC −0,01 đến −0,77 m |

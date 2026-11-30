@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S36" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S36.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="LCC, xe tải ngược chiều lấn vạch tim 0,3 m" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="LCC, xe tải ngược chiều lấn vạch tim 0,3 m trong cua R = 500 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S36b.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="LCC, xe tải ngược chiều đi sát vạch tim, cách 0,1 m" />
+            <ParameterAssignment parameterRef="truck_t_m" value="3.1" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="ELK, trôi sang làn ngược chiều có xe tải, đường thẳng" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S36a.xodr" />
+            <ParameterAssignment parameterRef="adas_mode" value="B" />
+            <ParameterAssignment parameterRef="elk_enabled" value="true" />
+            <ParameterAssignment parameterRef="expect_intervention" value="ELK" />
+            <ParameterAssignment parameterRef="departure_enabled" value="true" />
+            <ParameterAssignment parameterRef="hwa_request_s" value="off" />
+            <ParameterAssignment parameterRef="start_s_m" value="100.0" />
+            <ParameterAssignment parameterRef="duration_s" value="17.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.3" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.9" />
+            <ParameterAssignment parameterRef="truck_s_m" value="400.0" />
+            <ParameterAssignment parameterRef="truck_t_m" value="3.5" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="ELK, trôi sang làn ngược chiều có xe tải, cua R = 800 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S36e.xodr" />
+            <ParameterAssignment parameterRef="adas_mode" value="B" />
+            <ParameterAssignment parameterRef="elk_enabled" value="true" />
+            <ParameterAssignment parameterRef="expect_intervention" value="ELK" />
+            <ParameterAssignment parameterRef="departure_enabled" value="true" />
+            <ParameterAssignment parameterRef="hwa_request_s" value="off" />
+            <ParameterAssignment parameterRef="start_s_m" value="100.0" />
+            <ParameterAssignment parameterRef="duration_s" value="17.0" />
+            <ParameterAssignment parameterRef="departure_v_lat_mps" value="0.4" />
+            <ParameterAssignment parameterRef="departure_gap_m" value="0.8" />
+            <ParameterAssignment parameterRef="truck_s_m" value="400.0" />
+            <ParameterAssignment parameterRef="truck_t_m" value="3.5" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

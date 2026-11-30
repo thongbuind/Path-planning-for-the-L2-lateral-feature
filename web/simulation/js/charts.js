@@ -8,7 +8,7 @@
   const legend = document.getElementById('legend');
   const tablebox = document.getElementById('tablebox');
 
-  const GUT_L = 108, GUT_R = 38, GAP = 8;
+  const GUT_L = 160, GUT_R = 44, GAP = 14;
   const FN_CLS = ['', 'hwa', 'lka', 'elk'];
   const mk = (n, a, p) => {
     const e = document.createElementNS(NS, n);
@@ -37,19 +37,18 @@
     const lim = d.lim_ay;
     const ayRefs = [];
     if (lim) {
-      ayRefs.push({ y: lim[0], t: 'giới hạn R79: ' + PP.f(lim[0], 1) + ' liên tục, ' + PP.f(lim[1], 1) + ' trong ≤ ' + PP.f(lim[2], 0) + ' s', below: true }, { y: lim[1] });
+      ayRefs.push({ y: lim[0], t: 'R79 liên tục', below: true }, { y: lim[1] });
       if (R.ay[0] < -lim[0]) ayRefs.push({ y: -lim[0] }, { y: -lim[1] });
     }
     return [
       { key: 'off', name: 'Lệch tâm làn · truth', unit: 'cm', sym: true, get: (k) => d.off[k] * 100, fmt: (x) => PP.fs(x, 0), refs: [{ y: free, t: 'mép làn' }, { y: -free }] },
       { key: 'ay', name: 'a_y xe, lọc R79 · truth', unit: 'm/s²', get: (k) => d.ayf[k], fmt: (x) => PP.f(x, 2), refs: ayRefs },
       { key: 'st', name: 'Góc vô lăng · truth', unit: '°', sym: true, get: (k) => d.whl[k] * sr * 180 / Math.PI, fmt: (x) => PP.fs(x, 1) },
-      { key: 'cms', name: 'Thời gian tính · đo thật', unit: 'ms', zero: true, cap: 30, get: (k) => d.cms[k], fmt: (x) => PP.f(x, 2), refs: [{ y: 25, t: 'chu kỳ 25 ms' }] },
     ];
   }
   function initRanges() {
     const free = ((d.road.w - d.veh.w) / 2) * 100;
-    R = { off: [-free * 1.15, free * 1.15], ay: [-1, 1], st: [-6, 6], cms: [0, 1.5] };
+    R = { off: [-free * 1.15, free * 1.15], ay: [-1, 1], st: [-6, 6] };
   }
   // Khi dữ liệu vượt dải, dựng lại khung để các điểm cũ dùng cùng thang mới.
   function grow(key, v, sym, zero, cap) {
@@ -97,6 +96,7 @@
       const yt = headH + i * (ph + GAP), yb = yt + ph;
       const Y = (v) => yb - ((v - p.lo) / (p.hi - p.lo)) * ph;
       p.Y = Y; p.yt = yt; p.yb = yb; p.hasPrev = false; p.el = null; p.dd = '';
+      mk('rect', { class: 'panel-bg', x: x0, y: yt, width: Math.max(0, x1 - x0), height: ph, rx: 4 }, svg);
       mk('text', { class: 'p-name', x: 0, y: yt + 12 }, svg).textContent = p.name;
       dom.vals[p.key] = mk('text', { class: 'p-val', x: 0, y: yt + 28 }, svg);
       const gridG = mk('g', {}, svg);

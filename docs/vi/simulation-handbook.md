@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.0 |
+| Phiên bản | 1.3 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-19 |
+| Cập nhật | 2026-11-30 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -142,7 +142,7 @@ Một lần chạy: dựng ca (`resolve`), mô phỏng (`simulate`), chấm (`ev
 | Kịch bản | 28 họ: S1, S1b, S2, S3, S3b, S4, S4b, S5, S6, S6b, S7, S8, S8b, S8c, S9 đến S17, S19 đến S23; mỗi họ có anchor, dải và biến thể |
 | Lỗi | 24 lỗi: F01 đến F08, F10 đến F25 (lane model, IMU, kênh, đồng hồ, ego-motion, LeadTarget...), có thể ghép và gắn vào sự kiện của planner |
 | Vehicle profile | 6: VP-0 đến VP-5 |
-| Đường | Tập con OpenDRIVE 1.8.1: đường cong, làn đổi bề rộng, vạch liền, đứt, kép, mép đường, rào chắn |
+| Đường | Tập con OpenDRIVE 1.8.1: đường cong, làn đổi bề rộng, vạch liền, đứt, kép, mép đường, rào chắn, ngã ba và ngã tư (mục 9.11) |
 | Kịch bản | Tập con OpenSCENARIO 1.3.1, một ego; mở rộng riêng bằng `pp:*` |
 | Vòng chạy | Vòng kín, vòng hở |
 | Workbench | Chạy một ca, mở lại ca của suite, phát lại, run con; so hai lần chạy suite hoặc hai campaign; campaign tới 40 run chạy qua một supervisor (mục 18, SIM-REQ-091 đến 096) |
@@ -155,7 +155,7 @@ Ngoài khả năng của công cụ:
 | Điều không hỗ trợ | Hệ quả cho kết luận |
 |---|---|
 | Xe giao thông phản ứng với xe thử | Không kết luận về tương tác hai chiều |
-| OpenSCENARIO đa ego, điều kiện phức tạp, nút giao | Chỉ ca viết trong tập con |
+| OpenSCENARIO đa ego, điều kiện phức tạp; ego rẽ ở nút giao | Chỉ ca viết trong tập con |
 | Chế độ thời gian thực nhiều tiến trình | Không kiểm jitter của hệ điều hành |
 | Chuyển tải, hệ treo, mặt đường gồ ghề, phanh gấp | Chỉ đúng ở a_y thấp của LCC, LKA, ELK (mục 9.1) |
 | Chấm lại từ MCAP | Chấm lại bằng chạy lại tất định |
@@ -193,10 +193,10 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Cấp LongitudinalPlan và tốc độ dọc cho LCC planner, đóng vòng dọc |
-| Giả định | Chế độ OFF, CRUISE, FOLLOW, CURVE_LIMIT; lệnh gia tốc nhỏ nhất của ba luật; gia tốc từ −3,0 đến +1,5 m/s², jerk ≤ 2,5 m/s³; không có AEB; chấp hành trễ 0,1 s và khâu bậc một τ = 0,3 s |
-| Nguồn tham số | Cấu trúc và khoảng thời gian bám 1,8 s theo ISO 15622:2018 6.1, 6.2; hệ số và giới hạn: nhóm tự thống nhất |
+| Giả định | Chế độ OFF, CRUISE, FOLLOW, CURVE_LIMIT; lệnh gia tốc nhỏ nhất của ba luật; tốc độ đặt hiệu lực không vượt tốc độ theo tầm nhìn (Software Qualification Test Specification 4.7); gia tốc từ −3,0 đến +1,5 m/s², jerk ≤ 2,5 m/s³; không có AEB; chấp hành trễ 0,1 s và khâu bậc một τ = 0,3 s |
+| Nguồn tham số | Cấu trúc và khoảng thời gian bám 1,8 s theo ISO 15622:2018 6.1, 6.2; tốc độ theo tầm nhìn khớp mốc của UN R157; hệ số và giới hạn: nhóm tự thống nhất |
 | Miền dùng | Chạy dọc đường của kịch bản; xe mục tiêu cùng chiều |
-| Verification | `tests/sim/stand_ins/test_acc.py` (10 test) |
+| Verification | `tests/sim/stand_ins/test_acc.py` (18 test) |
 | Validation | Chưa validation: stand-in theo đặc tả, không có khối thật để đối chiếu |
 
 ### 9.4 Tài xế và Chức năng ADAS chạy thử {#hb-model-adas}
@@ -264,6 +264,39 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Miền dùng | Lỗi trong danh mục F01 đến F25; không bao phủ lỗi chưa biết |
 | Verification | `fault_hits`: mỗi lượt ghi số lần lỗi thật sự được bơm; lỗi không được bơm thì criterion phụ thuộc thành `not_judged` (SIM-REQ-062); test `test_fault_never_injected_is_not_judged_as_passed` |
 | Validation | Không áp dụng: không phải mô hình vật lý; kiểm bằng `fault_hits` và `not_judged` |
+
+### 9.10 Điều phối khi làn kết thúc {#hb-model-lane-merge}
+
+| Mục | Thiết kế |
+|---|---|
+| Miền SIL | Đường có topology làn rõ ràng, ACC bật, định vị bản đồ lý tưởng. Nguồn bản đồ có tầm phủ cấu hình riêng và phát theo chu kỳ camera. |
+| Input | Cửa sổ topology, trạng thái camera và xe, ObjectList có bù ego-motion, phạm vi quan sát phía sau. Không giao tên ca hoặc ground truth traffic cho khối điều phối. |
+| Output | Một kế hoạch gồm path và gia tốc dọc. Harness chọn và cấp cả hai tại chu kỳ arbitration. Trạng thái, gia tốc thực và điểm dừng ghi trong replay. |
+| Quyền tác động | Phanh theo giới hạn quan sát khi ACC chạy. Chuẩn bị hoặc nhập ngang khi LCC được yêu cầu. Mô hình SIL biểu diễn thông báo bằng trạng thái chuẩn bị và phía xi-nhan. |
+| Phương án | Chọn tốc độ chuẩn bị, kiểm hình bao xe với hai làn, vạch cắt, chiều lưu thông và xe xung quanh. Nếu không có kế hoạch hợp lệ, giảm tốc trong phần hành lang còn dùng được. |
+| Giới hạn mô hình | Dự báo đối tượng theo vận tốc không đổi và giữ track trong cửa sổ mất khung ngắn. Mô hình chưa xác nhận với dữ liệu xe. |
+| Kiểm chứng | PP-TS-035. Bên chấm đo từ hình bao thân xe và đường thật qua hết lần nhập hoặc dừng. |
+
+| Calibration parameter | Giá trị khởi đầu | Nguồn |
+|---|---|---|
+| Thời gian báo hiệu | 3 s | UN R171 §6.2.7 |
+| Dự phòng sau khi nhập | 1 s | nhóm tự thống nhất |
+| Biên giữ làn và biên bám động | 0,10 m và tối đa 0,15 m | PP-SWR-063 và nhóm tự thống nhất |
+| Biên dự phòng dừng | 1 m | nhóm tự thống nhất |
+| Giới hạn gia tốc ngang và jerk ngang | 1,5 m/s² và 2,5 m/s³ | UN R171 §6.2.3 và mục tiêu SIL nhóm tự thống nhất |
+| Giới hạn gia tốc tổng | 3,4 m/s² | nhóm tự thống nhất |
+| Tuổi tối đa của cửa sổ bản đồ và vật thể | 250 ms | cùng miền tuổi quan sát của LaneModel và ObjectList |
+
+### 9.11 Giao lộ {#hb-model-junction}
+
+| Mục | Nội dung |
+|---|---|
+| Mục đích | Ca ego đi thẳng qua ngã tư (S44) |
+| Mô hình | Đường sinh từ `sim/world/junction_gen.py`; camera phát hiện vạch và gờ của cả bốn nhánh, ghép thành lane model; xe, người đi bộ theo kịch bản; đèn chỉ để log và hiển thị |
+| Mức lỗi | Mất phát hiện, nhiễu nhánh ngang, nhận nhầm vạch dừng, vạch qua đường, gờ cong; vạch cong theo gờ hoặc dải phân cách. Mọi mức: nhóm tự thống nhất |
+| Giới hạn | Che khuất 2D; người đi bộ vào ObjectList là vật thể nhỏ loại khác; xe đạp là xe hai bánh; bên chấm dùng mép đường của nhánh vào cho cả vùng giữa |
+| Verification | `tests/sim/test_junction.py`, `tests/eval/test_s44.py` |
+| Validation | Chưa validation: không có log camera thật ở giao lộ |
 
 ## 10. Criticality assessment {#hb-criticality}
 
@@ -491,4 +524,6 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-19 | Bản đầu: bố cục theo UN R171 Annex 5 §4.1; chín model và trạng thái validation; criticality, tool confidence; verification, sensitivity; 64 yêu cầu nền tảng (gồm so sánh và campaign của workbench) |
+| 1.0–1.1 | 2026-11-19–2026-11-26 | Bản đầu theo UN R171 Annex 5; mô tả model, validation, tool confidence và yêu cầu nền tảng; cập nhật ACC theo tầm nhìn (PP-TS-034). |
+| 1.2 | 2026-11-27 | Thêm mô hình điều phối nhập làn và giảm tốc trong SIL theo PP-TS-035. |
+| 1.3 | 2026-11-30 | Thêm mô hình giao lộ cho S44 |

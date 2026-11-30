@@ -1,0 +1,107 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="F28" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="F28.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Vào hầm: nhiễu tăng và tầm nhìn còn 40 m" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Ra hầm bị chói: mọi biên chỉ còn dự đoán 0,2 s rồi mất, tổng 0,8 s" />
+            <ParameterAssignment parameterRef="fault_kind" value="lose_all" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="0.8" />
+            <ParameterAssignment parameterRef="fault_lines" value="[0,1,2,3]" />
+            <ParameterAssignment parameterRef="fault_edges" value="[0,1]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.2" />
+            <ParameterAssignment parameterRef="fault_sigma_c0" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c1" value="0.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="second_enabled" value="false" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Bóng cầu vượt: vạch trái mất 0,3 s mỗi giây" />
+            <ParameterAssignment parameterRef="fault_kind" value="lose_line" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="4.0" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1]" />
+            <ParameterAssignment parameterRef="fault_edges" value="[]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c0" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c1" value="0.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="1.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.3" />
+            <ParameterAssignment parameterRef="second_enabled" value="false" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Nắng thấp chói thẳng: nhiễu tăng, tầm nhìn 20 m trong 2 s" />
+            <ParameterAssignment parameterRef="fault_kind" value="noise" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="2.0" />
+            <ParameterAssignment parameterRef="fault_lines" value="[0,1,2,3]" />
+            <ParameterAssignment parameterRef="fault_edges" value="[]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c0" value="0.075" />
+            <ParameterAssignment parameterRef="fault_sigma_c1" value="0.005" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="second_enabled" value="true" />
+            <ParameterAssignment parameterRef="second_kind" value="view_short" />
+            <ParameterAssignment parameterRef="second_value" value="20.0" />
+            <ParameterAssignment parameterRef="second_duration_s" value="2.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Vũng nước che: mất hai vạch làn mình 1,5 s" />
+            <ParameterAssignment parameterRef="fault_kind" value="lose_line" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="1.5" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1,2]" />
+            <ParameterAssignment parameterRef="fault_edges" value="[]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c0" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c1" value="0.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="second_enabled" value="false" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="f" />
+            <ParameterAssignment parameterRef="description" value="Vạch mòn: độ tin hai vạch làn mình giảm dần rồi mất" />
+            <ParameterAssignment parameterRef="fault_kind" value="fade_line" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="4.0" />
+            <ParameterAssignment parameterRef="fault_lines" value="[1,2]" />
+            <ParameterAssignment parameterRef="fault_edges" value="[]" />
+            <ParameterAssignment parameterRef="fault_value" value="3.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c0" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c1" value="0.0" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="second_enabled" value="false" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="g" />
+            <ParameterAssignment parameterRef="description" value="Mưa to: nhiễu tăng và tầm nhìn 30 m trong 4 s" />
+            <ParameterAssignment parameterRef="fault_kind" value="noise" />
+            <ParameterAssignment parameterRef="fault_duration_s" value="4.0" />
+            <ParameterAssignment parameterRef="fault_lines" value="[0,1,2,3]" />
+            <ParameterAssignment parameterRef="fault_edges" value="[]" />
+            <ParameterAssignment parameterRef="fault_value" value="0.0" />
+            <ParameterAssignment parameterRef="fault_sigma_c0" value="0.075" />
+            <ParameterAssignment parameterRef="fault_sigma_c1" value="0.005" />
+            <ParameterAssignment parameterRef="fault_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="fault_duty" value="0.5" />
+            <ParameterAssignment parameterRef="second_enabled" value="true" />
+            <ParameterAssignment parameterRef="second_kind" value="view_short" />
+            <ParameterAssignment parameterRef="second_value" value="30.0" />
+            <ParameterAssignment parameterRef="second_duration_s" value="4.0" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -27,7 +27,23 @@
     "S20",
     "S21",
     "S22",
-    "S23"
+    "S23",
+    "S29",
+    "S30",
+    "S31",
+    "S32",
+    "S33",
+    "S34",
+    "S35",
+    "S36",
+    "S37",
+    "S38",
+    "S39",
+    "S40",
+    "S41",
+    "S42",
+    "S43",
+    "S44"
   ],
   "faults": [
     "F01",
@@ -118,6 +134,15 @@
       "anchors": [
         "a"
       ]
-    }
-  }
+    },
+    "F24_road_edge": {
+      "fault": "F24",
+      "hosts": [["S20", "d", "elk_active"]],
+      "offsets_s": [0.2],
+      "anchors": ["b"]
+    },
+    "F26": {"hosts": [["S6", "a", "elk_active"]], "offsets_s": [0.2], "anchors": ["c"]},
+    "F02_elk": {"fault": "F02", "hosts": [["S7", "b", "elk_active"]], "offsets_s": [0.2], "anchors": ["a"]}
+  },
+  "open_loop": {"profile": "VP-0", "anchors": [["S1", "a"], ["S4", "a"], ["S7", "a"]]}
 }

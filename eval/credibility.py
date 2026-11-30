@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 
 from eval import checksum
+from eval.report_strings import translate
 from execution import bundle
 
 HANDBOOK = "docs/vi/simulation-handbook.md"
@@ -45,15 +46,16 @@ def simulator_info(git: dict | None = None) -> dict:
                        for m in MODELS]}
 
 
-def simulator_text(info: dict | None = None) -> str:
+def simulator_text(info: dict | None = None, *, lang="vi") -> str:
     if info is None:
         from eval import provenance  # Import muộn vì provenance cũng import mô-đun này.
         info = simulator_info(provenance.git_state())
     commit = (info.get("commit") or "")[:7]
-    version = (commit + ("-dirty" if info.get("dirty") else "")) if commit else "không có git"
+    version = (commit + ("-dirty" if info.get("dirty") else "")) if commit else translate(lang, "không có git")
     models = info.get("models") or []
-    validated = [m["name"] for m in models if m.get("validated")]
-    state = (f"{len(validated)}/{len(models)} model đã validation" if validated
-             else f"chưa model nào trong {len(models)} model được validation với dữ liệu thật")
-    return (f"commit {version} (simulator và bên chấm), {info.get('checksum_version')}, {info.get('bundle_schema')}; "
-            f"{state} (Simulation Handbook mục 9, 15)")
+    validated = sum(bool(m.get("validated")) for m in models)
+    state = (translate(lang, "{validated}/{total} model đã validation", validated=validated, total=len(models)) if validated
+             else translate(lang, "chưa model nào trong {total} model được validation với dữ liệu thật", total=len(models)))
+    return translate(lang,
+                     "commit {version} (simulator và bên chấm), {checksum}, {schema}; {state} (Simulation Handbook mục 9, 15)",
+                     version=version, checksum=info.get("checksum_version"), schema=info.get("bundle_schema"), state=state)

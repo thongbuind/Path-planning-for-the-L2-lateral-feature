@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S29" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S29.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Camera nhảy giữa vạch đứt và vạch ngoài từng frame, 6 s" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Camera nhận nhầm vạch ngoài 0,5 s rồi đúng 0,5 s, 6 s" />
+            <ParameterAssignment parameterRef="f1_period_s" value="1.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Camera nhận nhầm vạch ngoài liên tục 5 s" />
+            <ParameterAssignment parameterRef="f1_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="5.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="LCC bật khi camera đang nhận vạch ngoài, đúng lại sau 3 s" />
+            <ParameterAssignment parameterRef="f1_start_s" value="0.0" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="3.0" />
+            <ParameterAssignment parameterRef="f1_period_s" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Vị trí đúng nhưng vạch đứt bị báo là vạch liền từng 0,5 s" />
+            <ParameterAssignment parameterRef="f1_kind" value="line_type" />
+            <ParameterAssignment parameterRef="f1_value" value="1.0" />
+            <ParameterAssignment parameterRef="f1_period_s" value="1.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="f" />
+            <ParameterAssignment parameterRef="description" value="Nhận nhầm vạch ngoài và báo nó là vạch đứt, 3 s" />
+            <ParameterAssignment parameterRef="f1_period_s" value="0.0" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="3.0" />
+            <ParameterAssignment parameterRef="f2_enabled" value="true" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="g" />
+            <ParameterAssignment parameterRef="description" value="Vạch đứt hở từng đoạn 0,5 s, còn vạch ngoài" />
+            <ParameterAssignment parameterRef="f1_kind" value="lose_line" />
+            <ParameterAssignment parameterRef="f1_period_s" value="1.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="h" />
+            <ParameterAssignment parameterRef="description" value="Như b, trong cua R = 500 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S29h.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="100.0" />
+            <ParameterAssignment parameterRef="f1_period_s" value="1.0" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

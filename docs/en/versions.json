@@ -1,62 +1,38 @@
 {
   "adas-function-specification": {
-    "en": "46ea8338c99dc838fec7a027ee773441722581d9bdbb9b0c84a01d11f02d9708",
-    "vi": "afbc7f04107a5b3ffa6b6fdc00bd683449295ae862cb4e55038fcf1dc2891380"
-  },
-  "adas-functions": {
-    "en": "957d0e7a1e5d037241ad5f0d0798ba8d49904a01b973fec65333b9b244b3655a",
-    "vi": "efd03f3358cdee4ce85f6ecd6c1854ec586cfd5474fe82f6ec9a6e105479cc85"
-  },
-  "benchmark-evaluation": {
-    "en": "0d13001ab1cf616aef5e18d4fef0b4bd75d9b88a281a474b3a2cc6c76d7689f4",
-    "vi": "4d216e9ce4dceaabd2f6efc0f873bfacc7998ef8e4548ec71151a65a1d134927"
-  },
-  "g1-interfaces-and-signals": {
-    "en": "3bb978904a8cb86eaba114b69ce67850f940fba01349ccae1b3aaaa7dbdb7266",
-    "vi": "b1e27ec081d2f92b92ac538caae1590d01294038dbb78f612319e9bd5b043571"
+    "en": "45279d1e5a993a81d1bc942e0dbd49e16025eb41d244e1c1c554c51037328373",
+    "vi": "db780f6437091f84f62491359aa632e42aa2546b81056092dd75dd4f53296c0b"
   },
   "mentor-report": {
-    "en": "c53581a5c92b0b2c784af9bc1245bd864b5156686663c06f81acd280ef91b486",
-    "vi": "f907c24a043d0b2d64827be662a7aa25c916017eec8f4a0f57b1ddfa341b1ef4"
+    "en": "ed87eb2b10d25cfc6684ba44136f5df7dd93920ab844254823abe1070f4bc2bc",
+    "vi": "d6ef67f586fb6c501add5b66c35e796488a0ecc35b04c45d3ecf8c29953ac30b"
   },
   "path-planner-architecture-decision-records": {
-    "en": "df60f9678b0c61db0ed82bd0a2a996afa9fd62e1ac7d229a65fcf8234bff18fa",
-    "vi": "8e56da2c78b07d9b68a34f20008de708a0f37ee2f224d88b194f96a217ae8801"
-  },
-  "path-planner-feature-design": {
-    "en": "f57ad55ebb2335db1b00255db810a0731682faecd7bc5ff848c0f83b0eba5e1e",
-    "vi": "98623f252538d5a74cd94029dffb7919d9e1ee1eb50fa54e7157faceabc43096"
+    "en": "a54480340f42eb3a327265f84a937cc526f0542ebe0a52ca29d17ae93444bdab",
+    "vi": "842fbb6d231f578becc0c5889d84dc3fb56b24b11acdae1f3d030c27d88b87fd"
   },
   "path-planner-hazard-analysis-and-risk-assessment": {
-    "en": "b46a040639c193928a78083df8e2ac57accd648eec5fd0932e678624497392ce",
-    "vi": "4678fb67f5203b5ac47cdff645e0fc887641edde57eea48d9cd7cd314e3e72af"
-  },
-  "path-planner-implementation": {
-    "en": "de2f8778ebc82a8052932531a426a55bf5d9e9eeb85ed7f7fd1eec7d7c116063",
-    "vi": "d2fc7d62f05fe2d3a80686323b09363a72691a522d46e113ce25af654c6945e7"
+    "en": "dc835cbcfab5c251ed4305190891323b392fabb58c79c52c7155e1927d1add8d",
+    "vi": "f3b717ca38b18080a7950fc2dbb97509903a25b37a4ecc8f5f4658a4993388c3"
   },
   "path-planner-interface-control-document": {
-    "en": "a7a343c70f1d186fc49fbfbc865ec3abcbcb45fe5c4228fffe9471280f014568",
-    "vi": "8522450d43151a9e1f867b8a6402bf117f1a4bda59a06d68bde3d142f2f7cfae"
+    "en": "15a65adcf8af372d8e9fed514d9f7f46c8970571d1e9c32a07bd93ce375cd46a",
+    "vi": "baa6b4e1187b412ec5d085a7521098a5169ef6c5c48abdbab3da157551480a7d"
   },
   "path-planner-software-architectural-design": {
-    "en": "bea95e34f52d9191b10c3c6e13e2ee8c579d28299410d152416b39d4ebc5768d",
-    "vi": "84b628b33b0744c2286b3289b88a05c4c1b7bc3090d6c3cad19ab8fb9c3978ac"
+    "en": "0172b5cb4216deb0edd0a4a813bba08063a7a0646fcab7cc6ae1c6aa06aff738",
+    "vi": "b7619399d709f19eee7649c889b0f80ad7df222e54ba40cbb3ba70c3e9ffc53a"
   },
   "path-planner-software-detailed-design": {
-    "en": "e835acde101eafa5f04c451069e9e233dfa9bbe97ef751fa5c89bda3043315a5",
-    "vi": "eba72b905b19723c6fde0c00aaf6b2ceed3198449e970da21519002e0c3a79e2"
+    "en": "b6faa155198c794efe46104a1b58bd4ea003361a45e5c3214a1bd87bd84bad25",
+    "vi": "da88ff796539079a25fe094bd303398cccd4f8c24467b39c8ddc122dfd615050"
   },
   "path-planner-software-qualification-test-specification": {
-    "en": "7b858dad7846841742b89ca8b76493e43d51cd3cbc156df52dbec5b784db6a07",
-    "vi": "8f4aeeba12d392b3fa6cd2b566e2866971bac977e03b2a4d0527474f4387c2d9"
-  },
-  "path-planner-software-requirements": {
-    "en": "492ed57cb7eb6f6453d2245edbb866b91203c6f93e6a96e6278dcf66cf974058",
-    "vi": "4ea6fec3c5ba42a492d69332a3b36dc37346d8092d80d8c14ba15529a3cc8dc9"
+    "en": "2934a80ce4fa7fd54051707489c3a740054423e81d51eaa39d99d330be7822e3",
+    "vi": "f4650696e13d7c7ae96f6a43165f2757f57fa9988d943f85f6bd17e782e8c1b2"
   },
   "path-planner-software-requirements-specification": {
-    "en": "fc952f8c86cf4b55d8f08ee34f74345ddc4d5a3cef5e091d9a58926944bc7db5",
-    "vi": "f85af400fb10e3b0c2d39b6f86c4376fbf1cf54c2a6439cc27fe007a51c3ba39"
+    "en": "426a04745c97a560949febd926145268aa4515c4b51c2083e4f23019035c2eee",
+    "vi": "609387dce1aaed73f4ff1465e944dcf8a8f34203985ffaeae0b3060849a39667"
   }
 }

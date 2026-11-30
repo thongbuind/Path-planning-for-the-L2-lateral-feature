@@ -274,12 +274,6 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.0 | 2026-11-10 | Refactor thành Architecture Decision Records, baseline BL1. Mọi quyết định là đã quyết; PP-ADR-008 giới hạn offset theo khoảng trống thật; PP-ADR-009 dùng `T_coast` ≤ 1 s; thêm PP-ADR-012; bỏ nhãn trạng thái và việc mở |
-| 1.1 | 2026-11-10 | Thêm PP-ADR-013: planner là thư viện C11 có API C, tách adapter theo nền tảng |
-| 1.2 | 2026-11-10 | Thêm PP-ADR-014: planner tự tính trạng thái ngang; PP-ADR-005 bị thay |
-| 1.3 | 2026-11-11 | PP-ADR-008 chọn C thay B: dời theo khoảng hở tới xe lớn so với `gap_truck_min` |
-| 1.4 | 2026-11-12 | Thêm PP-ADR-015 về pha riêng cho LKA và ELK trong PathStatus |
-| 1.5 | 2026-11-16 | PP-ADR-004 chọn D thay C: trộn path cũ và trạng thái đo theo độ lệch. Lý do: PP-TS-021 (20261116-1748-study-PP-TS-021-8726b80); với C, xe đứng sát dưới `stitch_reset` và controller kéo thêm a_y (PP-PR-056); ngưỡng nhỏ thì path đổi qua lại mỗi chu kỳ |
-| 1.6 | 2026-11-17 | PP-ADR-004: hệ quả lúc LKA, ELK bắt đầu theo SRS 1.23 (PP-PR-062) |
-| 1.7 | 2026-11-18 | Thêm PP-ADR-016 đến 020: tách hai planner, giữ LKA và ELK riêng, bám xe trước, hành lang can thiệp, dời 10 cm (thay một phần PP-ADR-008); PP-ADR-015 chuyển sang InterventionStatus. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24) |
+| 1.0–1.4 | 2026-11-10–2026-11-12 | Baseline BL1; bổ sung quyết định về C11, trạng thái ngang và pha LKA/ELK; điều chỉnh cách dời tâm (PP-ADR-008, 013–015). |
+| 1.5–1.7 | 2026-11-16–2026-11-18 | Điều chỉnh stitching và bắt đầu can thiệp (PP-TS-021, PP-PR-056, 062); quyết định tách hai planner, bám xe và hành lang can thiệp theo mentor (PP-ADR-016–020). |
 | 1.8 | 2026-11-18 | Thêm PP-ADR-021; PP-ADR-019: hành lang lọc nhiễu, biên dịch vào cần giữ `corridor_toward`. Lý do: PP-TS-026, PP-PR-071, 072 |

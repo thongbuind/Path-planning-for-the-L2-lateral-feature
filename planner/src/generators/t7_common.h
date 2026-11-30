@@ -7,7 +7,6 @@
 #include <stdint.h>
 
 #include "generators/pp_t7_input.h"
-#include "generators/qp.h"
 #include "pp_calibration.h"
 #include "pp_path.h"
 
@@ -17,8 +16,5 @@
 bool pp_t7_quintic_search(const pp_calibration_t *cal, const pp_t7_input_t *in, pp_lateral_path_t *lateral,
                           pp_trajectory_point_t points[PP_TRAJECTORY_POINTS], pp_ref_samples_t *samples,
                           uint32_t *tries);
-
-/* Dựng bài toán QP jerk từ input: hành lang, độ cong, tốc độ trên t_1 tới t_30 và path cũ chiếu lên ref. */
-void pp_t7_qp_problem(const pp_calibration_t *cal, const pp_t7_input_t *in, pp_qp_problem_t *pb);
 
 #endif

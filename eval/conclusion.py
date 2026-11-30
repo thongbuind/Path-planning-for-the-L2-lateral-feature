@@ -12,7 +12,12 @@ def _row(level, requirement, run, *, first_fail_s=None, value=None, limit="", te
     return {"level": level, "requirement": requirement,
             "safety_goals": severity.safety_goals(requirement), "case": run.get("case"),
             "profile": run.get("profile"), "seed": run.get("seed"), "first_fail_s": first_fail_s,
-            "value": value, "limit": limit, "text": text, "mcap": run.get("mcap"), "rerun": run.get("rerun")}
+            "value": value, "limit": limit, "text": text, "mcap": run.get("mcap"), "rerun": run.get("rerun"),
+            "over_sight_share": _over_sight(run)}
+
+
+def _over_sight(run) -> float:
+    return float((run.get("result") or {}).get("info", {}).get("over_sight_share", 0.0))
 
 
 def _level(requirement: str) -> str | None:
@@ -59,6 +64,15 @@ def run_failures(run: dict) -> tuple[list[dict], list[dict], list[str]]:
     return inside, outside, not_judged
 
 
+def system_failures(run: dict) -> list[dict]:
+    """Trượt ADAS-LE của hệ thống. Không tính vào mức lỗi hay kết luận của planner, nhưng luôn hiện."""
+    if run.get("execution") or run.get("error"):
+        return []
+    return [{"requirement": s["requirement"], "case": run.get("case"), "profile": run.get("profile"),
+             "seed": run.get("seed"), "first_fail_s": s.get("first_fail_s"), "text": s["text"],
+             "mcap": run.get("mcap")} for s in (run.get("result") or {}).get("system", [])]
+
+
 def b0_failures(b0: dict) -> list[dict]:
     run = {"case": "B0", "profile": None, "seed": None}
     return [_row(severity.BLOCKER, c["id"], run, text=f"{c.get('title', '')}: {c['detail']}".strip(": "))
@@ -67,8 +81,9 @@ def b0_failures(b0: dict) -> list[dict]:
 
 def conclude(runs: list[dict], b0: dict | None = None) -> dict:
     failures = b0_failures(b0) if b0 else []
-    outside, not_judged = [], []
+    outside, not_judged, system = [], [], []
     for run in runs:
+        system += system_failures(run)
         i, o, n = run_failures(run)
         failures += i
         outside += o
@@ -83,7 +98,9 @@ def conclude(runs: list[dict], b0: dict | None = None) -> dict:
             "b0_blocked": bool(b0 and b0["blocked"]),
             "runs": len(runs),
             "counts": {lv: sum(f["level"] == lv for f in failures) for lv in LEVELS},
-            "failures": failures, "out_of_scope": outside, "not_judged": not_judged}
+            "over_sight_runs": sum(_over_sight(r) > 0 for r in runs),
+            "failures": failures, "out_of_scope": outside, "not_judged": not_judged,
+            "system_failures": system, "system_failed_runs": len({(f["case"], f["seed"]) for f in system})}
 
 
 def _fmt(value) -> str:
@@ -106,24 +123,39 @@ def markdown(c: dict, planner: str = "", simulator: str | None = None) -> list[s
               + (f"; {len(c['not_judged'])} ca không được chấm" if c["not_judged"] else ""),
               "- Kết luận chỉ đúng trong phạm vi đã thử, không phải bằng chứng an toàn "
               "(Software Qualification Test Specification 3)."]
+    if c.get("system_failures"):
+        lines.append(f"- Trượt cấp hệ thống (ADAS-LE, hết làn): {len(c['system_failures'])} lỗi ở "
+                     f"{c['system_failed_runs']} lần chạy; không tính vào kết luận của planner.")
+    if c.get("over_sight_runs"):
+        flagged = sum(f.get("over_sight_share", 0) > 0 for f in c["failures"])
+        lines.append(f"- LCC lái quá tốc độ theo tầm nhìn (Software Qualification Test Specification 4.7): "
+                     f"{c['over_sight_runs']} lần chạy; {flagged} lỗi trượt nằm trong các lần đó.")
     if c["b0_blocked"]:
         lines.append("- B0 trượt C1 hoặc C2: không chạy bộ khác.")
     head = ("| Requirement | Safety goal | Ca | Profile | Seed | Trượt đầu tiên [s] | Giá trị | Ngưỡng | "
-            "Chi tiết | MCAP |")
+            "Quá tầm nhìn | Chi tiết | MCAP |")
     for level in LEVELS:
         rows = [f for f in c["failures"] if f["level"] == level]
         if not rows:
             continue
-        lines += ["", f"## Trượt {level}", "", head, "|---|---|---|---|---|---|---|---|---|---|"]
+        lines += ["", f"## Trượt {level}", "", head, "|---|---|---|---|---|---|---|---|---|---|---|"]
         for f in rows:
             lines.append(f"| {f['requirement']} | {', '.join(f['safety_goals']) or '—'} | {_fmt(f['case'])} | "
                          f"{_fmt(f['profile'])} | {_fmt(f['seed'])} | {_fmt(f['first_fail_s'])} | "
-                         f"{_fmt(f['value'])} | {f['limit'] or '—'} | {f['text'].replace('|', '/')} | "
-                         f"{f['mcap'] or '—'} |")
+                         f"{_fmt(f['value'])} | {f['limit'] or '—'} | "
+                         f"{format(f.get('over_sight_share', 0), '.0%') if f.get('over_sight_share') else '—'} | "
+                         f"{f['text'].replace('|', '/')} | {f['mcap'] or '—'} |")
     if c["not_judged"]:
         lines += ["", "## Ca không được chấm", "", "| Ca | Seed | Lý do |", "|---|---|---|"]
         lines += [f"| {n['case']} | {_fmt(n['seed'])} | {n['text'].splitlines()[0].replace('|', '/')} |"
                   for n in c["not_judged"]]
+    if c.get("system_failures"):
+        lines += ["", "## Trượt cấp hệ thống (ADAS-LE), không tính vào kết luận của planner", "",
+                  "| Requirement | Ca | Profile | Seed | Trượt đầu tiên [s] | Chi tiết | MCAP |",
+                  "|---|---|---|---|---|---|---|"]
+        lines += [f"| {f['requirement']} | {_fmt(f['case'])} | {_fmt(f['profile'])} | {_fmt(f['seed'])} | "
+                  f"{_fmt(f['first_fail_s'])} | {f['text'].replace('|', '/')} | {f['mcap'] or '—'} |"
+                  for f in c["system_failures"]]
     if c["out_of_scope"]:
         lines += ["", "## Trượt ngoài phạm vi chấm của ca (thông tin, không tính vào kết luận)", "",
                   "| Mức | Requirement | Ca | Seed | Giá trị | Ngưỡng |", "|---|---|---|---|---|---|"]

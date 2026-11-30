@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from eval import conclusion, report_html, run_full
+from eval import conclusion, credibility, report_html, run_full
 
 
 def _case(cid, family, profile="VP-0"):
@@ -57,6 +57,26 @@ def test_aspect_verdict_from_failure_levels(tmp_path):
     blocker = report_html.aspect_stats([_record("c1", ["B1"], failed=["PP-SWR-051"]), _record("c2", ["B1"])])
     assert blocker["verdict"] == conclusion.BLOCKED and blocker["passed"] == 1 and blocker["runs"] == 2
     assert report_html.aspect_stats([_record("c1", ["B1"])])["verdict"] == conclusion.NO_BLOCKER
+
+
+def test_overview_shows_passing_runs_over_executed_runs(tmp_path):
+    folder = tmp_path / "s"
+    passed = _record("passed", ["B1", "B5"], failed=["PP-SWR-051"])
+    passed["scope"] = ["PP-SWR-001"]
+    failed = _record("failed", ["B1"], failed=["PP-SWR-051"])
+    unchecked = _record("unchecked", ["B1"])
+    unchecked["result"]["issues"].append({"kind": "not_judged", "text": "Missing evidence"})
+    error = {"case": "error", "seed": 1, "aspects": ["B1"], "labels": {}, "error": "Evaluator error"}
+    cases = [_case(cid, "S1") for cid in ("passed", "failed", "unchecked", "error", "pending")]
+    _suite(folder, [passed, failed, unchecked, error], cases)
+
+    for lang, label in [("vi", "lần chạy đạt / tổng số lần chạy"), ("en", "passing runs / total runs")]:
+        html = report_html.write(folder, lang=lang).read_text(encoding="utf-8")
+        overview = html.split('<section class="page" id="overview">', 1)[1].split("</section>", 1)[0]
+        assert f"<b>1 / 4</b><br>{label}" in overview
+        b1_tile = overview.split('href="#B1"', 1)[1].split("</a>", 1)[0]
+        assert "<strong>1 / 4</strong>" in b1_tile
+        assert "runs with data" not in b1_tile and "lần chạy đã có dữ liệu" not in b1_tile
 
 
 def test_stopped_suite_still_reports(tmp_path):
@@ -131,6 +151,40 @@ def test_units_and_observed_behavior_survive_slimming():
     assert result["_behavior"][0]["passed"] is True
 
 
+@pytest.mark.parametrize(
+    "lang, legend_title, controls_title, refusal_label",
+    [
+        ("vi", "Chú giải", "Ca không bơm lỗi", "Từ chối vào FOLLOW khi thiếu điều kiện"),
+        ("en", "Legend", "Cases without fault injection", "Refuse FOLLOW when a condition is unmet"),
+    ],
+)
+def test_b4_b5_legends_cover_the_codes_used_on_each_page(tmp_path, lang, legend_title, controls_title, refusal_label):
+    folder = tmp_path / "s"
+    records = [
+        _record("injected", ["B4"], failed=["PP-SWR-051"]),
+        _record("control", ["B4", "B5"], failed=["PP-SWR-171"]),
+        _record("second", ["B5"], failed=["PP-SWR-171"]),
+    ]
+    cases = [_case("injected", "F01"), _case("control", "S22"), _case("second", "S10"), _case("pending", "F02")]
+    _suite(folder, records, cases)
+    html = report_html.write(folder, lang=lang).read_text(encoding="utf-8")
+
+    b4 = html.split('<section class="page" id="B4">', 1)[1].split("</section>", 1)[0]
+    summary, legend = b4.split('<div class="card fit"', 1)
+    assert f"<h3>{controls_title}</h3>" in summary
+    assert "<td>F01</td>" in summary and "<td>S22: " in summary
+    assert f"<h3>{legend_title}</h3>" in legend
+    assert ">F01</b>" in legend and ">F02</b>" in legend and ">051</b>" in legend
+
+    b5 = html.split('<section class="page" id="B5">', 1)[1].split("</section>", 1)[0]
+    summary, legend = b5.split('<div class="card fit"', 1)
+    assert "#PP-SWR-089" in summary and "#requirements" in summary
+    assert re.search(r"<th[^>]*>S10</th><th[^>]*>S22</th>", summary)
+    assert f"<h3>{legend_title}</h3>" in legend
+    assert ">S22</b>" in legend and ">089</b>" in legend and ">171</b>" in legend
+    assert refusal_label in legend
+
+
 def test_profile_comparison_uses_parameters_and_seed():
     a = {"_case":_case("a", "S1", "VP-0"), "seed":1}
     b = {"_case":_case("b", "S1", "VP-1"), "seed":1}
@@ -173,7 +227,7 @@ def test_comfort_chart_displays_scenario_name():
 def test_english_report_localizes_legacy_run_data(tmp_path):
     folder = tmp_path / "s"
     case = _case("c1", "S1")
-    record = _record("c1", ["B1", "B6"], failed=["PP-SWR-051"])
+    record = _record("c1", ["B1", "B2", "B6"], failed=["PP-SWR-051"])
     record["result"]["targets"] = [{"id": "PP-SWR-004", "value": 0.5, "unit": "rad/s",
                                      "metric": "Tốc độ quay vô lăng RMS khi HWA lái, vòng kín"}]
     _suite(folder, [record], [case])
@@ -181,7 +235,12 @@ def test_english_report_localizes_legacy_run_data(tmp_path):
     checks = json.loads(b0.read_text())
     checks["checks"][1]["detail"] = "longitudinal_plan đầu cao của dải: chu kỳ 0: acceleration = inf"
     b0.write_text(json.dumps(checks), encoding="utf-8")
+    manifest = folder / "manifest.json"
+    provenance = json.loads(manifest.read_text())
+    provenance["simulator"] = credibility.simulator_info({"commit": "abcdef0123456789"})
+    manifest.write_text(json.dumps(provenance), encoding="utf-8")
 
+    vi = report_html.write(folder).read_text(encoding="utf-8")
     out = report_html.write(folder, lang="en")
     main = out.read_text(encoding="utf-8")
     details = out.with_name("report-en-details.html").read_text(encoding="utf-8")
@@ -191,7 +250,19 @@ def test_english_report_localizes_legacy_run_data(tmp_path):
     assert '✕ Fail' in main and 'report-en-details.html#C2.robust' in main
     assert 'longitudinal_plan upper range endpoint: cycle 0: acceleration = inf' in details
     assert 'RMS steering wheel rate [rad/s]' in main and '0.5 rad/s' in main
+    assert 'Tốc độ quay vô lăng RMS [rad/s]' in vi
+    assert vi.count('class="regulatory-summary"') == main.count('class="regulatory-summary"') == len(report_html.DOCS)
+    assert 'The vehicle stays in its lane and remains stable.' in main
+    assert 'Commit abcdef0 (simulator and evaluator)' in main and 'ACC stand-in' in main
+    assert 'href="generation.json">Source case manifest</a>' in details
+    assert '&quot;description&quot;: &quot;x&quot;' in details
     assert 'id="PP-SWR-156"' in details and 'id="run-c1-1"' in details
+
+
+def test_regulatory_case_selection_agrees_between_languages():
+    vi = [(t["docs"], t["refs"]) for t in report_html.regulatory_tests("vi")]
+    en = [(t["docs"], t["refs"]) for t in report_html.regulatory_tests("en")]
+    assert vi == en
 
 
 def test_one_colour_set():

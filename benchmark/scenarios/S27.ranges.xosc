@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S27" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S27.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="second_s_m">
+        <DistributionRange stepWidth="2.0">
+          <Range lowerLimit="52.0" upperLimit="58.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="lead_lat_start_s">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="3.25" upperLimit="3.45" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="lead_lat_duration_s">
+        <DistributionRange stepWidth="0.1">
+          <Range lowerLimit="1.6" upperLimit="1.9" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

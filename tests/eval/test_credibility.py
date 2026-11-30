@@ -53,3 +53,18 @@ def test_handbook_lists_every_requirement_with_a_status():
     rows = re.findall(r"^\| (SIM-REQ-\d{3}) \|.*\| (Đạt|Một phần|Chưa làm) \|", text, re.M)
     assert len({r[0] for r in rows}) == 64 and len(rows) == 64
     assert "<<" not in text, "placeholder left in the handbook"
+
+
+def test_suite_report_uses_start_state_and_notes_a_change(tmp_path, monkeypatch):
+    from eval import provenance, suite
+    start = {"commit": "a" * 40, "dirty": False}
+    manifest = {"git": start, "simulator": credibility.simulator_info(start)}
+    # Lúc ghi báo cáo cây đã đổi: nếu đọc lại git thì dòng simulator sẽ thành -dirty.
+    monkeypatch.setattr(provenance, "git_state", lambda: {"commit": "a" * 40, "dirty": True})
+    suite.write_report(tmp_path, [], None, "lib", manifest=manifest, end_git=provenance.git_state())
+    text = (tmp_path / "report.md").read_text(encoding="utf-8")
+    sim = next(line for line in text.splitlines() if line.startswith("- Simulator: "))
+    assert "aaaaaaa" in sim and "-dirty" not in sim
+    assert "trạng thái git đổi trong lúc chạy" in text
+    suite.write_report(tmp_path, [], None, "lib", manifest=manifest, end_git=start)
+    assert "đổi trong lúc chạy" not in (tmp_path / "report.md").read_text(encoding="utf-8")

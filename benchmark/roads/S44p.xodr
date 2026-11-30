@@ -1,0 +1,2200 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="8" name="junction" version="1.0" date="2026-11-30T00:00:00" north="0.0" south="0.0" east="0.0" west="0.0" vendor="Path Planner" />
+  <road name="leg S" length="327.5" id="1" junction="-1" rule="RHT">
+    <link>
+      <successor elementType="junction" elementId="100" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="0.0" y="-350.0" hdg="1.5707963267948966" length="327.5">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <left>
+          <lane id="1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="-0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </left>
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0.0" type="solid solid" weight="standard" color="yellow" width="0.15" />
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="322.3" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="322.3" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="322.3" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+    <objects>
+      <object id="1_1" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="1_2" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="-10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="-10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="1_3" name="curbReturn" type="barrier" s="327.5" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="6.429395695523604e-16" v="-10.5" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.49589969098576314" v="-10.510250899352387" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="0.9909521456679868" v="-10.540986083919961" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="1.4843115752321736" v="-10.59215304315546" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="1.9751350833688093" v="-10.663664359167331" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="2.4625841063476135" v="-10.755397856071745" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="2.945825845689591" v="-10.867196808728034" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="3.4240346909892674" v="-10.998870210500968" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="3.8963936304562035" v="-11.150193099592384" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.362095646765963" v="-11.320906943384653" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="4.820345095835635" v="-11.51072008013931" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="5.270359066168447" v="-11.719308217296254" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="5.711368716444885" v="-11.946314985522132" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="6.142620589075215" v="-12.19135254756138" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="6.563377897469123" v="-12.454002260849657" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="6.972921784823261" v="-12.733815392757661" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="7.370552552276016" v="-13.030313887243278" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="7.755590854331291" v="-13.342991181602322" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="8.127378859508893" v="-13.671313071922421" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="8.485281374238571" v="-14.01471862576143" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="8.828686928077582" v="-14.372621140491109" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="9.15700881839768" v="-14.744409145668708" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="9.469686112756724" v="-15.129447447723987" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="9.766184607242343" v="-15.527078215176742" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="10.045997739150346" v="-15.93662210253088" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="10.308647452438622" v="-16.357379410924786" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="10.553685014477871" v="-16.78863128355512" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="10.78069178270375" v="-17.229640933831558" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="10.98927991986069" v="-17.679654904164366" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="11.179093056615349" v="-18.137904353234042" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="11.349806900407618" v="-18.603606369543797" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="11.501129789499034" v="-19.075965309010737" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="11.632803191271966" v="-19.55417415431041" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="11.744602143928256" v="-20.037415893652387" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="11.83633564083267" v="-20.52486491663119" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="11.907846956844542" v="-21.015688424767827" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="11.95901391608004" v="-21.509047854332014" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="11.989749100647614" v="-22.00410030901424" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="12.000000000000002" v="-22.5" z="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="1_4" name="curbReturn" type="barrier" s="327.5" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="-6.429395695523604e-16" v="10.5" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.49589969098575826" v="10.510250899352387" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="0.9909521456679891" v="10.540986083919961" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="1.4843115752321687" v="10.59215304315546" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="1.9751350833688044" v="10.663664359167331" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="2.4625841063476126" v="10.755397856071745" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="2.94582584568959" v="10.867196808728036" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="3.424034690989262" v="10.998870210500968" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="3.8963936304562017" v="11.150193099592384" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.362095646765957" v="11.320906943384653" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="4.820345095835633" v="11.510720080139311" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="5.270359066168445" v="11.719308217296254" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="5.71136871644488" v="11.94631498552213" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="6.14262058907521" v="12.191352547561378" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="6.563377897469121" v="12.454002260849657" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="6.972921784823257" v="12.73381539275766" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="7.3705525522760125" v="13.030313887243278" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="7.755590854331289" v="13.342991181602322" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="8.127378859508893" v="13.671313071922421" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="8.48528137423857" v="14.014718625761429" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="8.828686928077579" v="14.372621140491107" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="9.157008818397676" v="14.744409145668708" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="9.46968611275672" v="15.129447447723987" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="9.766184607242337" v="15.52707821517674" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="10.04599773915034" v="15.936622102530876" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="10.308647452438619" v="16.357379410924786" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="10.553685014477868" v="16.788631283555116" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="10.780691782703745" v="17.229640933831554" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="10.989279919860687" v="17.679654904164366" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="11.179093056615345" v="18.13790435323404" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="11.349806900407614" v="18.603606369543797" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="11.50112978949903" v="19.075965309010737" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="11.632803191271963" v="19.55417415431041" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="11.744602143928253" v="20.037415893652387" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="11.836335640832667" v="20.524864916631188" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="11.907846956844539" v="21.015688424767827" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="11.959013916080037" v="21.50904785433201" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="11.989749100647611" v="22.00410030901424" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="11.999999999999998" v="22.5" z="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="1_5" name="crosswalk" type="crosswalk" s="327.5" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="-4.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="-4.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="0.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="-4.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="0.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-4.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="0.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-4.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="0.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="-4.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="0.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-4.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="0.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-4.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="0.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-4.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="-4.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="-4.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="-4.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="-4.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="0.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="-4.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="0.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="-4.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="0.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="-4.0" v="9.6" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="0.0" v="9.6" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="2" />
+            <cornerReference id="3" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="4" />
+            <cornerReference id="5" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="6" />
+            <cornerReference id="7" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="8" />
+            <cornerReference id="9" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="10" />
+            <cornerReference id="11" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="12" />
+            <cornerReference id="13" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="14" />
+            <cornerReference id="15" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="16" />
+            <cornerReference id="17" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="18" />
+            <cornerReference id="19" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="20" />
+            <cornerReference id="21" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="22" />
+            <cornerReference id="23" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="24" />
+            <cornerReference id="25" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="26" />
+            <cornerReference id="27" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="28" />
+            <cornerReference id="29" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="30" />
+            <cornerReference id="31" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="32" />
+            <cornerReference id="33" />
+          </marking>
+        </markings>
+      </object>
+      <object id="1_6" name="stopLine" type="roadMark" s="322.15" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="0.0" v="-0.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.0" v="-10.5" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.3" lineLength="10.5" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+        </markings>
+      </object>
+    </objects>
+    <signals>
+      <signal id="sg1" name="signal" s="322.15" t="-11.0" zOffset="4.0" dynamic="yes" orientation="+" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
+    </signals>
+  </road>
+  <road name="leg E" length="327.5" id="2" junction="-1" rule="RHT">
+    <link>
+      <predecessor elementType="junction" elementId="100" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="0.0" hdg="0.0" length="327.5">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <left>
+          <lane id="1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="5.199999999999999" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="5.199999999999999" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="5.199999999999999" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="-0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+        </left>
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="solid solid" weight="standard" color="yellow" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="-3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+    <objects>
+      <object id="2_1" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="2_2" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="-10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="-10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="2_3" name="crosswalk" type="crosswalk" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="0.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="4.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="0.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="4.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="0.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="4.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="0.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="4.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="0.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="0.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="4.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="0.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="4.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="0.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="4.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="4.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="4.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="4.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="4.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="0.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="4.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="0.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="4.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="0.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="4.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="0.0" v="9.6" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="4.0" v="9.6" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="2" />
+            <cornerReference id="3" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="4" />
+            <cornerReference id="5" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="6" />
+            <cornerReference id="7" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="8" />
+            <cornerReference id="9" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="10" />
+            <cornerReference id="11" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="12" />
+            <cornerReference id="13" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="14" />
+            <cornerReference id="15" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="16" />
+            <cornerReference id="17" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="18" />
+            <cornerReference id="19" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="20" />
+            <cornerReference id="21" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="22" />
+            <cornerReference id="23" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="24" />
+            <cornerReference id="25" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="26" />
+            <cornerReference id="27" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="28" />
+            <cornerReference id="29" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="30" />
+            <cornerReference id="31" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="32" />
+            <cornerReference id="33" />
+          </marking>
+        </markings>
+      </object>
+      <object id="2_4" name="stopLine" type="roadMark" s="5.349999999999998" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="0.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.0" v="10.5" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.3" lineLength="10.5" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+        </markings>
+      </object>
+    </objects>
+    <signals>
+      <signal id="sg2" name="signal" s="5.349999999999998" t="11.0" zOffset="4.0" dynamic="yes" orientation="-" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
+    </signals>
+  </road>
+  <road name="leg N" length="327.5" id="3" junction="-1" rule="RHT">
+    <link>
+      <predecessor elementType="junction" elementId="100" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="0.0" y="22.5" hdg="1.5707963267948966" length="327.5">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <left>
+          <lane id="1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="5.199999999999999" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="5.199999999999999" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="5.199999999999999" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="-0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+        </left>
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="solid solid" weight="standard" color="yellow" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+          <lane id="-3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+            <roadMark sOffset="4.0" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+    <objects>
+      <object id="3_1" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="3_2" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="-10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="-10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="3_3" name="curbReturn" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="6.429395695523604e-16" v="-10.5" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="-0.49589969098575826" v="-10.510250899352387" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="-0.990952145667982" v="-10.540986083919961" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="-1.4843115752321687" v="-10.59215304315546" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="-1.9751350833688044" v="-10.663664359167331" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="-2.4625841063476126" v="-10.755397856071745" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-2.9458258456895865" v="-10.867196808728034" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="-3.4240346909892585" v="-10.998870210500968" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-3.8963936304562017" v="-11.150193099592382" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="-4.362095646765957" v="-11.320906943384653" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="-4.82034509583563" v="-11.510720080139308" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="-5.270359066168441" v="-11.719308217296252" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-5.71136871644488" v="-11.94631498552213" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="-6.1426205890752135" v="-12.191352547561378" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-6.563377897469118" v="-12.454002260849656" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="-6.972921784823256" v="-12.73381539275766" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-7.3705525522760125" v="-13.030313887243278" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="-7.7555908543312855" v="-13.342991181602319" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-8.127378859508891" v="-13.671313071922418" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="-8.48528137423857" v="-14.014718625761429" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="-8.828686928077579" v="-14.372621140491107" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="-9.157008818397676" v="-14.74440914566871" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="-9.46968611275672" v="-15.129447447723983" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="-9.766184607242334" v="-15.527078215176735" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="-10.04599773915034" v="-15.936622102530876" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="-10.308647452438619" v="-16.357379410924786" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="-10.55368501447787" v="-16.78863128355512" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="-10.780691782703745" v="-17.229640933831554" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="-10.989279919860685" v="-17.679654904164362" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="-11.179093056615342" v="-18.137904353234035" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="-11.349806900407614" v="-18.603606369543797" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="-11.501129789499032" v="-19.07596530901074" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="-11.632803191271963" v="-19.55417415431041" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="-11.744602143928251" v="-20.037415893652387" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="-11.836335640832667" v="-20.524864916631184" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="-11.907846956844539" v="-21.015688424767827" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="-11.959013916080037" v="-21.509047854332007" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="-11.989749100647611" v="-22.004100309014245" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="-11.999999999999998" v="-22.499999999999996" z="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="3_4" name="curbReturn" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="-6.429395695523604e-16" v="10.5" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="-0.4958996909857596" v="10.510250899352387" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="-0.9909521456679904" v="10.540986083919961" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="-1.48431157523217" v="10.59215304315546" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="-1.9751350833688057" v="10.663664359167331" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="-2.4625841063476135" v="10.755397856071745" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-2.945825845689591" v="10.867196808728036" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="-3.424034690989264" v="10.998870210500968" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-3.8963936304562035" v="11.150193099592384" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="-4.362095646765959" v="11.320906943384653" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="-4.820345095835635" v="11.510720080139311" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="-5.270359066168447" v="11.719308217296254" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-5.711368716444881" v="11.94631498552213" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="-6.142620589075212" v="12.191352547561378" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-6.563377897469123" v="12.454002260849657" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="-6.972921784823259" v="12.73381539275766" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-7.370552552276014" v="13.030313887243278" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="-7.755590854331291" v="13.342991181602322" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-8.127378859508893" v="13.671313071922421" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="-8.48528137423857" v="14.014718625761429" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="-8.828686928077579" v="14.372621140491107" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="-9.15700881839768" v="14.744409145668708" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="-9.469686112756724" v="15.129447447723987" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="-9.76618460724234" v="15.52707821517674" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="-10.045997739150344" v="15.936622102530876" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="-10.308647452438622" v="16.357379410924786" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="-10.553685014477871" v="16.788631283555116" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="-10.780691782703748" v="17.229640933831554" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="-10.98927991986069" v="17.679654904164366" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="-11.179093056615349" v="18.13790435323404" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="-11.349806900407618" v="18.603606369543797" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="-11.501129789499034" v="19.075965309010737" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="-11.632803191271966" v="19.55417415431041" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="-11.744602143928256" v="20.037415893652387" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="-11.83633564083267" v="20.524864916631188" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="-11.907846956844542" v="21.015688424767827" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="-11.95901391608004" v="21.50904785433201" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="-11.989749100647614" v="22.00410030901424" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="-12.000000000000002" v="22.5" z="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="3_5" name="crosswalk" type="crosswalk" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="0.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="4.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="0.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="4.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="0.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="4.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="0.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="4.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="0.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="0.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="4.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="0.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="4.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="0.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="4.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="4.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="4.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="4.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="4.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="0.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="4.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="0.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="4.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="0.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="4.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="0.0" v="9.6" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="4.0" v="9.6" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="2" />
+            <cornerReference id="3" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="4" />
+            <cornerReference id="5" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="6" />
+            <cornerReference id="7" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="8" />
+            <cornerReference id="9" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="10" />
+            <cornerReference id="11" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="12" />
+            <cornerReference id="13" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="14" />
+            <cornerReference id="15" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="16" />
+            <cornerReference id="17" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="18" />
+            <cornerReference id="19" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="20" />
+            <cornerReference id="21" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="22" />
+            <cornerReference id="23" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="24" />
+            <cornerReference id="25" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="26" />
+            <cornerReference id="27" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="28" />
+            <cornerReference id="29" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="30" />
+            <cornerReference id="31" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="32" />
+            <cornerReference id="33" />
+          </marking>
+        </markings>
+      </object>
+      <object id="3_6" name="stopLine" type="roadMark" s="5.349999999999998" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="0.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.0" v="10.5" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.3" lineLength="10.5" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+        </markings>
+      </object>
+    </objects>
+    <signals>
+      <signal id="sg3" name="signal" s="5.349999999999998" t="11.0" zOffset="4.0" dynamic="yes" orientation="-" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
+    </signals>
+  </road>
+  <road name="leg W" length="327.5" id="4" junction="-1" rule="RHT">
+    <link>
+      <successor elementType="junction" elementId="100" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-350.0" y="0.0" hdg="-0.0" length="327.5">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="0.0" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <left>
+          <lane id="1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="-0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </left>
+        <center>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0.0" type="solid solid" weight="standard" color="yellow" width="0.15" />
+            <roadMark sOffset="323.5" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="322.3" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.15">
+              <type name="broken" width="0.15">
+                <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="322.3" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+          <lane id="-3" type="driving" level="false">
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.15">
+              <type name="solid" width="0.15">
+                <line length="1.0" space="0.0" tOffset="0.3" sOffset="0.0" rule="none" />
+              </type>
+            </roadMark>
+            <roadMark sOffset="322.3" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+    <objects>
+      <object id="4_1" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="4_2" name="curb" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerRoad id="0" s="0.0" t="-10.5" dz="0.0" height="0.15" />
+          <cornerRoad id="1" s="327.5" t="-10.5" dz="0.0" height="0.15" />
+        </outline>
+      </object>
+      <object id="4_3" name="crosswalk" type="crosswalk" s="327.5" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="-4.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.0" v="-9.6" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="-4.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="0.0" v="-8.4" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="-4.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="0.0" v="-7.199999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-4.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="0.0" v="-6.0" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-4.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="0.0" v="-4.8" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="-4.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="0.0" v="-3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-4.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="0.0" v="-1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-4.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="0.0" v="0.0" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-4.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="-4.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="-4.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="-4.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="-4.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="0.0" v="6.0" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="-4.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="0.0" v="7.200000000000001" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="-4.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="0.0" v="8.4" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="-4.0" v="9.6" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="0.0" v="9.6" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="2" />
+            <cornerReference id="3" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="4" />
+            <cornerReference id="5" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="6" />
+            <cornerReference id="7" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="8" />
+            <cornerReference id="9" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="10" />
+            <cornerReference id="11" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="12" />
+            <cornerReference id="13" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="14" />
+            <cornerReference id="15" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="16" />
+            <cornerReference id="17" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="18" />
+            <cornerReference id="19" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="20" />
+            <cornerReference id="21" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="22" />
+            <cornerReference id="23" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="24" />
+            <cornerReference id="25" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="26" />
+            <cornerReference id="27" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="28" />
+            <cornerReference id="29" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="30" />
+            <cornerReference id="31" />
+          </marking>
+          <marking color="white" width="0.5" lineLength="4.0" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="32" />
+            <cornerReference id="33" />
+          </marking>
+        </markings>
+      </object>
+      <object id="4_4" name="stopLine" type="roadMark" s="322.15" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+        <outline id="0" closed="false">
+          <cornerLocal id="0" u="0.0" v="-0.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.0" v="-10.5" z="0.0" height="0.15" />
+        </outline>
+        <markings>
+          <marking color="white" width="0.3" lineLength="10.5" spaceLength="0.0" startOffset="0.0" stopOffset="0.0">
+            <cornerReference id="0" />
+            <cornerReference id="1" />
+          </marking>
+        </markings>
+      </object>
+    </objects>
+    <signals>
+      <signal id="sg4" name="signal" s="322.15" t="-11.0" zOffset="4.0" dynamic="yes" orientation="+" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
+    </signals>
+  </road>
+  <road name="S straight 0" length="45.0" id="c10s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="1.75" y="-22.5" hdg="1.5707963267948966" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-1" />
+              <successor id="-1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S right 0" length="32.59402378099411" id="c10r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="1.75" y="-22.5" hdg="1.5707963267948966" length="32.59402378099411">
+        <arc curvature="-0.04819277108433735" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-1" />
+              <successor id="-1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S left 0" length="38.09181092477624" id="c10l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="1.75" y="-22.5" hdg="1.5707963267948966" length="38.09181092477624">
+        <arc curvature="0.041237113402061855" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-1" />
+              <successor id="1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S straight 1" length="45.0" id="c11s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="5.25" y="-22.5" hdg="1.5707963267948966" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-2" />
+              <successor id="-2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S right 1" length="27.096236637211966" id="c11r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="5.25" y="-22.5" hdg="1.5707963267948966" length="27.096236637211966">
+        <arc curvature="-0.057971014492753624" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-2" />
+              <successor id="-2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S left 1" length="43.58959806855838" id="c11l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="5.25" y="-22.5" hdg="1.5707963267948966" length="43.58959806855838">
+        <arc curvature="0.036036036036036036" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-2" />
+              <successor id="2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S straight 2" length="45.0" id="c12s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="8.75" y="-22.5" hdg="1.5707963267948966" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-3" />
+              <successor id="-3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S right 2" length="21.59844949342983" id="c12r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="8.75" y="-22.5" hdg="1.5707963267948966" length="21.59844949342983">
+        <arc curvature="-0.07272727272727272" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-3" />
+              <successor id="-3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="S left 2" length="49.087385212340514" id="c12l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="1" contactPoint="end" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="8.75" y="-22.5" hdg="1.5707963267948966" length="49.087385212340514">
+        <arc curvature="0.032" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-3" />
+              <successor id="3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E straight 0" length="45.0" id="c20s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="1.7500000000000042" hdg="-3.141592653589793" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="1" />
+              <successor id="1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E right 0" length="32.59402378099411" id="c20r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="1.7500000000000042" hdg="-3.141592653589793" length="32.59402378099411">
+        <arc curvature="-0.04819277108433735" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="1" />
+              <successor id="-1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E left 0" length="38.09181092477624" id="c20l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="1.7500000000000042" hdg="-3.141592653589793" length="38.09181092477624">
+        <arc curvature="0.041237113402061855" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="1" />
+              <successor id="1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E straight 1" length="45.0" id="c21s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="5.250000000000004" hdg="-3.141592653589793" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="2" />
+              <successor id="2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E right 1" length="27.096236637211966" id="c21r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="5.250000000000004" hdg="-3.141592653589793" length="27.096236637211966">
+        <arc curvature="-0.057971014492753624" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="2" />
+              <successor id="-2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E left 1" length="43.58959806855838" id="c21l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="5.250000000000004" hdg="-3.141592653589793" length="43.58959806855838">
+        <arc curvature="0.036036036036036036" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="2" />
+              <successor id="2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E straight 2" length="45.0" id="c22s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="8.750000000000004" hdg="-3.141592653589793" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="3" />
+              <successor id="3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E right 2" length="21.59844949342983" id="c22r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="8.750000000000004" hdg="-3.141592653589793" length="21.59844949342983">
+        <arc curvature="-0.07272727272727272" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="3" />
+              <successor id="-3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="E left 2" length="49.087385212340514" id="c22l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="2" contactPoint="start" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="22.5" y="8.750000000000004" hdg="-3.141592653589793" length="49.087385212340514">
+        <arc curvature="0.032" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="3" />
+              <successor id="3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N straight 0" length="45.0" id="c30s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-1.7500000000000027" y="22.5" hdg="-1.5707963267948966" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="1" />
+              <successor id="1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N right 0" length="32.59402378099411" id="c30r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-1.7500000000000027" y="22.5" hdg="-1.5707963267948966" length="32.59402378099411">
+        <arc curvature="-0.04819277108433735" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="1" />
+              <successor id="1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N left 0" length="38.09181092477624" id="c30l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-1.7500000000000027" y="22.5" hdg="-1.5707963267948966" length="38.09181092477624">
+        <arc curvature="0.041237113402061855" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="1" />
+              <successor id="-1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N straight 1" length="45.0" id="c31s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-5.250000000000003" y="22.5" hdg="-1.5707963267948966" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="2" />
+              <successor id="2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N right 1" length="27.096236637211966" id="c31r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-5.250000000000003" y="22.5" hdg="-1.5707963267948966" length="27.096236637211966">
+        <arc curvature="-0.057971014492753624" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="2" />
+              <successor id="2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N left 1" length="43.58959806855838" id="c31l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-5.250000000000003" y="22.5" hdg="-1.5707963267948966" length="43.58959806855838">
+        <arc curvature="0.036036036036036036" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="2" />
+              <successor id="-2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N straight 2" length="45.0" id="c32s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-8.750000000000004" y="22.5" hdg="-1.5707963267948966" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="3" />
+              <successor id="3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N right 2" length="21.59844949342983" id="c32r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="4" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-8.750000000000004" y="22.5" hdg="-1.5707963267948966" length="21.59844949342983">
+        <arc curvature="-0.07272727272727272" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="3" />
+              <successor id="3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="N left 2" length="49.087385212340514" id="c32l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="3" contactPoint="start" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-8.750000000000004" y="22.5" hdg="-1.5707963267948966" length="49.087385212340514">
+        <arc curvature="0.032" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="3" />
+              <successor id="-3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W straight 0" length="45.0" id="c40s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-1.7500000000000013" hdg="0.0" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-1" />
+              <successor id="-1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W right 0" length="32.59402378099411" id="c40r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-1.7500000000000013" hdg="0.0" length="32.59402378099411">
+        <arc curvature="-0.04819277108433735" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-1" />
+              <successor id="1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W left 0" length="38.09181092477624" id="c40l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-1.7500000000000013" hdg="0.0" length="38.09181092477624">
+        <arc curvature="0.041237113402061855" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-1" />
+              <successor id="-1" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W straight 1" length="45.0" id="c41s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-5.250000000000002" hdg="0.0" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-2" />
+              <successor id="-2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W right 1" length="27.096236637211966" id="c41r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-5.250000000000002" hdg="0.0" length="27.096236637211966">
+        <arc curvature="-0.057971014492753624" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-2" />
+              <successor id="2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W left 1" length="43.58959806855838" id="c41l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-5.250000000000002" hdg="0.0" length="43.58959806855838">
+        <arc curvature="0.036036036036036036" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-2" />
+              <successor id="-2" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W straight 2" length="45.0" id="c42s" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="2" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-8.750000000000002" hdg="0.0" length="45.0">
+        <line />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-3" />
+              <successor id="-3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W right 2" length="21.59844949342983" id="c42r" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="1" contactPoint="end" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-8.750000000000002" hdg="0.0" length="21.59844949342983">
+        <arc curvature="-0.07272727272727272" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-3" />
+              <successor id="3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <road name="W left 2" length="49.087385212340514" id="c42l" junction="100" rule="RHT">
+    <link>
+      <predecessor elementType="road" elementId="4" contactPoint="end" />
+      <successor elementType="road" elementId="3" contactPoint="start" />
+    </link>
+    <planView>
+      <geometry s="0.0" x="-22.5" y="-8.750000000000002" hdg="0.0" length="49.087385212340514">
+        <arc curvature="0.032" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneOffset s="0.0" a="1.75" b="0.0" c="0.0" d="0.0" />
+      <laneSection s="0.0">
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <link>
+              <predecessor id="-3" />
+              <successor id="-3" />
+            </link>
+            <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
+            <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+  <controller id="ctl1" name="junction controller">
+    <control signalId="sg1" type="0" />
+    <control signalId="sg2" type="0" />
+    <control signalId="sg3" type="0" />
+    <control signalId="sg4" type="0" />
+  </controller>
+  <junction id="100" name="junction" type="default">
+    <connection id="1" incomingRoad="1" connectingRoad="c10s" contactPoint="start">
+      <laneLink from="-1" to="-1" />
+    </connection>
+    <connection id="2" incomingRoad="1" connectingRoad="c10r" contactPoint="start">
+      <laneLink from="-1" to="-1" />
+    </connection>
+    <connection id="3" incomingRoad="1" connectingRoad="c10l" contactPoint="start">
+      <laneLink from="-1" to="-1" />
+    </connection>
+    <connection id="4" incomingRoad="1" connectingRoad="c11s" contactPoint="start">
+      <laneLink from="-2" to="-1" />
+    </connection>
+    <connection id="5" incomingRoad="1" connectingRoad="c11r" contactPoint="start">
+      <laneLink from="-2" to="-1" />
+    </connection>
+    <connection id="6" incomingRoad="1" connectingRoad="c11l" contactPoint="start">
+      <laneLink from="-2" to="-1" />
+    </connection>
+    <connection id="7" incomingRoad="1" connectingRoad="c12s" contactPoint="start">
+      <laneLink from="-3" to="-1" />
+    </connection>
+    <connection id="8" incomingRoad="1" connectingRoad="c12r" contactPoint="start">
+      <laneLink from="-3" to="-1" />
+    </connection>
+    <connection id="9" incomingRoad="1" connectingRoad="c12l" contactPoint="start">
+      <laneLink from="-3" to="-1" />
+    </connection>
+    <connection id="10" incomingRoad="2" connectingRoad="c20s" contactPoint="start">
+      <laneLink from="1" to="-1" />
+    </connection>
+    <connection id="11" incomingRoad="2" connectingRoad="c20r" contactPoint="start">
+      <laneLink from="1" to="-1" />
+    </connection>
+    <connection id="12" incomingRoad="2" connectingRoad="c20l" contactPoint="start">
+      <laneLink from="1" to="-1" />
+    </connection>
+    <connection id="13" incomingRoad="2" connectingRoad="c21s" contactPoint="start">
+      <laneLink from="2" to="-1" />
+    </connection>
+    <connection id="14" incomingRoad="2" connectingRoad="c21r" contactPoint="start">
+      <laneLink from="2" to="-1" />
+    </connection>
+    <connection id="15" incomingRoad="2" connectingRoad="c21l" contactPoint="start">
+      <laneLink from="2" to="-1" />
+    </connection>
+    <connection id="16" incomingRoad="2" connectingRoad="c22s" contactPoint="start">
+      <laneLink from="3" to="-1" />
+    </connection>
+    <connection id="17" incomingRoad="2" connectingRoad="c22r" contactPoint="start">
+      <laneLink from="3" to="-1" />
+    </connection>
+    <connection id="18" incomingRoad="2" connectingRoad="c22l" contactPoint="start">
+      <laneLink from="3" to="-1" />
+    </connection>
+    <connection id="19" incomingRoad="3" connectingRoad="c30s" contactPoint="start">
+      <laneLink from="1" to="-1" />
+    </connection>
+    <connection id="20" incomingRoad="3" connectingRoad="c30r" contactPoint="start">
+      <laneLink from="1" to="-1" />
+    </connection>
+    <connection id="21" incomingRoad="3" connectingRoad="c30l" contactPoint="start">
+      <laneLink from="1" to="-1" />
+    </connection>
+    <connection id="22" incomingRoad="3" connectingRoad="c31s" contactPoint="start">
+      <laneLink from="2" to="-1" />
+    </connection>
+    <connection id="23" incomingRoad="3" connectingRoad="c31r" contactPoint="start">
+      <laneLink from="2" to="-1" />
+    </connection>
+    <connection id="24" incomingRoad="3" connectingRoad="c31l" contactPoint="start">
+      <laneLink from="2" to="-1" />
+    </connection>
+    <connection id="25" incomingRoad="3" connectingRoad="c32s" contactPoint="start">
+      <laneLink from="3" to="-1" />
+    </connection>
+    <connection id="26" incomingRoad="3" connectingRoad="c32r" contactPoint="start">
+      <laneLink from="3" to="-1" />
+    </connection>
+    <connection id="27" incomingRoad="3" connectingRoad="c32l" contactPoint="start">
+      <laneLink from="3" to="-1" />
+    </connection>
+    <connection id="28" incomingRoad="4" connectingRoad="c40s" contactPoint="start">
+      <laneLink from="-1" to="-1" />
+    </connection>
+    <connection id="29" incomingRoad="4" connectingRoad="c40r" contactPoint="start">
+      <laneLink from="-1" to="-1" />
+    </connection>
+    <connection id="30" incomingRoad="4" connectingRoad="c40l" contactPoint="start">
+      <laneLink from="-1" to="-1" />
+    </connection>
+    <connection id="31" incomingRoad="4" connectingRoad="c41s" contactPoint="start">
+      <laneLink from="-2" to="-1" />
+    </connection>
+    <connection id="32" incomingRoad="4" connectingRoad="c41r" contactPoint="start">
+      <laneLink from="-2" to="-1" />
+    </connection>
+    <connection id="33" incomingRoad="4" connectingRoad="c41l" contactPoint="start">
+      <laneLink from="-2" to="-1" />
+    </connection>
+    <connection id="34" incomingRoad="4" connectingRoad="c42s" contactPoint="start">
+      <laneLink from="-3" to="-1" />
+    </connection>
+    <connection id="35" incomingRoad="4" connectingRoad="c42r" contactPoint="start">
+      <laneLink from="-3" to="-1" />
+    </connection>
+    <connection id="36" incomingRoad="4" connectingRoad="c42l" contactPoint="start">
+      <laneLink from="-3" to="-1" />
+    </connection>
+  </junction>
+</OpenDRIVE>

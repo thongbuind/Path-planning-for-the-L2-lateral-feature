@@ -64,6 +64,7 @@ python3 -m eval.check_case F05 --host S4 a --at lka_active+0.2 --run
 | Profile cố định theo biến thể | Thêm mã vào `own_profile` của `suites/scope.yaml` (người tích hợp) | S19 |
 | Biến thể là anchor khác dưới điều kiện khác | Khai biến thể và anchor trong `hosts` của `suites/scope.yaml` (người tích hợp); ca nhận cả phạm vi của anchor đó (Software Qualification Test Specification 8.1) | S12, S13, S14 a, c |
 | Bề rộng làn đổi dọc đường, tách nhánh, thêm làn | Đa thức `width` của lane trong OpenDRIVE (xem S6b) | S6b |
+| Làn kết thúc | Thu bề rộng về 0 tại ranh giới hai `laneSection`. Các biên của làn còn lại liên tục qua ranh giới | S26, S42 |
 | Rào chắn, mép đường, nhiều làn | OpenDRIVE `objects`, `lanes` (xem S6 d) | S6, S15 |
 | Xe khác đổi làn, cắt vào | `CustomCommandAction type="pp:traffic_lateral:v1"`: `{"entity": "Car1", "start_s": 4.0, "duration_s": 3.0, "target_offset_m": 0.0}` | S3b, S8b, S11 d |
 | Loại xe khác (LeadTarget) | `vehicleCategory` của xe: `car`, `van` là CAR; `truck`, `semitrailer`, `bus` là TRUCK; `motorbike`, `bicycle` là MOTORCYCLE. Dùng `$tham_số` khi neo đổi loại | S22, S23 |
@@ -73,9 +74,22 @@ python3 -m eval.check_case F05 --host S4 a --at lka_active+0.2 --run
 | Lỗi trên LeadTarget | `pp:channel_fault:v1` kênh `lead_target`: `drop`, `stop`, `lead_id` (cộng `value` vào `id`), `lead_class` (`value` là LeadClass), `lead_noise` (nhiễu vị trí, heading nhân `value`) | F25 |
 | Nhiều xe trong ca trôi có xe mục tiêu | `pp:departure:v1` đồng bộ xe đầu tiên của kịch bản; xe còn lại đứng ở vị trí khai báo | S21 e |
 | Lỗi chạy trên host riêng | `fault_host_overrides` trong file bộ chạy: `{"F25": [["S22", "a"]]}` | F25 |
+| Camera nhận nhầm vạch ngoài, loại vạch sai | `pp:lane_fault:v1` `adopt_outer` (`lines` 1 hoặc 2), `line_type` (`value` là LineType) | S29 |
+| Lỗi chập chờn theo chu kỳ | `pp:lane_fault:v1` thêm `"period_s"`, `"duty"` | S29, F26, F27 |
+| Nhiễu hoặc lỗi chỉ trên mép đường | `"lines": []`, `"edges": [..]`; `noise` nhiễu cả mép khi có `edges` | F26 |
+| Xe khác chuyển ngang nhiều lần | Nhiều lệnh `pp:traffic_lateral:v1` cùng `entity`, theo thứ tự thời gian, không chồng nhau | S38, S39 |
+| ACC có tốc độ đặt khác tốc độ ban đầu | `<Property name="pp:acc_set_mps" ...>` | S30, S35 |
+| Điểm va chạm, khoảng cách xe mục tiêu | `pp:departure:v1` thêm `target_offset_m`, `impact_pct`, `impact_ref` | S31–S33, S36 |
+| Chỉ chạy neo ở một bộ | `anchor_only` trong file bộ chạy (người tích hợp) | S29–S44 ở regression |
+| Đường có giao lộ (nhiều nhánh, đường nối, vạch qua đường, vạch dừng, dải phân cách) | OpenDRIVE 1.8 có `<junction>`, sinh bằng `sim/world/junction_gen.py`; lộ trình ego là ba đường (nhánh đến, đường nối thẳng, nhánh đi) trong `AssignRouteAction` | S44 |
+| Camera có phát hiện thô và liên kết cho giao lộ | `CustomCommandAction type="pp:junction_camera:v1"`: `level` (`clean` hoặc `nominal`), `perp_detect_mult`, `perp_noise_mult`, `p_crosswalk_false`, `p_stop_false`, `p_curb_return_false`, `bend_side`, `nose_conf_scale`... (Simulation Handbook, mục camera giao lộ) | S44 |
+| Xe khác đi theo lộ trình, người đi bộ và xe đạp theo quỹ đạo, đèn tín hiệu | `AssignRouteAction` (ba waypoint), `FollowTrajectoryAction` (`WorldPosition`), `TrafficSignalController` với các `Phase`; đèn chỉ để log, planner và ACC không nhận | S44 |
+| Ca có xe dẫn: ACC không đọc LateralLimits và tầm nhìn | `pp:acc` `ignore_limits`: thời gian của cảnh không phụ thuộc planner | S44 i, j, k, o |
+| Ca vòng hở trong bộ chạy | `open_loop` trong file bộ chạy: `anchors`, `faulted` (người tích hợp) | Software Qualification Test Specification 6.2 |
 
 Chưa có:
 
 | Thiếu | Ảnh hưởng |
 |---|---|
 | Mô hình độ cao mặt đường | S1b d chỉ mô phỏng tầm nhìn (đã ghi trong mục 5) |
+| Xe dẫn đứng yên làm mục tiêu ACC | `LeadSelector` bỏ mục tiêu có `vx` không dương, nên ego đi xuyên qua xe dẫn đã dừng (S11a cũng vậy); S44 l (xe dẫn chờ đèn đỏ rồi chạy) không dựng được |

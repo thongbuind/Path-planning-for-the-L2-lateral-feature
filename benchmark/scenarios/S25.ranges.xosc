@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S25" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S25.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="speed_mps">
+        <DistributionRange stepWidth="1.0">
+          <Range lowerLimit="14.0" upperLimit="18.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="traffic_speed_mps">
+        <DistributionRange stepWidth="1.0">
+          <Range lowerLimit="9.0" upperLimit="13.0" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="traffic_t_m">
+        <DistributionRange stepWidth="0.05">
+          <Range lowerLimit="-2.4" upperLimit="-2.1" />
+        </DistributionRange>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -1,0 +1,132 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="Xe con nhập từ phải khi làn bên thu về 0" revMajor="1" revMinor="3" />
+  <ParameterDeclarations>
+    <ParameterDeclaration name="scenario_id" parameterType="string" value="S26" />
+    <ParameterDeclaration name="profile" parameterType="string" value="VP-0" />
+    <ParameterDeclaration name="lane_width_m" parameterType="double" value="3.5" />
+    <ParameterDeclaration name="start_s_m" parameterType="double" value="100.0" />
+    <ParameterDeclaration name="start_offset_m" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="start_heading_rad" parameterType="double" value="0.0" />
+    <ParameterDeclaration name="hwa_request_s" parameterType="double" value="0.5" />
+    <ParameterDeclaration name="hold_until_hwa" parameterType="boolean" value="false" />
+    <ParameterDeclaration name="expected_outcome" parameterType="string" value="drive" />
+    <ParameterDeclaration name="direction" parameterType="double" value="1.0" />
+    <ParameterDeclaration name="curvature_scale" parameterType="double" value="1.0" />
+    <ParameterDeclaration name="variant" parameterType="string" value="a" />
+    <ParameterDeclaration name="road_file" parameterType="string" value="../roads/S26a.xodr" />
+    <ParameterDeclaration name="traffic_present" parameterType="boolean" value="true" />
+    <ParameterDeclaration name="speed_mps" parameterType="double" value="20.0" />
+    <ParameterDeclaration name="duration_s" parameterType="double" value="16.0" />
+    <ParameterDeclaration name="acc" parameterType="string" value="on" />
+    <ParameterDeclaration name="traffic_s_m" parameterType="double" value="122.0" />
+    <ParameterDeclaration name="traffic_t_m" parameterType="double" value="-3.5" />
+    <ParameterDeclaration name="traffic_speed_mps" parameterType="double" value="20.0" />
+    <ParameterDeclaration name="merge_start_s" parameterType="double" value="4.5" />
+    <ParameterDeclaration name="merge_duration_s" parameterType="double" value="4.0" />
+    <ParameterDeclaration name="description" parameterType="string" value="Xe con nhập từ phải khi làn bên thu về 0" />
+  </ParameterDeclarations>
+  <CatalogLocations />
+  <RoadNetwork>
+    <LogicFile filepath="$road_file" />
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="Ego">
+      <Vehicle name="Ego" vehicleCategory="car">
+        <BoundingBox>
+          <Center x="1.45" y="0" z="0.75" />
+          <Dimensions width="1.9" length="4.9" height="1.5" />
+        </BoundingBox>
+        <Performance maxSpeed="60" maxAcceleration="10" maxDeceleration="10" />
+        <Axles>
+          <FrontAxle maxSteering="0.61" wheelDiameter="0.65" trackWidth="1.6" positionX="2.9" positionZ="0.325" />
+          <RearAxle maxSteering="0" wheelDiameter="0.65" trackWidth="1.6" positionX="0" positionZ="0.325" />
+        </Axles>
+        <Properties>
+          <Property name="pp:adapter" value="single-ego-v1" />
+          <Property name="pp:profile" value="$profile" />
+          <Property name="pp:acc" value="$acc" />
+          <Property name="pp:hwa_request_s" value="$hwa_request_s" />
+          <Property name="pp:hold_until_hwa" value="$hold_until_hwa" />
+          <Property name="pp:expected_outcome" value="$expected_outcome" />
+        </Properties>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Traffic">
+      <Vehicle name="Traffic" vehicleCategory="car">
+        <BoundingBox>
+          <Center x="0" y="0" z="0.75" />
+          <Dimensions width="1.9" length="4.8" height="1.5" />
+        </BoundingBox>
+        <Performance maxSpeed="40" maxAcceleration="5" maxDeceleration="8" />
+        <Axles>
+          <FrontAxle maxSteering="0.48" wheelDiameter="0.65" trackWidth="1.6" positionX="1.44" positionZ="0.325" />
+          <RearAxle maxSteering="0" wheelDiameter="0.65" trackWidth="1.6" positionX="-1.44" positionZ="0.325" />
+        </Axles>
+        <Properties>
+          <Property name="pp:present" value="$traffic_present" />
+        </Properties>
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <UserDefinedAction>
+          <CustomCommandAction type="pp:traffic_lateral:v1">{"entity":"Traffic","start_s":$merge_start_s,"duration_s":$merge_duration_s,"target_offset_m":0}</CustomCommandAction>
+        </UserDefinedAction>
+        <Private entityRef="Ego">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="$start_s_m" t="$start_offset_m">
+                  <Orientation type="relative" h="$start_heading_rad" />
+                </RoadPosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" dynamicsDimension="time" value="0" />
+                <SpeedActionTarget>
+                  <AbsoluteTargetSpeed value="$speed_mps" />
+                </SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="Traffic">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="$traffic_s_m" t="$traffic_t_m">
+                  <Orientation type="relative" h="0" />
+                </RoadPosition>
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" dynamicsDimension="time" value="0" />
+                <SpeedActionTarget>
+                  <AbsoluteTargetSpeed value="$traffic_speed_mps" />
+                </SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <StopTrigger>
+      <ConditionGroup>
+        <Condition name="end" delay="0" conditionEdge="none">
+          <ByValueCondition>
+            <SimulationTimeCondition value="$duration_s" rule="greaterOrEqual" />
+          </ByValueCondition>
+        </Condition>
+      </ConditionGroup>
+    </StopTrigger>
+  </Storyboard>
+</OpenSCENARIO>

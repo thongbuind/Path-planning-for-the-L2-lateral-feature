@@ -1,0 +1,182 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S30" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S30.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Bám xe khi xe mình 59 km/h, ngay dưới 60 km/h" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Mất vạch khi xe mình 61 km/h: không được bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="16.944444444444446" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="16.944444444444446" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="16.944444444444446" />
+            <ParameterAssignment parameterRef="lead_s_m" value="41.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,16.944444444444446],[10,16.944444444444446]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="refuse" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Đang bám thì xe mình tăng qua 60 km/h theo xe trước" />
+            <ParameterAssignment parameterRef="speed_mps" value="16.11111111111111" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="16.11111111111111" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="20.833333333333336" />
+            <ParameterAssignment parameterRef="lead_s_m" value="50.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,16.11111111111111],[2.5,16.11111111111111],[6.5,20.833333333333336]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="true" />
+            <ParameterAssignment parameterRef="f1_start_s" value="3.2" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="3.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Mất vạch trong cua R = 60 m, góc vô lăng trên 20 độ: không được bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="6.944444444444445" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="6.944444444444445" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="6.944444444444445" />
+            <ParameterAssignment parameterRef="lead_s_m" value="41.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,6.944444444444445],[10,6.944444444444445]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="refuse" />
+            <ParameterAssignment parameterRef="f1_start_s" value="11.0" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="2.0" />
+            <ParameterAssignment parameterRef="duration_s" value="15.0" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S30d.xodr" />
+            <ParameterAssignment parameterRef="camera_view_m" value="30.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Đang bám thì vào cua R = 60 m, góc vô lăng vượt 20 độ" />
+            <ParameterAssignment parameterRef="speed_mps" value="6.944444444444445" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="6.944444444444445" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="6.944444444444445" />
+            <ParameterAssignment parameterRef="lead_s_m" value="41.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,6.944444444444445],[10,6.944444444444445]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+            <ParameterAssignment parameterRef="f1_start_s" value="5.0" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="5.0" />
+            <ParameterAssignment parameterRef="duration_s" value="13.0" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S30d.xodr" />
+            <ParameterAssignment parameterRef="camera_view_m" value="30.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="f" />
+            <ParameterAssignment parameterRef="description" value="Xe trước đang dạt ngang nhanh hơn 0,6 m/s lúc mất vạch: không được bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_s_m" value="41.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="refuse" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="true" />
+            <ParameterAssignment parameterRef="f1_start_s" value="3.2" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="2.0" />
+            <ParameterAssignment parameterRef="duration_s" value="8.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="g" />
+            <ParameterAssignment parameterRef="description" value="Chỉ mất hai vạch làn mình, còn vạch làn bên: không được bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_s_m" value="41.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive" />
+            <ParameterAssignment parameterRef="f1_lines" value="[1,2]" />
+            <ParameterAssignment parameterRef="f1_edges" value="[]" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="4.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="h" />
+            <ParameterAssignment parameterRef="description" value="Mất mọi vạch, còn hai mép đường: không được bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_s_m" value="41.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S30h.xodr" />
+            <ParameterAssignment parameterRef="f1_edges" value="[]" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="4.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="i" />
+            <ParameterAssignment parameterRef="description" value="Xe trước cách 0,8 m lúc mất vạch: chưa được bám khi còn dưới 2 m" />
+            <ParameterAssignment parameterRef="speed_mps" value="4.166666666666667" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="4.166666666666667" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="4.166666666666667" />
+            <ParameterAssignment parameterRef="lead_s_m" value="17.1" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,4.166666666666667],[10,4.166666666666667]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+            <ParameterAssignment parameterRef="hwa_request_s" value="0.0" />
+            <ParameterAssignment parameterRef="f1_start_s" value="0.5" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="1.5" />
+            <ParameterAssignment parameterRef="duration_s" value="5.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="j" />
+            <ParameterAssignment parameterRef="description" value="Xe trước cách 49 m, ngay trong giới hạn 50 m" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_s_m" value="65.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="k" />
+            <ParameterAssignment parameterRef="description" value="Xe trước cách 51,5 m, ngay ngoài giới hạn 50 m: không được bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="lead_s_m" value="67.8" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[10,13.88888888888889]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="refuse" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="l" />
+            <ParameterAssignment parameterRef="description" value="Vạch hiện lại một frame giữa hai đoạn mất: đếm lại quãng 30 m" />
+            <ParameterAssignment parameterRef="speed_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="lead_s_m" value="28.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,5.555555555555555],[10,5.555555555555555]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="4.0" />
+            <ParameterAssignment parameterRef="f2_enabled" value="true" />
+            <ParameterAssignment parameterRef="duration_s" value="13.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="m" />
+            <ParameterAssignment parameterRef="description" value="Xe trước dừng hẳn trong lúc đang bám" />
+            <ParameterAssignment parameterRef="speed_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="5.555555555555555" />
+            <ParameterAssignment parameterRef="lead_s_m" value="30.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,5.555555555555555],[3.5,5.555555555555555],[6.5,0]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="true" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="5.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="n" />
+            <ParameterAssignment parameterRef="description" value="Bám xe lúc tắc đường: dừng rồi chạy lại" />
+            <ParameterAssignment parameterRef="speed_mps" value="2.7777777777777777" />
+            <ParameterAssignment parameterRef="lead_speed_mps" value="2.7777777777777777" />
+            <ParameterAssignment parameterRef="acc_set_mps" value="2.7777777777777777" />
+            <ParameterAssignment parameterRef="lead_s_m" value="24.3" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,2.7777777777777777],[3,2.7777777777777777],[4.5,0],[6,0],[8,4.166666666666667]]" />
+            <ParameterAssignment parameterRef="expected_outcome" value="drive_limited" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="true" />
+            <ParameterAssignment parameterRef="f1_duration_s" value="6.0" />
+            <ParameterAssignment parameterRef="duration_s" value="10.0" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

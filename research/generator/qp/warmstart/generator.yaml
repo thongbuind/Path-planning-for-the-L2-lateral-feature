@@ -1,0 +1,13 @@
+# Mô tả generator lab. Quy tắc ở research/generator/README.md.
+name: qp_jerk_admm_mlp_warmstart
+base: qp_jerk_admm          # Cùng bài toán QP, trọng số mặc định, đúng qp_iters vòng; chỉ khác điểm xuất phát
+study: PP-TS-031
+telemetry:
+  work: số vòng ADMM            # Luôn đúng qp_iters
+  # fallback: lý do không dùng MLP; khi đó warm start là bản dịch thời gian của luồng A nếu áp dụng được,
+  # không thì warm start của qp_jerk_admm.
+  fallback:
+    1: MLP_NOT_FINITE (đặc trưng không hữu hạn)
+    2: MLP_OUT_OF_DOMAIN (một đặc trưng lệch quá 5 σ so với train)
+calibration_prefix: qmw
+calibration: {}

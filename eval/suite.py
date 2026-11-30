@@ -7,7 +7,7 @@ from pathlib import Path
 from shlex import join
 import sys
 
-from eval import aspects, conclusion, conformance, isolation, labels, loader, matrix, openx, planner_choice, provenance, report, run_artifacts
+from eval import aspects, conclusion, credibility, conformance, isolation, labels, loader, matrix, openx, planner_choice, provenance, report, run_artifacts
 
 RUN_TIMEOUT_S = 1800
 
@@ -74,14 +74,16 @@ def execute_case(case, directory, seed, planner, mcap_dir=None, mcap='failed'):
         metrics.score_standalone(result, scope)
     failed = dict.fromkeys(c.id for c in result.criteria if c.applicable and not c.passed)
     case_labels = labels.of(scenario)
-    record = {'case': case['id'], 'seed': seed, 'profile': scenario.profile, 'labels': case_labels,
+    record = {'case': case['id'], 'seed': seed, 'profile': scenario.profile, 'loop': scenario.loop, 'labels': case_labels,
               'aspects': aspects.members(family, case['anchor'], case.get('methods', []), case_labels),
               'failed': [i['text'] for i in result.issues if i['kind'] != metrics.ISSUE_NOT_JUDGED]
                         + [key for key in failed if key in scope],
               'failed_out_of_scope': [key for key in failed if key not in scope],
+              'system_failed': [i['requirement'] for i in result.system],
+              'coverage_scope': sorted(matrix.case_scope(case, designed=True) | labels.scope_extra(labels.of(scenario))),
               'scope': sorted(scope), 'rerun': rerun_command(path, seed, planner),
               **identity, 'result': result.to_dict(), 'mcap': None}
-    if mcap_dir is not None and mcap != 'none' and (mcap == 'all' or record['failed']):
+    if mcap_dir is not None and mcap != 'none' and (mcap == 'all' or record['failed'] or record['system_failed']):
         record['mcap'] = str(run_log.write(log, Path(mcap_dir) / f"{case['id']}_seed{seed}.mcap",
                                            {'rerun': record['rerun']}))
         from eval import presentation
@@ -135,13 +137,26 @@ def aspect_table(records, b0):
     return lines
 
 
-def write_report(out, records, b0, planner_text, extra=()):
+def tree_change_note(manifest, end_git):
+    """Cây làm việc đổi trong lúc chạy thì ghi lại; bản chính thức vẫn theo trạng thái lúc bắt đầu."""
+    start = (manifest or {}).get('git') or {}
+    if not start or not end_git or (start.get('commit'), bool(start.get('dirty'))) == (end_git.get('commit'), bool(end_git.get('dirty'))):
+        return []
+    show = lambda g: f"{(g.get('commit') or '')[:7]}{'-dirty' if g.get('dirty') else ''}"
+    return [f"- Cảnh báo: trạng thái git đổi trong lúc chạy, lúc bắt đầu {show(start)}, lúc ghi báo cáo {show(end_git)}."]
+
+
+def write_report(out, records, b0, planner_text, extra=(), manifest=None, end_git=None):
     c = conclusion.conclude(records, b0)
     extra = aspect_table(records, b0) + list(extra)
     (out / 'conclusion.json').write_text(json.dumps(c, indent=1, ensure_ascii=False, default=report.jsonable) + '\n',
                                          encoding='utf-8')
-    (out / 'report.md').write_text('\n'.join(conclusion.markdown(c, planner_text) + list(extra)) + '\n',
-                                   encoding='utf-8')
+    # Dòng simulator lấy từ manifest lúc bắt đầu, không đọc lại git lúc ghi báo cáo.
+    simulator = (credibility.simulator_text(manifest['simulator'])
+                 if manifest and manifest.get('simulator') else None)
+    lines = conclusion.markdown(c, planner_text, simulator)
+    lines[2:2] = tree_change_note(manifest, end_git)
+    (out / 'report.md').write_text('\n'.join(lines + list(extra)) + '\n', encoding='utf-8')
     return c
 
 
@@ -205,12 +220,12 @@ def main():
         if b0['blocked'] and args.continue_after_b0:
             print('B0: không đạt C1 hoặc C2; vẫn chạy mọi ca (--continue-after-b0)', flush=True)
         elif b0['blocked']:
-            c = write_report(out, [], b0, planner_text)
+            c = write_report(out, [], b0, planner_text, manifest=manifest, end_git=provenance.git_state())
             provenance.write({**manifest, 'summary': {'b0_blocked': True, 'verdict': c['verdict']}}, out)
             print('\n'.join(conclusion.markdown(c, planner_text)))
             raise SystemExit(1)
     counts = {'planned': selected, 'executed': 0, 'failed': 0, 'failed_out_of_scope': 0, 'errors': 0,
-              'execution_faults': 0, 'not_judged': 0}
+              'execution_faults': 0, 'not_judged': 0, 'system_failed': 0}
     result_path = out / 'results.jsonl'
     records = []
     with result_path.open('w', encoding='utf-8') as stream:
@@ -224,6 +239,7 @@ def main():
             else:
                 counts['failed'] += bool(result['failed'])
                 counts['failed_out_of_scope'] += bool(result['failed_out_of_scope'])
+                counts['system_failed'] += bool(result.get('system_failed'))
                 counts['not_judged'] += any(issue['kind'] == 'not_judged' for issue in result['result']['issues'])
             stream.write(json.dumps(result, ensure_ascii=False, default=report.jsonable) + '\n')
             stream.flush()
@@ -236,7 +252,8 @@ def main():
     from eval import presentation
     c = write_report(out, records, b0, planner_text,
                      ['', '## Số lần chạy', '', '```json', json.dumps(counts, indent=1), '```']
-                     + presentation.suite_sections(records, cases, out))
+                     + presentation.suite_sections(records, cases, out),
+                     manifest=manifest, end_git=provenance.git_state())
     counts['verdict'] = c['verdict']
     summary = out / 'summary.json'
     summary.write_text(json.dumps(counts, indent=2, ensure_ascii=False) + '\n')

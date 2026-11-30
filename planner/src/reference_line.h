@@ -42,6 +42,7 @@ typedef struct {
     bool width_valid;
     double width;
     pp_boundary_memory_t line[2];
+    bool outer_alias[2];
     pp_outer_boundary_memory_t outer[PP_OUTER_BOUNDARIES];
     bool ref_valid;
     bool ref_inferred;  /* COAST giữ nguồn và điều kiện hợp lệ của tâm làn cuối. */
@@ -88,10 +89,12 @@ typedef struct {
 
 void pp_reference_memory_reset(pp_reference_memory_t *mem);
 
-/* cycle_motion là ego-motion từ chu kỳ trước. NULL làm mất bộ nhớ biên cần được dịch. */
+/* cycle_motion là ego-motion từ chu kỳ trước. NULL làm mất bộ nhớ biên cần được dịch.
+ * edge_view_min là vị trí trục trước của LCC. Giá trị 0 tắt nhánh suy tâm từ cặp mép. */
 void pp_reference_line_update(pp_reference_memory_t *mem, pp_lane_at_t0_t *lane,
                               const pp_motion_t *cycle_motion, const pp_calibration_t *cal,
-                              double vehicle_width, double dt, pp_reference_line_t *out);
+                              double vehicle_width, double edge_view_min, double dt,
+                              pp_reference_line_t *out);
 
 /* Sinh node từ centre và phạm vi quan sát. Khi centre đổi, cần sinh lại để node khớp cubic. */
 void pp_ref_sample_cubic(pp_reference_line_t *ref);

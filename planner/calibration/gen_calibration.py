@@ -11,15 +11,12 @@ import yaml
 UNITS = {"deg": ("rad", math.pi / 180.0), "ms": ("s", 1e-3)}
 BANNER = "Sinh từ planner/calibration/gen_calibration.py."
 
-
 def _si(value: float, unit: str) -> tuple[float, str]:
     si_unit, factor = UNITS.get(unit, (unit, 1.0))
     return float(value) * factor, si_unit
 
-
 def _f(value: float) -> str:
     return f"{value!r}F"
-
 
 def generate(params: dict) -> tuple[str, str]:
     header = [f"/* {BANNER} */", "", "#ifndef PP_CALIBRATION_H", "#define PP_CALIBRATION_H", "",
@@ -52,13 +49,8 @@ def generate(params: dict) -> tuple[str, str]:
     source.insert(3, "#include <stddef.h>")
     return "\n".join(header), "\n".join(source)
 
-
 def merge_extra(params: dict, extra: dict, origin: str) -> dict:
-    """Thêm tham số riêng của generator lab (khóa calibration trong generator.yaml).
-
-    Mọi tên phải bắt đầu bằng calibration_prefix + "_". Tiền tố không được trùng từ đầu của một tham
-    số chung, và tên không được trùng tham số đã có.
-    """
+    """Thêm tham số riêng của generator lab (khóa calibration trong generator.yaml)."""
     own = extra.get("calibration") or {}
     if not own:
         return params
@@ -77,7 +69,6 @@ def merge_extra(params: dict, extra: dict, origin: str) -> dict:
         merged[name] = spec
     return merged
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Generate the calibration struct of the planner from calibration.yaml (build time).",
@@ -94,7 +85,6 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "pp_calibration.h").write_text(header, encoding="utf-8")
     (args.out_dir / "pp_calibration.c").write_text(source, encoding="utf-8")
-
 
 if __name__ == "__main__":
     main()

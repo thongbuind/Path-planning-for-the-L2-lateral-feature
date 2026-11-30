@@ -2,10 +2,10 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Mở |
+| Trạng thái | Bỏ (2026-11-30): người dùng chỉ giữ hướng MLP warm start; kết quả lịch sử giữ nguyên |
 | Mở ngày | 2026-11-18 |
 | Khóa ngày | — |
-| Quyết định ngày | — |
+| Quyết định ngày | 2026-11-30 |
 | Liên quan | PP-TS-003 (kỹ thuật T7), PP-TS-013 (comfort line), PP-TS-025; PP-SWR-001, 003, 004, 006, 051, 100; PP-ADR-013 |
 
 ## 1. Câu hỏi
@@ -79,8 +79,9 @@ Chạy lại V0 và VQ, sau đó thử V1. Nếu V1 chọn được điểm đ�
 
 ## 7. Quyết định
 
-- Người quyết, ngày:
-- Chọn:
-- Lý do:
-- Đưa vào: PP-ADR-…, SDD mục 10, calibration …, SRS …
-- Hồi quy: run ID
+- Người quyết, ngày: người dùng, 2026-11-30.
+- Chọn: dừng nghiên cứu driver model. V1 (`quintic_tangent_point`) và V2 (`quintic_ay_sampling`), cùng VR, không chạy thêm. V0 Quintic là baseline giao. VQ (QP) chỉ còn là đối chứng bên trong [PP-TS-025](../PP-TS-025-nn-ltv-mpc-path/study.md) nếu người dùng xác nhận.
+- Lý do: người dùng chọn `qp_jerk_admm_mlp_warmstart` (MLP cho warm start của QP) là hướng generator duy nhất còn nghiên cứu. Mọi so sánh giữa hướng này và Quintic dùng bộ regression.
+- Kết quả đã có giữ nguyên: [PP-TS-031](../PP-TS-031-t7-generator-campaign/study.md) mục 5, H1 (`quintic_tangent_point`, `quintic_ay_sampling`: không đạt, 0/18 cấu hình) và các lần chạy 20261124-2203, 20261125-0007, 20261125-0208. Kế hoạch ở mục 3 là lịch sử, không viết lại.
+- Đưa vào: không có.
+- Hồi quy: không áp dụng

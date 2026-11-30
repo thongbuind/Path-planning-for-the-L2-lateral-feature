@@ -68,17 +68,17 @@ def _base_table(suite: dict) -> dict:
     return SCOPE["base"] if source == "scope" else sweep.load_suite(source)["scope"]
 
 
-def scope(suite: dict, run: list) -> set[str]:
+def scope(suite: dict, run: list, designed: bool = False) -> set[str]:
     """Gộp scope của ca và lỗi từ cấu hình suite và cột Kiểm chứng trong SRS (SQTS 8.1)."""
     from eval.severity import srs_scope
     spec, _ = sweep.split_run(run)
     table = _base_table(suite)
     out = set(table["always"])
-    for key in [spec[0]] + spec[2:3]:
-        out |= set(table.get(key, [])) | set(suite.get("extra_scope", {}).get(key, [])) | srs_scope(key)
+    for key, anchor in zip(spec[::2], spec[1::2], strict=True):
+        out |= set(table.get(key, [])) | set(suite.get("extra_scope", {}).get(key, [])) | srs_scope(key, anchor, designed=designed)
     host = SCOPE.get("hosts", {}).get(spec[0], {}).get(spec[1])
     if host is not None:
-        out |= scope(suite, list(host))
+        out |= scope(suite, list(host), designed)
     return out
 
 
@@ -90,7 +90,7 @@ def split_host(host: str) -> list[str]:
     raise ValueError(f"unknown host anchor {host!r}")
 
 
-def case_scope(case: dict) -> set[str]:
+def case_scope(case: dict, designed: bool = False) -> set[str]:
     """Scope của ca ghép gồm host và lỗi. Ca lấy mẫu không lấy scope theo anchor."""
     if "scope_keys" in case:
         keys = case["scope_keys"]
@@ -99,7 +99,7 @@ def case_scope(case: dict) -> set[str]:
         keys = [host + [case["family"], case["anchor"] or "a"]]
     else:
         keys = [[case["family"], case["anchor"]]]
-    return set().union(*(scope(SCOPE, k) for k in keys))
+    return set().union(*(scope(SCOPE, k, designed) for k in keys))
 
 
 RUN_TIMEOUT_S = 1800
@@ -208,7 +208,9 @@ def main() -> None:
     (out / "conclusion.json").write_text(json.dumps(c, indent=1, ensure_ascii=False, default=report.jsonable) + "\n",
                                          encoding="utf-8")
     from eval.suite import aspect_table
-    head = conclusion.markdown(c, f"{lib['pp_version']} ({lib['sha256'][:12]})") + aspect_table(results, b0) + [
+    from eval import credibility
+    simulator = credibility.simulator_text(manifest["simulator"]) if manifest.get("simulator") else None
+    head = conclusion.markdown(c, f"{lib['pp_version']} ({lib['sha256'][:12]})", simulator) + aspect_table(results, b0) + [
         "", f"## Matrix {args.suite}", "", f"{len(results)} runs; {len(failed)} with an in-scope failure.", ""]
     from eval import presentation
     extra = (presentation.sweep(results, out / "figures") + presentation.flexibility(results, {})

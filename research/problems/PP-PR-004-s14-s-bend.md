@@ -50,3 +50,9 @@ Có nhiều cách, mở PP-TS-005. QP hợp nhất (PP-TS-003) không sửa đư
 |---|---|
 | 20261111-1443-suite-regression-ef8bf4b | Tái hiện trên mốc V0: S14e trượt PP-SWR-051 (24 lần) và 100 (18 lần), cả 6 profile |
 | 20261118-2030-suite-regression-e3158a5 | S14 e còn trượt PP-SWR-051 ở VP-0 đến VP-5 |
+| [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md) | S14 e trượt PP-SWR-051 10/12 lượt (VP-1 đến VP-5), DLC −0,04 đến −0,22 m; hai lượt VP-0 đạt sát (0,03 và 0,10 m). Cùng 12 ca ở 9f2f367 đều đạt (DLC 0,03 đến 0,52 m): hồi quy so với 9f2f367, nghi commit `05102d4` |
+| [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | S14 e đạt PP-SWR-051 ở 12/12 lượt; S14 c đạt PP-SWR-051, 100 ở 12/12 |
+
+## Phân tích 2026-11-26
+
+Hồi quy S14 e sau `05102d4` đến từ curve preview support, cùng nguyên nhân với [PP-PR-087](PP-PR-087-s1a-vp3-narrow-lane-departure.md). Sau khi sửa, hai ca đại diện đạt lại PP-SWR-051 trên lần chạy nháp (+0,09 và +0,21 m). Giới hạn của đa thức bậc 3 nêu ở mục 2 vẫn còn.

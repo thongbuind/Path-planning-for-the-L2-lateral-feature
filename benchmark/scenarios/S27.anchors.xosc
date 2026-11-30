@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-26T00:00:00Z" description="S27" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S27.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Xe dẫn rời làn, mục tiêu kế tiếp là xe máy" />
+            <ParameterAssignment parameterRef="second_category" value="motorbike" />
+            <ParameterAssignment parameterRef="second_width_m" value="0.65" />
+            <ParameterAssignment parameterRef="second_length_m" value="2.0" />
+            <ParameterAssignment parameterRef="second_track_m" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Xe dẫn rời làn rồi giảm tốc, không còn mục tiêu phía trước" />
+            <ParameterAssignment parameterRef="second_present" value="false" />
+            <ParameterAssignment parameterRef="lead_lat_duration_s" value="2.0" />
+            <ParameterAssignment parameterRef="lead_speed_profile" value="[[0,13.88888888888889],[4,13.88888888888889],[8,0]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Xe dẫn giữ làn suốt đoạn mất vạch" />
+            <ParameterAssignment parameterRef="lead_lat_enabled" value="false" />
+            <ParameterAssignment parameterRef="lead_speed_enabled" value="false" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>
