@@ -140,10 +140,12 @@
     S36:'LCC và ELK xử lý khi gặp xe tải ở làn ngược chiều', S37:'LCC xử lý xe tải dừng sát hoặc lấn vào làn xe mình',
     S38:'LCC xử lý xe tải lấn vào làn xe mình trên đường thẳng và trong cua', S39:'LCC chọn và bám mục tiêu khi xe máy chen vào phía trước',
     S40:'LCC xử lý đường không có vạch làn, chỉ còn mép đường', S41:'LCC và điều khiển dọc xử lý các đoạn cua chữ S gắt',
-    S42:'Phối hợp nhập làn và giảm tốc khi làn xe mình kết thúc', S43:'LCC xử lý cua tay áo ở tốc độ thấp'
+    S42:'Phối hợp nhập làn và giảm tốc khi làn xe mình kết thúc', S43:'LCC xử lý cua tay áo ở tốc độ thấp',
+    S44:'Đi thẳng qua ngã tư'
   };
   const scenarioVariantNames = {
     S3: { a:'Xe tải rộng 2,5 m · chậm hơn 5 m/s', b:'Xe tải chậm hơn 2 m/s', c:'Xe tải chậm hơn 10 m/s', d:'Xe tải chậm hơn 5 m/s · cách vạch 0,1 m', e:'Xe tải chậm hơn 5 m/s · lấn vạch 0,3 m' },
+    S44: { a:'Perception sạch', b:'Nhánh ngang nhiễu hơn', c:'Perception suy giảm', d:'Có vạch dẫn qua giao lộ', e:'Tầm nhìn ngắn, mất mọi biên', f:'Vạch trái cong ở dải phân cách', g:'Vạch phải cong theo bó vỉa', h:'Như f, vạch cong giảm confidence', i:'Xe trước đi thẳng', j:'Xe trước rẽ trái', k:'Xe trước rẽ phải', l:'Xe trước chờ đèn đỏ', m:'Xe ngược chiều rẽ trái', n:'Xe cắt ngang hai phía', o:'Xe rẽ phải nhập làn ra', p:'Xe tải và xe máy chạy cạnh', q:'Người đi bộ và xe đạp sang đường', r:'Đèn đổi màu khi xe ở trong giao lộ', s:'Tài xế can thiệp trong giao lộ' },
     S42: { a:'Làn trái kết thúc sau 110 m · 72 km/h', b:'Làn trái kết thúc sau 60 m · 72 km/h', c:'Làn trái kết thúc sau 110 m · 90 km/h', d:'Làn đích bị tắc · giảm tốc và dừng trước đoạn thu hẹp', e:'Có xe chạy nhanh áp sát từ sau trên làn đích', f:'Xe từ làn thứ ba chen vào làn đích khi xe mình chuẩn bị nhập' }
   };
   const scenarioFallback = { S25:'LCC vượt xe máy trên dải bên phải của hành lang hỗn hợp', S26:'Xe con nhập từ phải khi làn bên thu về 0', S27:'Xe dẫn rời làn để lộ xe con trong đoạn mất vạch', S28:'LKA trôi ra ngoài cua thứ nhất qua điểm đổi chiều cong' };
@@ -413,7 +415,7 @@
   function newData(m) {
     return {
       name: m.name, desc: m.desc, dur: m.dur, dt: m.dt, seed: m.seed, pp: m.pp, veh: m.veh, road: m.road,
-      tr: { dims: m.tr.dims, pos: [] }, faults: m.faults.map((f) => Object.assign({}, f, { t0: null, t1: null })),
+      tr: { dims: m.tr.dims, kinds: m.tr.kinds, pos: [] }, jn: m.jn || null, sg: [], sgk: [], raw: [], rawk: [], faults: m.faults.map((f) => Object.assign({}, f, { t0: null, t1: null })),
       conds: m.conds, env: m.env, acc: m.acc, trigger: m.trigger,
       n: 0, t: [], ego: { x: [], y: [], yaw: [] }, v: [], ay: [], ayf: [], whl: [], off: [], dl: [], dr: [], fn: [], lk: [], el: [],
       steeringAngle: [], steeringSystemShare: [],
@@ -441,6 +443,10 @@
     for (const v of m.fa) d.fa.push(v);
     if (m.lm) d.lm.push(m.lm);          // Dùng lại lane model của frame camera mới nhất khi planner chạy nhanh hơn camera.
     d.lmk.push(d.lm.length - 1);
+    if (m.raw) d.raw.push(m.raw);       // Chỉ ca có giao lộ: phát hiện thô và trạng thái đèn, dùng lại tới khung đổi.
+    d.rawk.push(d.raw.length - 1);
+    if (m.sg) d.sg.push(m.sg);
+    d.sgk.push(d.sg.length - 1);
     d.merge.push(m.merge ?? null);
     d.ch.push(m.ch ?? null); d.alt.push(m.alt ?? null); d.lcc.push(m.lcc ?? null); d.ka.push(m.ka ?? null);
     d.lead.push(m.lead ?? null); d.cl.push(m.cl ?? null); d.ck.push(m.ck ?? null);
@@ -454,6 +460,44 @@
     S.dirty = true;
   }
 
+  // Lớp hiển thị của ca có giao lộ. Chỉ là bộ lọc hiển thị; nhãn thật không đi vào planner.
+  const SIGNAL_VI = { red: 'đỏ', yellow: 'vàng', green: 'xanh', off: 'tắt' };
+  function buildLayers(d) {
+    const box = $('layers');
+    box.hidden = !d.jn;
+    if (!d.jn) { box.replaceChildren(); return; }
+    let saved = false;
+    try { saved = localStorage.getItem('pp-layer-raw') === '1'; } catch (err) { }
+    PP.layers.raw = saved;
+    const legend = h('div', { class: 'layer-legend', id: 'layer-legend' },
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-a)', text: '●' }), ' nhánh cùng hướng xe (approach, exit)'),
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-p)', text: '●' }), ' nhánh ngang (left, right)'),
+      h('div', {}, h('b', { style: 'color:#fff', text: '◯' }), ' điểm vào phép fit L1, R1'),
+      h('div', {}, h('b', { style: 'color:var(--scr-text-2)', text: '◯' }), ' điểm vào fit slot khác (L2, R2, biên đường)'),
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-bad)', text: '✕' }), ' nhận nhầm (vạch qua đường, vạch dừng thành vạch làn)'),
+      h('div', {}, h('b', { style: 'color:var(--scr-raw-bad)', text: '◇' }), ' biên bị bẻ cong theo bó vỉa'),
+      h('div', {}, 'Chấm mờ: không vào slot nào. Nhãn nhánh, nhận nhầm, cong lấy từ simulator, chỉ để xem.'));
+    legend.hidden = !saved;
+    const btn = h('button', { type: 'button', class: 'ltog', id: 'layer-raw', 'aria-pressed': String(saved) }, h('i', { class: 'sw' }), h('span', { text: 'Phát hiện thô của camera' }));
+    btn.addEventListener('click', (e) => {
+      PP.layers.raw = !PP.layers.raw;
+      btn.setAttribute('aria-pressed', String(PP.layers.raw));
+      legend.hidden = !PP.layers.raw;
+      try { localStorage.setItem('pp-layer-raw', PP.layers.raw ? '1' : '0'); } catch (err) { }
+      S.dirty = true;
+      if (e.detail) btn.blur();
+    });
+    box.replaceChildren(btn, legend, h('div', { class: 'layer-signals', id: 'layer-signals' }));
+  }
+  // Dòng trạng thái đèn theo từng controller và pha ở khung k.
+  function signalLines(d, k) {
+    const i = d.sgk[k];
+    const el = $('layer-signals');
+    if (!el) return;
+    const text = i < 0 ? '' : d.sg[i].map((c) => 'Đèn ' + c[0] + ' · pha ' + c[1] + ': ' + c[2].map((s) => s[0] + ' ' + (SIGNAL_VI[PP.scene.signalStates(d, k)[s[0]]] || s[1])).join(', ')).join('\n');
+    if (el.textContent !== text) el.textContent = text;
+  }
+
   function onMsg(m, id) {
     if (id !== S.runId) return;
     if (m.type === 'init') {
@@ -461,6 +505,7 @@
       PP.scene.setCase(d);
       PP.charts.init(d);
       buildPanel(d);
+      buildLayers(d);
       buildResultsShell(d);
       header(d);
       $('scrub').max = String(d.dur);
@@ -861,6 +906,7 @@
     for (let i = 0; i < nf; i++) if (d.fa[k * nf + i]) act.push(d.faults[i].short);
     $('fault-flag').classList.toggle('on', act.length > 0);
     setT($('fault-flag-t'), act.join(' · '));
+    if (d.jn) signalLines(d, k);
     const br = $('hud-br');
     if (br.dataset.k !== String(k)) {
       br.replaceChildren(...[

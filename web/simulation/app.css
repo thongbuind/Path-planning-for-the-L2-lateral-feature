@@ -47,6 +47,9 @@
   --scr-line-ui: rgba(255, 255, 255, .10);
   --scr-steering-driver: #ff585d;
   --scr-steering-system: #ab82ff;
+  --scr-raw-a: #4dd0e1;
+  --scr-raw-p: #ffb74d;
+  --scr-raw-bad: #ff5d73;
 
   --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -563,3 +566,17 @@ button { font: inherit; color: inherit; }
 .acc-current { color: var(--ink-2); font-size: 12px; }
 .acc-current strong { color: var(--ink); }
 .acc-control { width: 100%; margin-top: 4px; padding: 6px 9px; border: 0; border-radius: 6px; background: var(--inset); color: var(--ink); font: inherit; box-shadow: inset 0 0 0 1px var(--ring); }
+
+/* Lớp hiển thị của ca có giao lộ */
+.layers { pointer-events: auto; max-width: 300px; padding: 6px 8px; border-radius: 10px; background: rgba(14, 17, 22, .72); box-shadow: inset 0 0 0 1px var(--scr-line-ui); font-size: 11.5px; line-height: 1.5; color: var(--scr-text); }
+.layers[hidden] { display: none; }
+.ltog { display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px 0; border: 0; background: transparent; cursor: pointer; color: inherit; font: inherit; text-align: left; }
+.ltog .sw { flex: none; position: relative; width: 24px; height: 14px; border-radius: 8px; background: rgba(255, 255, 255, .22); }
+.ltog .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .12s; }
+.ltog[aria-pressed="true"] .sw { background: var(--scr-hwa); }
+.ltog[aria-pressed="true"] .sw::after { transform: translateX(10px); }
+/* Chú giải chỉ hiện khi rê chuột hoặc focus, để không che xe mình. */
+.layer-legend { display: none; margin-top: 4px; color: var(--scr-text-2); }
+.layers:hover .layer-legend:not([hidden]), .layers:focus-within .layer-legend:not([hidden]) { display: block; }
+.layer-signals { margin-top: 4px; white-space: pre-line; color: var(--scr-text-2); }
+.layer-signals:empty { display: none; }

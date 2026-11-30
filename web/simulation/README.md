@@ -26,6 +26,8 @@ Nếu thiếu thư viện Python, cài các phụ thuộc dự án bằng `pytho
 
 Màn hình 2D nhìn từ trên xuống, xe hướng sang phải. Quỹ đạo 31 điểm (3 s) của planner đổi màu theo chức năng đang lái (LCC xanh, LKA cam, ELK lục). Nét đứt là path hợp lệ của planner không được arbitrator chọn. Vạch thật của đường vẽ xám, đúng kiểu sơn (liền, đứt 4 m vạch 8 m trống, kép, mép gờ liền, mép cỏ sỏi chấm thưa, và hình học riêng khi làn đổi bề rộng); vạch và mép đường mà lane model báo cho planner vẽ trắng, theo đúng `type` lane model báo (liền, đứt, kép, chưa rõ) và đứt cùng pha với vạch thật, đặt theo tư thế xe lúc camera chụp, nên thấy ngay nhiễu, mất vạch và dữ liệu cũ do lỗi tiêm gây ra. Tab **Kết quả** có số liệu đến thời điểm hiện tại, rồi tiêu chí và chỉ tiêu hiệu năng của evaluator khi lượt chạy kết thúc.
 
+Ca có giao lộ (S44) vẽ thêm hình học thật của cả bốn nhánh (vạch, mép, gờ, gờ cong, vạch qua đường, vạch dừng, mặt đường lái được), đèn tín hiệu theo controller và pha, người đi bộ, xe hai bánh và xe tải đúng kích thước và hướng. Cảnh thu nhỏ để thấy ít nhất 30 m mỗi bên; bản đồ nhỏ hiện cả bốn nhánh. Công tắc **Phát hiện thô của camera** (góc trên trái, mặc định tắt) vẽ các phát hiện của camera: màu theo nhóm nhánh (cùng hướng xe hoặc ngang), vòng trắng quanh điểm vào phép fit L1, R1, dấu ✕ cho phát hiện nhận nhầm, hình thoi cho biên bị bẻ cong, kèm chú giải. Nhãn thật chỉ để xem, planner không nhận. Phát hiện thô chỉ gửi cho ca có giao lộ (thưa, 10 Hz); ca khác giữ nguyên luồng. Phát lại từ bundle dùng cùng luồng khung hình nên có cùng lớp này; bundle cũ không có giao lộ vẫn phát như trước.
+
 ## Màn hình của workbench
 
 Thanh bên chia theo không gian làm việc; địa chỉ theo hash, mở thẳng được.

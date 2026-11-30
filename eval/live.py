@@ -63,6 +63,9 @@ def vn(x, nd=1):
     return f"{x:.{nd}f}".replace(".", ",")
 
 
+# Biến thể cuối của mỗi kịch bản có hơn 10 biến thể trong danh mục; mặc định là j.
+LAST_VARIANT = {"S44": "s"}
+
 FAULT_GROUP = {
     "F01": "Perception", "F02": "Perception", "F03": "Perception", "F04": "Perception", "F05": "Perception",
     "F06": "Perception", "F07": "Perception", "F08": "Perception", "F21": "Perception", "F22": "Perception",
@@ -101,7 +104,7 @@ def catalog():
         except (OSError, ValueError):
             continue
         for v, overrides in sorted(variants.items()):
-            if len(v) != 1 or not "a" <= v <= "j":
+            if len(v) != 1 or not "a" <= v <= LAST_VARIANT.get(sid, "j"):
                 continue
             try:
                 sc = openx.load_scenario(path, overrides)
@@ -353,6 +356,11 @@ class LiveView:
         self.ay_n = 0
         self.zi = self.sos = None
         self.road_view, self.road_changes = None, 0
+        # Ca có giao lộ: gửi thêm phát hiện thô và trạng thái đèn (eval.live_junction).
+        self.junction = h.scenario.junction is not None
+        self.raw_stamp = self.raw_sent = None
+        self.raw_n = 0
+        self.signal_key = None
         self.half_car = 0.5 * h.profile.width_with_mirrors
         pos = {}
         self.channel_view = []
@@ -461,7 +469,7 @@ class LiveView:
         road = self.lane_road(h)
         left, right = self.clearance(road, front[0], front[1], pf.s)
         capture_us = h.clocks["camera"].to_global(lv[0]) if lv else None
-        return dict(
+        out = dict(
             type="f", t=round(now_us * 1e-6, 3),
             x=round(rear[0], 2), y=round(rear[1], 2), yaw=round(rear[2], 4),
             v=round(log.speed[i], 2), ay=round(log.a_y[i], 3), ayf=round(float(filtered[-1]), 3),
@@ -492,6 +500,23 @@ class LiveView:
             lead=None if lead is None else dict(id=lead.id, c=lead.classification.name, gap=round(lead.gap, 1),
                                                 y=round(lead.y, 2), v=int(bool(lead.header.valid))),
             cl=round(cyc.compute_lcc_ns * 1e-6, 3), ck=round(cyc.compute_ka_ns * 1e-6, 3))
+        if self.junction:
+            self.junction_extras(h, now_us, out)
+        return out
+
+    def junction_extras(self, h, now_us, out):
+        """Chỉ để hiển thị: nhãn thật của phát hiện thô không quay lại planner."""
+        from eval import live_junction as LJ
+        raw = h.camera.last_frame
+        if raw is not None and raw.stamp_us != self.raw_stamp:
+            self.raw_stamp = raw.stamp_us
+            self.raw_n += 1
+        if raw is not None and self.raw_n % LJ.RAW_EVERY == 1 and raw.stamp_us != self.raw_sent:
+            self.raw_sent = raw.stamp_us
+            out["raw"] = LJ.raw_part(raw, LJ.pose_at(h.log, raw.stamp_us))
+        sg, self.signal_key = LJ.signal_part(h.scenario.signals, now_us * 1e-6, self.signal_key)
+        if sg is not None:
+            out["sg"] = sg
 
 
 def init_message(h, recipe, planner, seed):
@@ -502,7 +527,7 @@ def init_message(h, recipe, planner, seed):
     lay = road.layout
     step = 10
     prof = h.profile
-    return dict(
+    msg = dict(
         type="init", name=sc.name, desc=(sc.notes or {}).get("description", ""), dur=sc.duration_s, dt=0.025, seed=seed,
         pp=planner.version(),
         veh=dict(name=prof.name, wb=prof.wheelbase, w=prof.width_with_mirrors, lr=prof.lr, mass=prof.mass, sr=STEERING_RATIO),
@@ -515,6 +540,11 @@ def init_message(h, recipe, planner, seed):
         faults=fault_items(sc), conds=sim_conditions(sc),
         env=dict(rain=bool(sc.road_mu < 1.0 or sc.perception_noise_scale > 1.0)),
         acc=sc.acc, trigger=recipe.get("trigger") or None)
+    if sc.junction is not None:
+        from eval import live_junction as LJ
+        msg["jn"] = LJ.init_part(sc.junction)
+        msg["tr"]["kinds"] = [sp.kind for sp in sc.traffic]
+    return msg
 
 
 def done_message(result):
