@@ -60,19 +60,21 @@ Thay `smoke` bằng `regression` hoặc `full` để sinh hai bộ còn lại. `
 
 | Bộ | Cách chọn | Profile | Seed | Lượt chạy hiện tại |
 |---|---|---|---|---|
-| Smoke | Mọi neo đã hỗ trợ trừ S19, S8 late và F04 trên ca LKA/ELK. Lỗi theo pha chọn F24a trên S20a, F24b trên S20d và F25b trên S22a | VP-0 | 1 | 320 (1,62 giờ mô phỏng) |
-| Regression | Neo, biên kịch bản (trừ S29–S43), lưới chuẩn | Neo S1–S7, S13, G01: VP-0…VP-5. Neo kịch bản khác, lưới chuẩn, neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Ô có nhiễu: 1, 2 | 1.830 (9,31 giờ mô phỏng) |
-| Full | Neo, biên, pairwise, Latin hypercube, lưới chuẩn | Neo kịch bản, lưới chuẩn, G01: VP-0…VP-5. Neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Neo có nhiễu: 1…10; điểm lấy mẫu, ca theo pha có nhiễu: 1, 2 | 7.420 (40,78 giờ mô phỏng) |
+| Smoke | Mọi neo đã hỗ trợ trừ S19, S8 late và F04 trên ca LKA/ELK. Lỗi theo pha chọn F24a trên S20a, F24b trên S20d và F25b trên S22a | VP-0 | 1 | 338 (1,70 giờ mô phỏng) |
+| Regression | Neo, biên kịch bản (trừ S29–S44), lưới chuẩn | Neo S1–S7, S13, G01: VP-0…VP-5. Neo kịch bản khác, lưới chuẩn, neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Ô có nhiễu: 1, 2 | 1.884 (9,55 giờ mô phỏng) |
+| Full | Neo, biên, pairwise, Latin hypercube, lưới chuẩn | Neo kịch bản, lưới chuẩn, G01: VP-0…VP-5. Neo lỗi: VP-0, VP-1, VP-5. Điểm lấy mẫu, ca theo pha: một profile mỗi ca | 1. Neo có nhiễu: 1…10; điểm lấy mẫu, ca theo pha có nhiễu: 1, 2 | 7.558 (41,63 giờ mô phỏng) |
 
 Ca lỗi chạy trên hai đường chủ S1a (cua nhẹ) và S1c (cua chạm aysmax) ở smoke và full, và chỉ trên S1c ở regression (trừ F25 trên S22a); lỗi của `event_faults` chạy thêm trên S4a, S5a lúc pha ACTIVE và 0,2 s sau. Regression và full chạy thêm F24b/d trên S20d/e sau ACTIVE 0,2 s, với các ca S20d/e không lỗi cùng profile và seed làm đối chứng. F25b trên S22b ngắt LeadTarget 1,65 s sau khi LCC vào FOLLOW để kiểm giới hạn cộng dồn 30 m. Báo cáo ghi lượt chưa chấm khi không quan sát được lỗi ở đầu vào planner. Mã ca lỗi ghi đường chủ, ví dụ `F06-e-S1c-VP-0-<hash>`.
 
 Full có thêm S25 cho hành lang ô tô và xe máy, S26 cho làn bên kết thúc, S27 cho đổi xe dẫn khi mất vạch và S28 cho can thiệp qua điểm đổi chiều cong. Bốn họ có 16 neo trên sáu profile.
 
-Cả ba bộ có thêm S29–S41: làn hỗn hợp (S29), biên điều kiện bám xe (S30, S39), Euro NCAP Lane Departure Collisions v1.2 (S31–S34), xe trước phanh, cắt vào, cắt ra theo R171 (S35), đường Việt Nam (S36–S38, S40, S41). F26 (mép đường không ổn định) chỉ bơm theo pha ELK; F27 (vạch tạm chồng vạch cũ) và F28 (tầm nhìn kém) chạy trên S1a, S1c ở full và trên S1c ở regression. Regression chỉ chạy neo của S29–S43 và của toàn bộ họ lỗi F01–F28 (`anchor_only`); lưới `Euro NCAP LDC` của S31–S34 (152 hàng) chạy ở full. `fault_event_groups` thêm F01, F02, F04, F06, F20 lúc ELK trên S6a, S7b, S8b, S21a. `open_loop` chạy thêm vòng hở cho 8 neo sạch ở regression và full, cộng các cặp lỗi của `faulted` ở full.
+Cả ba bộ có thêm S29–S41: làn hỗn hợp (S29), biên điều kiện bám xe (S30, S39), Euro NCAP Lane Departure Collisions v1.2 (S31–S34), xe trước phanh, cắt vào, cắt ra theo R171 (S35), đường Việt Nam (S36–S38, S40, S41). F26 (mép đường không ổn định) chỉ bơm theo pha ELK; F27 (vạch tạm chồng vạch cũ) và F28 (tầm nhìn kém) chạy trên S1a, S1c ở full và trên S1c ở regression. Regression chỉ chạy neo của S29–S44 và của toàn bộ họ lỗi F01–F28 (`anchor_only`); lưới `Euro NCAP LDC` của S31–S34 (152 hàng) chạy ở full. `fault_event_groups` thêm F01, F02, F04, F06, F20 lúc ELK trên S6a, S7b, S8b, S21a. `open_loop` chạy thêm vòng hở cho 8 neo sạch ở regression và full, cộng các cặp lỗi của `faulted` ở full.
 
 S42 chạy trong cả ba bộ. Ego xuất phát giữa làn ngoài cùng bên trái, làn này thu về 0 và ba làn bên phải giữ nguyên. Các neo a–c có làn đích trống. Các neo d–f thử làn bị chặn, xe sau áp sát và xe chen. ACC và nguồn bản đồ SIL được bật trong các neo. Full lấy mẫu thêm tốc độ. Chạy riêng ca danh định bằng `python3 -m eval.runner S42 a --seed 1`.
 
 S41 gồm cua chữ S với góc mỗi nhánh khoảng 50°, 64°, 75° và 90°. S43 gồm cua tay áo 150°, 165° và 180°, có cả hai hướng ở 180°. Ca danh định chạy bằng `python3 -m eval.runner S43 a --seed 1`. Các mã S41c/d/e trong `S41.retired.anchors.xosc` phục vụ chạy lại kết quả cũ. Danh sách benchmark và Workbench dùng các neo đang hoạt động.
+
+S44 là ego đi thẳng qua ngã tư có đèn tín hiệu, 18 neo a đến k và m đến s (mã l để trống, không dùng lại). Đường và kịch bản do `python3 -m eval.s44` sinh từ bảng biến thể; `python3 -m eval.s44 --check` so với file đang có. Đầu vào mỗi biến thể kiểm không cần planner bằng `python3 -m eval.s44_probe S44 <biến thể>`. Regression chỉ chạy neo (54 lượt, ba profile); smoke thêm 18 lượt; full thêm 138 lượt, gồm lưới tốc độ 20 đến 60 km/h của `S44.ranges.xosc`. Ca danh định chạy bằng `python3 -m eval.runner S44 a --seed 1`.
 
 S9a có lượt chạy chung và hai lượt độc lập cho PP-SWR-181. Để chạy lại một lượt độc lập, dùng `eval.runner` với `--planner-only lcc` hoặc `--planner-only lkaelk`.
 

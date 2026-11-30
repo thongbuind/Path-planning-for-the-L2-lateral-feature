@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.66 |
+| Phiên bản | 1.67 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -272,6 +272,33 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | S41 | Cua chữ S trên đường đèo | LCC bật. Hai nhánh cua đổi hướng ngược nhau. a) khoảng 50° mỗi nhánh, R = 80 m, 40 km/h. b) khoảng 64°, R = 45 m, 30 km/h. f) 90°, R = 60 m, 50 km/h, khối dọc bỏ qua LateralLimits. g) 75°, R = 60 m, 40 km/h, camera thấy 25 m | PP-SWR-001, 003, 005 (f), 006 (f), 007 (f, vòng kín), 050, 051 (vòng kín), 067, 070 (vòng kín) |
 | S42 | Làn ego ngoài cùng bên trái kết thúc | LCC bật trên đường thẳng 4 làn cùng chiều. Ego xuất phát giữa làn trái, làn thu từ 3,5 m về 0. Ba làn bên phải giữ nguyên bề rộng. a) 72 km/h, đoạn thu 110 m. b) 72 km/h, 60 m. c) 90 km/h, 110 m. d) làn đích bị chặn. e) xe sau nhanh hơn. f) xe chen từ làn thứ ba. Nguồn bản đồ SIL và ACC chạy thử theo Simulation Handbook mục 9.10 | PP-SWR-051 (vòng kín), 063 |
 | S43 | Cua tay áo trên đường đèo | LCC bật, R xấp xỉ 25 m, 20 km/h, camera thấy 25 m. a) trái 180°, hai đoạn thẳng song song và ngược hướng. b) trái 150°. c) trái 165°. d) phải 180°. Xe chạy hết cua và tiếp tục trên đoạn thẳng ra cua | PP-SWR-001, 003, 050, 051 (vòng kín), 067, 070 (vòng kín) |
+| S44 | LCC đi thẳng qua ngã tư có đèn | LCC bật, ngã tư bốn nhánh, vạch cả bốn nhánh, 30 hoặc 50 km/h; file dải quét 20–60 km/h. Biến thể theo bảng dưới (mã l để trống) | PP-SWR-001, 003, 051 (vòng kín), 067, 124 (e, f, g, h) |
+
+| Biến thể | Đầu vào (30 km/h nếu không ghi) | Chủ trì phần ngoài planner ngang |
+|---|---|---|
+| S44a | 50 km/h, ngã tư trống, camera sạch | — |
+| S44b | 50 km/h, camera danh định: nhánh ngang yếu và nhiễu hơn | — |
+| S44c | Camera suy giảm; vạch dừng, vạch qua đường, gờ cong bị nhận nhầm | — |
+| S44d | 50 km/h, vạch dẫn đứt qua giao lộ | — |
+| S44e | Camera thấy 25 m, mất mọi biên trong giao lộ | — |
+| S44f | Dải phân cách kết thúc: vạch trái cong đủ tin, rồi mất mọi biên (mentor) | — |
+| S44g | Gờ cong: vạch phải cong đủ tin, rồi mất mọi biên (mentor) | — |
+| S44h | Như f, phần vạch cong giảm độ tin cậy | — |
+| S44i | Mất vạch, xe trước đi thẳng, ACC bám xe | Khối dọc |
+| S44j | Mất vạch, xe trước rẽ trái từ làn ego | Khối dọc |
+| S44k | Mất vạch, xe trước rẽ phải từ làn ego | Khối dọc |
+| S44m | 50 km/h, xe ngược chiều rẽ trái, qua trước khi ego tới | Khối dọc, tài xế |
+| S44n | 50 km/h, xe tải và xe con cắt ngang hai phía, che vạch | Khối dọc, tài xế |
+| S44o | Xe rẽ phải nhập làn ra phía trước, ACC bám xe | Khối dọc |
+| S44p | 50 km/h, xe tải và xe máy chạy song song | Khối dọc |
+| S44q | Người đi bộ và xe đạp qua vạch nhánh ra trước khi ego tới | Khối dọc, tài xế |
+| S44r | 50 km/h, đèn đổi xanh, vàng, đỏ khi ego đã trong giao lộ | Tài xế (đèn không vào planner) |
+| S44s | Tài xế ghi đè trong giao lộ rồi trả quyền lái | Tài xế |
+
+- Kết quả mong đợi của mọi biến thể là `drive`: đi thẳng, giữ hành vi theo requirement áp dụng; khi mất mọi biên thì theo PP-SWR-124. Đi thẳng và giữ chức năng khi còn vạch: mentor. Giữ làn thẳng qua giao lộ không phải manoeuvre theo UN R171 2.10.
+- Đèn, nhường đường, phanh vì xe và người khác không thuộc planner ngang; kết quả va chạm không chấm cho planner.
+- Mức camera, tốc độ, hình học và thời điểm của xe khác: nhóm tự thống nhất (mô hình ở Simulation Handbook mục 9.11). Không có ngưỡng lệch ngang riêng cho giao lộ.
+- Giới hạn: chưa có ca xe trước đứng chờ đèn đỏ vì ACC chạy thử bỏ xe đứng yên; mức nhiễu và độ cong của vạch chưa đối chiếu dữ liệu thật.
 
 ### 5.1 Bài thử theo văn bản {#benchmark-regulatory}
 
@@ -334,10 +361,10 @@ Tham số riêng (bán kính, v_lat, xe khác…) và dải của chúng khai tr
 | Bộ chạy | Gồm | Dùng khi |
 |---|---|---|
 | Smoke | Neo; VP-0; một seed | Mỗi lần sửa code |
-| Hồi quy | Neo và biên kịch bản (trừ S29–S43), lưới chuẩn S4–S8; ca lỗi chỉ chạy neo trên S1c (và S22a cho F25); vòng hở 8 neo sạch; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
+| Hồi quy | Neo và biên kịch bản (trừ S29–S44), lưới chuẩn S4–S8; ca lỗi chỉ chạy neo trên S1c (và S22a cho F25); vòng hở 8 neo sạch; profile theo bảng dưới; một seed, hai seed cho ô có nhiễu | Mỗi thay đổi lớn của planner, trước khi chốt một trade study |
 | Đầy đủ | Bốn cách chọn; profile và seed theo bảng dưới | Trước mỗi baseline |
 
-Bộ Hồi quy chỉ chạy neo của S29–S43 và toàn bộ họ lỗi F01–F28 (trên ca chủ S1c, trừ F25 trên S22a); biên của các mã này, ca chủ S1a cho lỗi, vòng hở có lỗi, lưới Euro NCAP LDC và lấy mẫu ghép đôi/ngẫu nhiên chạy ở bộ Đầy đủ (nhóm tự thống nhất).
+Bộ Hồi quy chỉ chạy neo của S29–S44 và toàn bộ họ lỗi F01–F28 (trên ca chủ S1c, trừ F25 trên S22a); biên của các mã này, ca chủ S1a cho lỗi, vòng hở có lỗi, lưới Euro NCAP LDC và lấy mẫu ghép đôi/ngẫu nhiên chạy ở bộ Đầy đủ (nhóm tự thống nhất).
 
 Profile ở bộ Hồi quy và Đầy đủ; seed ở bộ Đầy đủ (nhóm tự thống nhất):
 
@@ -1067,3 +1094,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.64 | 2026-11-30 | Mục 4.8: điều kiện vào LCC trên cặp mép theo ADAS Function Specification mục 7 (E1 đến E8), không theo thiết kế planner (PP-PR-100). Mục 8.1: hết làn báo theo ADAS-LE-001 đến 005, cấp hệ thống, tách khỏi kết luận của planner (PP-TS-035). Lệnh build theo `research/generator/` |
 | 1.65 | 2026-11-30 | Giảm bộ Hồi quy từ 3.233 xuống 1.830 lượt: ca lỗi chỉ chạy neo trên S1c (F25 trên S22a), neo kịch bản ngoài S1–S7, S13 và lưới chuẩn dùng bộ profile biên, vòng hở có lỗi chỉ chạy ở bộ Đầy đủ |
 | 1.66 | 2026-11-30 | Mục 8.1: ghi lý do và cách chấm V2, M1 của FOLLOW; requirement BLOCKER và MAJOR được chấm trên cả họ kịch bản, độ phủ chỉ tính biến thể được thiết kế (PP-PR-102). ADAS-LE chỉ chạy ở ca khai báo `merge_expected`; chu kỳ nhập làn chấm theo output LCC của planner (PP-PR-101) |
+| 1.67 | 2026-11-30 | Thêm S44: đi thẳng qua ngã tư có đèn, 18 biến thể, mô hình giao lộ; thêm S44 vào ba bộ chạy, bộ Hồi quy chỉ chạy neo (1.884 lượt) |

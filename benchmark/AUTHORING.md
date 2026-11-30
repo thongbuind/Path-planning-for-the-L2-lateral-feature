@@ -80,7 +80,11 @@ python3 -m eval.check_case F05 --host S4 a --at lka_active+0.2 --run
 | Xe khác chuyển ngang nhiều lần | Nhiều lệnh `pp:traffic_lateral:v1` cùng `entity`, theo thứ tự thời gian, không chồng nhau | S38, S39 |
 | ACC có tốc độ đặt khác tốc độ ban đầu | `<Property name="pp:acc_set_mps" ...>` | S30, S35 |
 | Điểm va chạm, khoảng cách xe mục tiêu | `pp:departure:v1` thêm `target_offset_m`, `impact_pct`, `impact_ref` | S31–S33, S36 |
-| Chỉ chạy neo ở một bộ | `anchor_only` trong file bộ chạy (người tích hợp) | S29–S41 ở regression |
+| Chỉ chạy neo ở một bộ | `anchor_only` trong file bộ chạy (người tích hợp) | S29–S44 ở regression |
+| Đường có giao lộ (nhiều nhánh, đường nối, vạch qua đường, vạch dừng, dải phân cách) | OpenDRIVE 1.8 có `<junction>`, sinh bằng `sim/world/junction_gen.py`; lộ trình ego là ba đường (nhánh đến, đường nối thẳng, nhánh đi) trong `AssignRouteAction` | S44 |
+| Camera có phát hiện thô và liên kết cho giao lộ | `CustomCommandAction type="pp:junction_camera:v1"`: `level` (`clean` hoặc `nominal`), `perp_detect_mult`, `perp_noise_mult`, `p_crosswalk_false`, `p_stop_false`, `p_curb_return_false`, `bend_side`, `nose_conf_scale`... (Simulation Handbook, mục camera giao lộ) | S44 |
+| Xe khác đi theo lộ trình, người đi bộ và xe đạp theo quỹ đạo, đèn tín hiệu | `AssignRouteAction` (ba waypoint), `FollowTrajectoryAction` (`WorldPosition`), `TrafficSignalController` với các `Phase`; đèn chỉ để log, planner và ACC không nhận | S44 |
+| Ca có xe dẫn: ACC không đọc LateralLimits và tầm nhìn | `pp:acc` `ignore_limits`: thời gian của cảnh không phụ thuộc planner | S44 i, j, k, o |
 | Ca vòng hở trong bộ chạy | `open_loop` trong file bộ chạy: `anchors`, `faulted` (người tích hợp) | Software Qualification Test Specification 6.2 |
 
 Chưa có:
@@ -88,3 +92,4 @@ Chưa có:
 | Thiếu | Ảnh hưởng |
 |---|---|
 | Mô hình độ cao mặt đường | S1b d chỉ mô phỏng tầm nhìn (đã ghi trong mục 5) |
+| Xe dẫn đứng yên làm mục tiêu ACC | `LeadSelector` bỏ mục tiêu có `vx` không dương, nên ego đi xuyên qua xe dẫn đã dừng (S11a cũng vậy); S44 l (xe dẫn chờ đèn đỏ rồi chạy) không dựng được |
