@@ -17,6 +17,7 @@ PACKAGE_DIRS = [
     "adapters",
     "sim",
     "eval",
+    "execution",
     "benchmark/scenarios",
     "benchmark/faults",
     "benchmark/roads",
@@ -24,8 +25,7 @@ PACKAGE_DIRS = [
 ]
 
 EXTRA_FILES = [
-    "execution/__init__.py",
-    "execution/canonical.py",
+    "planner/calibration/calibration.yaml",
 ]
 
 EXCLUDE_FILES = {

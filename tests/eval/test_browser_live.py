@@ -1,5 +1,8 @@
 import ctypes
+import os
+import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -166,3 +169,59 @@ def test_browser_run_session_matches_live_determinism():
     assert fin["evaluation"]["passed"] == ref_eval["passed"]
     assert session.set_lane_view(25.0)["value"] == 25.0
     assert session.set_lane_view(2.0) is None
+
+
+@pytest.mark.skipif(not _has_native_planner(), reason="Chưa build thư viện planner native trong build/planner")
+def test_isolated_browser_bundle_runs_full_session(tmp_path):
+    """Giải nén py-bundle.zip vào thư mục tách biệt ngoài repo và chạy trọn catalog + S1/c + S44/a."""
+    from tools.pack_browser_bundle import pack_bundle
+
+    zip_path = tmp_path / "py-bundle.zip"
+    pack_bundle(zip_path)
+    app_dir = tmp_path / "app"
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(app_dir)
+
+    script = """
+import os, sys
+sys.modules["scipy"] = None
+sys.modules["scipy.signal"] = None
+app = os.getcwd()
+sys.path[:] = [app] + [p for p in sys.path if "g1-path-planning" not in p]
+
+from eval.browser_live import install_scipy_shim, catalog, BrowserRunSession
+from adapters.sil.sil_planner import PlannerLibraries
+
+assert install_scipy_shim() is True
+planner = PlannerLibraries.default()
+cat = catalog(planner)
+assert len(cat["scenarios"]) > 0
+
+for cfg in (
+    {"scenario": {"sid": "S1", "v": "c"}, "faults": [["F01", "c"], ["F04", "a"]], "vehicle": "VP-0", "seed": 1},
+    {"scenario": {"sid": "S44", "v": "a"}, "faults": [], "vehicle": "VP-0", "seed": 1},
+):
+    s = BrowserRunSession(cfg, planner, "iso")
+    done = False
+    frames = 0
+    while not done:
+        f, done = s.step_cycle()
+        frames += len(f)
+    fin = s.finish()
+    assert frames > 0
+    assert fin["behavior_checksum"]
+    assert fin["done"]["res"]["criteria"]
+print("ISOLATED_BUNDLE_OK")
+"""
+    env = dict(os.environ)
+    env["PP_PLANNER_LIB"] = str(PlannerLibraries.default().location)
+    env.pop("PYTHONPATH", None)
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=app_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "ISOLATED_BUNDLE_OK" in proc.stdout
