@@ -27,6 +27,7 @@ typedef struct {
     const pp_vehicle_config_t *vehicle;
 } pp_t7_input_t;
 
+#ifdef PP_T7_TELEMETRY
 /* Telemetry nghiên cứu, chỉ có khi build với PP_T7_TELEMETRY. Mỗi trường là của chu kỳ vừa chạy. */
 typedef struct {
     uint32_t work;  /* Khối lượng việc, đơn vị do generator khai báo: số lần thử, số vòng lặp... */
@@ -36,5 +37,6 @@ typedef struct {
     double slack;  /* Tổng trị tuyệt đối biến nới mềm; NAN nếu không có. */
     double t10_change_m;  /* Do LCC điền: lệch ngang lớn nhất T10 gây ra trên path của generator. */
 } pp_t7_telemetry_t;
+#endif
 
 #endif

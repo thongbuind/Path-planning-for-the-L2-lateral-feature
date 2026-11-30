@@ -27,10 +27,10 @@ else()
 endif()
 
 file(SHA256 ${CAL} cal_sha)
-if(CAL_EXTRA)
-    file(SHA256 "${CAL_EXTRA}" extra_sha)
+foreach(calibration IN LISTS CAL_EXTRA)
+    file(SHA256 "${calibration}" extra_sha)
     string(SHA256 cal_sha "${cal_sha} ${extra_sha}")
-endif()
+endforeach()
 string(SUBSTRING ${cal_sha} 0 12 cal_id)
 
 set(t7_text "${T7}")

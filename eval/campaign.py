@@ -5,7 +5,7 @@ nhãn "tốt hơn", "xấu hơn" (CI không chứa 0 và |hiệu| ≥ dung sai S
 Cờ cảnh báo (B0, trượt mới, LCC lái ít hơn) hiện cạnh chỉ số, không loại cấu hình nào.
 
 Đọc một hay nhiều thư mục kết quả của eval.study (research/runs/<run-id>/ hoặc build/study/...), gộp lại, rồi
-ghi research/generators/dashboard/techniques.json cho dashboard/build.py.
+ghi dữ liệu phân tích lịch sử trong build/study/PP-TS-031/.
 """
 
 import argparse
@@ -24,8 +24,7 @@ from interfaces import PLANNER_PERIOD_US
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "research" / "runs"
 STUDY_DIR = ROOT / "build" / "study"
-OUT = ROOT / "research" / "generators" / "dashboard" / "techniques.json"
-LAB_DIR = ROOT / "research" / "generators"
+OUT = STUDY_DIR / "PP-TS-031" / "techniques.json"
 CYCLE_MS = PLANNER_PERIOD_US / 1000.0
 LABELS = {1: "better", -1: "worse", 0: "within"}
 FEW = "few"
@@ -193,15 +192,7 @@ def _telemetry(t: dict) -> dict | None:
                                                      and math.isfinite(r["t10_changed_share"])] or [math.nan]))}
 
 
-def _weights_bytes(cmake: dict) -> int | None:
-    lab = cmake.get("PP_T7_LAB")
-    if not lab:
-        return None
-    files = list((LAB_DIR / lab).glob("model/*.h"))
-    return sum(f.stat().st_size for f in files) if files else None
-
-
-def cost(t: dict, cmake: dict) -> dict:
+def cost(t: dict, weights_bytes: int | None) -> dict:
     p99s = list(_p99s(t).values())
     maxima = [r["compute_lcc_ms"].get("max") for r in t["records"].values() if r["compute_lcc_ms"].get("max")]
     p99 = _median(p99s)
@@ -209,7 +200,7 @@ def cost(t: dict, cmake: dict) -> dict:
     return {"p99_median_ms": p99, "p99_cycle_share": None if p99 is None else p99 / CYCLE_MS,
             "p99_max_ms": max(p99s) if p99s else None, "max_ms": max(maxima) if maxima else None,
             "state_bytes": t["state_size_bytes"], "library_bytes": t["file_size_bytes"],
-            "weights_bytes": _weights_bytes(cmake),
+            "weights_bytes": weights_bytes,
             "work_max": tm and tm["work_max"], "infer_ops_max": tm and tm["infer_ops_max"]}
 
 
@@ -436,7 +427,8 @@ def qp_iterations(by_name: dict, configs: dict, diffs: dict, part: str, referenc
 # ---------------------------------------------------------------- tổng hợp
 
 def config_table(plan: dict) -> tuple[dict, dict, list[str]]:
-    from eval import study, sweep
+    from eval import study
+    archived = study.campaign_defaults(plan)
     grid, groups, warnings = study.grid_sets(plan)
     configs = {}
     for cal_set in study.variant_sets(plan) + grid:
@@ -444,11 +436,11 @@ def config_table(plan: dict) -> tuple[dict, dict, list[str]]:
         v = plan["variants"][family]
         values = dict(cal_set.values)
         if family.startswith("qp_jerk_admm") and "qp_iters" not in values:
-            values["qp_iters"] = sweep.base_values(["qp_iters"])["qp_iters"]
+            values["qp_iters"] = (archived["qp_iters"] if archived else study._defaults(cal_set).get("qp_iters"))
         grid_keys = [n for key in (plan.get("tuning_grid") or {}).get(family) or {} for n in key.split("+")]
         if cal_set.name == family and grid_keys:  # Cấu hình mặc định: ghi giá trị mặc định của tham số lưới.
             try:
-                defaults = study._defaults(cal_set)
+                defaults = study._defaults(cal_set, archived)
                 values.update({n: defaults[n] for n in grid_keys if n in defaults and n not in values})
             except FileNotFoundError:
                 pass
@@ -463,6 +455,8 @@ def config_table(plan: dict) -> tuple[dict, dict, list[str]]:
 def build(study_id: str, plan_path: Path, folders: list[Path]) -> dict:
     plan = yaml.safe_load(plan_path.read_text(encoding="utf-8"))
     loaded = load(folders, plan)
+    from eval.study import campaign_defaults
+    weights = (campaign_defaults(plan) or {}).get("weights_bytes", {})
     configs, groups, warnings = config_table(plan)
     baseline = plan["baseline"]
     lost_max = (plan.get("flags") or plan.get("gates") or {}).get("lcc_cycles_lost_max", techniques.LCC_CYCLES_LOST_MAX)
@@ -499,7 +493,7 @@ def build(study_id: str, plan_path: Path, folders: list[Path]) -> dict:
             rows[name] = {"run_id": t["run_id"], "pp_version": t["pp_version"], "library_sha256": t["sha256"],
                           "calibration_hash": t["calibration_hash"], "runs": len(t["records"]),
                           "flags": f, "cells": cells,
-                          "cost": {**cost(t, info.get("cmake", {})), "timing_1job": loaded["timing"].get(name)},
+                          "cost": {**cost(t, weights.get(info.get("cmake", {}).get("PP_T7_LAB"))), "timing_1job": loaded["timing"].get(name)},
                           "credibility": credibility(t, base, diffs, part, metrics, baseline)
                           if info["compared"] else None,
                           "diagnostics": diagnostics(t), "by_profile": by_profile(t, metrics),

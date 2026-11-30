@@ -43,6 +43,15 @@ jobs:
           cmake --build build/planner
       - name: C unit tests of the planner
         run: ctest --test-dir build/planner --output-on-failure
+      - name: Build and test the two generator lab candidates
+        run: |
+          for candidate in quintic_duration qp_jerk_admm_mlp_warmstart; do
+            work="build/lab/$candidate"
+            cmake -S research/generator -B "$work" -DPP_T7="$candidate" -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$work" --parallel 2
+            ctest --test-dir "$work" --output-on-failure
+          done
+          python -m pytest -q research/generator/qp/training/mlp/tests
       - name: Unit and integration tests
         run: python -m pytest -q
       - name: Conformance B0

@@ -74,7 +74,7 @@ def execute_case(case, directory, seed, planner, mcap_dir=None, mcap='failed'):
         metrics.score_standalone(result, scope)
     failed = dict.fromkeys(c.id for c in result.criteria if c.applicable and not c.passed)
     case_labels = labels.of(scenario)
-    record = {'case': case['id'], 'seed': seed, 'profile': scenario.profile, 'labels': case_labels,
+    record = {'case': case['id'], 'seed': seed, 'profile': scenario.profile, 'loop': scenario.loop, 'labels': case_labels,
               'aspects': aspects.members(family, case['anchor'], case.get('methods', []), case_labels),
               'failed': [i['text'] for i in result.issues if i['kind'] != metrics.ISSUE_NOT_JUDGED]
                         + [key for key in failed if key in scope],

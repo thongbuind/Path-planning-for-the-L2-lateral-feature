@@ -1,0 +1,31 @@
+{
+  "source_commit": "c7986d456b5d161bc5dddda12eb98e38ea53e9f8",
+  "grid_defaults": {
+    "quintic_duration": {
+      "T_hwa": 3.0,
+      "T_recenter": 3.5
+    },
+    "qp_jerk_admm": {
+      "qp_w_dev": 0.3,
+      "qp_w_comfort": 5.0
+    },
+    "quintic_tangent_point": {
+      "qtp_center_s": 1.75,
+      "qtp_dlc_margin_m": 0.01
+    },
+    "quintic_ay_sampling": {
+      "qas_peak_early": 0.4,
+      "qas_peak_late": 0.6,
+      "qas_amplitude_m": 0.2
+    },
+    "qp_jerk_admm_mlp_weights": {
+      "mlpw_regularisation": 0.001
+    }
+  },
+  "weights_bytes": {
+    "qp_jerk_admm_mlp_warmstart": 47661,
+    "mlp_jerk_direct": 47661,
+    "qp_jerk_admm_mlp_weights": 107819
+  },
+  "qp_iters": 150
+}

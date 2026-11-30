@@ -106,29 +106,52 @@ def scope_of(suite: dict, run: list) -> set[str]:
     return set(scope["always"]) | set(scope.get(key, []))
 
 
-LAB_DIR = ROOT / "research" / "generators"
+LAB_DIR = ROOT / "research" / "generator"
+HISTORICAL_LAB_DIR = ROOT / "research" / "generators"
 
 
 def _lab_calibration(cal_set: CalSet, values: dict, folder: Path) -> list[str]:
-    """Giá trị cho tham số riêng của generator lab: bản chép generator.yaml, truyền qua PP_T7_LAB_CALIBRATION."""
+    """Ghi bản chép calibration riêng của generator và solver khi sweep đổi giá trị."""
     if not values:
         return []
     cmake = dict(cal_set.cmake)
-    if cmake.get("PP_T7") != "lab" or not cmake.get("PP_T7_LAB"):
-        raise KeyError(f"{cal_set.name}: unknown calibration parameters {sorted(values)}")
-    spec = yaml.safe_load((LAB_DIR / cmake["PP_T7_LAB"] / "generator.yaml").read_text(encoding="utf-8"))
-    own = spec.get("calibration") or {}
-    unknown = sorted(set(values) - set(own))
-    if unknown:
-        raise KeyError(f"{cal_set.name}: not a parameter of {cmake['PP_T7_LAB']}: {unknown}")
-    for name, value in values.items():
-        own[name]["value"] = value
-    lab_file = folder / "generator.yaml"
-    lab_file.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
-    return [f"-DPP_T7_LAB_CALIBRATION={lab_file}"]
+    generator = cmake.get("PP_T7")
+    options = []
+    if generator == "lab" and cmake.get("PP_T7_LAB"):
+        # Định dạng khóa cũ, giữ để đọc các plan PP-TS đã chốt.
+        generator = cmake["PP_T7_LAB"]
+        source = LAB_DIR / generator / "generator.yaml"
+        if not source.is_file():
+            source = HISTORICAL_LAB_DIR / generator / "generator.yaml"
+        options = [(source, "PP_T7_LAB_CALIBRATION")]
+    elif generator in ("qp_jerk_admm_mlp_warmstart", "qp_jerk_admm_teacher"):
+        source = "warmstart" if generator == "qp_jerk_admm_mlp_warmstart" else "training/teacher"
+        options = [(LAB_DIR / "qp/solver/calibration/qp.yaml", "PP_T7_QP_CALIBRATION"),
+                   (LAB_DIR / "qp" / source / "generator.yaml", "PP_T7_LAB_CALIBRATION")]
+    remaining = dict(values)
+    args = []
+    for source, option in options:
+        if not source.is_file():
+            continue
+        spec = yaml.safe_load(source.read_text(encoding="utf-8"))
+        own = spec.get("calibration") or {}
+        updated = own.keys() & remaining.keys()
+        if updated:
+            for name in updated:
+                own[name]["value"] = remaining.pop(name)
+            lab_file = folder / source.name
+            lab_file.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
+            args.append(f"-D{option}={lab_file}")
+    if remaining:
+        raise KeyError(f"{cal_set.name}: unknown calibration parameters {sorted(remaining)}")
+    return args
 
 
-def _build(cal_set: CalSet, folder: Path) -> Path:
+def _build(cal_set: CalSet, folder: Path, *, source: Path | None = None) -> Path:
+    if source is None:
+        flags = dict(cal_set.cmake)
+        lab_flags = ("PP_REF_SAMPLED", "PP_AY_MARGIN_GATE", "PP_T7_TELEMETRY")
+        source = LAB_DIR if any(flags.get(key) == "ON" for key in lab_flags) else ROOT / "planner"
     params = yaml.safe_load(BASE_CALIBRATION.read_text(encoding="utf-8"))
     lab_values = {}
     for name, value in cal_set.values.items():
@@ -140,7 +163,7 @@ def _build(cal_set: CalSet, folder: Path) -> Path:
     cal_file = folder / "calibration.yaml"
     cal_file.write_text(yaml.safe_dump(params, sort_keys=False, allow_unicode=True), encoding="utf-8")
     build = folder / "build"
-    subprocess.run(["cmake", "-S", str(ROOT / "planner"), "-B", str(build),
+    subprocess.run(["cmake", "-S", str(source), "-B", str(build),
                     f"-DPP_CALIBRATION_FILE={cal_file}", "-DPP_BUILD_TESTS=OFF",
                     "-DPP_BUILD_LAYOUT_PROBE=OFF", "-DCMAKE_BUILD_TYPE=Release"]
                    + [f"-D{key}={value}" for key, value in cal_set.cmake]

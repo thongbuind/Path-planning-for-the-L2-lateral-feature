@@ -244,27 +244,26 @@ def test_campaign_cells_flags_and_hypotheses_without_ranking(tmp_path):
     assert rows["quintic_duration"]["failed_runs"]["by_requirement"] == {}
 
 
-def _dashboard_module():
-    import importlib.util
-    from pathlib import Path
-    spec = importlib.util.spec_from_file_location(
-        "dashboard_build", Path(__file__).resolve().parents[2] / "research/generators/dashboard/build.py")
-    build = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build)
-    return build
+def test_dashboard_page_is_self_contained_and_marks_drafts(tmp_path):
+    from research.generator.dashboard import build
 
-
-def test_dashboard_page_is_self_contained_and_marks_drafts():
-    # Dashboard dựng từ số liệu của cả chiến dịch; ở đây chỉ kiểm khung trang: tự chứa, thoát HTML, nhãn nháp.
-    build = _dashboard_module()
-
-    def page(draft):
-        doc = build.Doc({"study": "PP-TS-T", "draft": draft}, {"configs": {}})
-        doc.add_free("data", "Tổng quan", build.INK, "</script><b>", "", "<svg></svg>")
-        return build.shell(doc.render())
-
-    html = page(True)
-    assert "NHÁP" in html and html.count('class="page"') == 1 and "</script><b>" not in html
-    assert "<script" not in html and "<button" not in html and "<select" not in html
-    assert "http://" not in html.replace("http://www.w3.org", "") and "https://" not in html
-    assert "NHÁP" not in page(False)
+    result = {"status": "passed", "requirements": [], "metrics": {"PP-SWR-070": 0.5}, "lcc_driving_cycles": 20}
+    data = {
+        "format": 1, "suite": "regression", "official": False,
+        "run_id": "</script><b>", "generation_sha256": "checksum", "planned_pairs": 2,
+        "candidates": {name: {"summary": {"verdict": "Đạt trong phạm vi đã thử"}, "libraries": []}
+                       for name in build.CANDIDATES},
+        "metrics": {"PP-SWR-070": ("DLC", "m")},
+        "pairs": [{"case": "case1", "seed": 1, "profile": "VP-0", "loop": "closed",
+                   "results": dict.fromkeys(build.CANDIDATES, result)}],
+    }
+    build.write(tmp_path, data)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "NHÁP" in html and "1 / 2" in html and "</script><b>" not in html
+    assert "case1 · seed 1 · VP-0 · Δ 0 m" in html
+    assert "LCC lái ở cả hai lượt" in html and "Conformance" in html and "Cùng đạt" in html
+    assert "<script" not in html and "http://" not in html and "https://" not in html
+    assert (tmp_path / "index.en.html").is_file()
+    assert "NHÁP" not in build.render({**data, "official": True}, "vi")
+    with pytest.raises(ValueError, match="paired SIL regression"):
+        build.write(tmp_path, {**data, "suite": "PP-T7"})

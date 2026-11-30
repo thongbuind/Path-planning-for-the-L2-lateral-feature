@@ -2,6 +2,8 @@
 
 Hai planner C11 chạy trong môi trường Software-in-the-Loop (SIL). LCC giữ làn và bám xe trước khi mất vạch. LKA/ELK sinh quỹ đạo can thiệp khi xe lệch làn. Arbitrator của hệ thống chọn quỹ đạo.
 
+Bản bàn giao dùng Quintic cho LCC. [Generator lab](research/generator/README.md) hướng dẫn build hai ứng viên và chạy regression ghép cặp. [Dashboard regression](research/generator/dashboard/index.html)
+
 ## 1. Build planner
 
 Chạy từ thư mục gốc trên Linux hoặc macOS. Cần Python 3, CMake 3.20 trở lên và trình biên dịch C11.
