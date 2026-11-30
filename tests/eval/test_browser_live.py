@@ -45,6 +45,17 @@ def test_numpy_butter_shim_matches_scipy():
         assert np.allclose(np.concatenate(chunks_np), np.concatenate(chunks_ref), atol=1e-10, rtol=1e-10)
 
 
+def test_install_time_shim_provides_thread_time_ns(monkeypatch):
+    import time
+
+    monkeypatch.delattr(time, "thread_time_ns", raising=False)
+    monkeypatch.delattr(time, "thread_time", raising=False)
+    assert browser_live.install_time_shim() is True
+    assert time.thread_time_ns is time.perf_counter_ns
+    assert time.thread_time is time.perf_counter
+    assert isinstance(time.thread_time_ns(), int)
+
+
 def test_install_multiprocessing_shim_allows_sweep_import(monkeypatch):
     monkeypatch.setitem(sys.modules, "_multiprocessing", None)
     monkeypatch.setitem(sys.modules, "multiprocessing", None)
@@ -195,7 +206,10 @@ def test_isolated_browser_bundle_runs_full_session(tmp_path):
         zf.extractall(app_dir)
 
     script = """
-import os, sys
+import os, sys, time
+for attr in ("thread_time_ns", "thread_time"):
+    if hasattr(time, attr):
+        delattr(time, attr)
 for mod in (
     "scipy", "scipy.signal",
     "_multiprocessing", "multiprocessing", "multiprocessing.queues", "concurrent.futures.process",

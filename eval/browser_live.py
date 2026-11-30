@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import sys
+import time
 import types
 from typing import Any
 
@@ -146,8 +147,21 @@ def install_multiprocessing_shim() -> bool:
     return True
 
 
+def install_time_shim() -> bool:
+    """Bổ sung time.thread_time_ns/thread_time khi chạy trong Pyodide (không có thread clock)."""
+    changed = False
+    if not hasattr(time, "thread_time_ns"):
+        time.thread_time_ns = time.perf_counter_ns
+        changed = True
+    if not hasattr(time, "thread_time"):
+        time.thread_time = time.perf_counter
+        changed = True
+    return changed
+
+
 def install_scipy_shim() -> bool:
-    """Cài các shim cho môi trường Pyodide: multiprocessing và scipy.signal thuần NumPy."""
+    """Cài các shim cho môi trường Pyodide: time, multiprocessing và scipy.signal thuần NumPy."""
+    install_time_shim()
     install_multiprocessing_shim()
     try:
         import scipy.signal  # noqa: F401
@@ -167,6 +181,7 @@ def install_scipy_shim() -> bool:
 
 
 def install_browser_shims() -> None:
+    install_time_shim()
     install_multiprocessing_shim()
     install_scipy_shim()
 
