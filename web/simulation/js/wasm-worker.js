@@ -5,6 +5,7 @@ const PYODIDE_BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/';
 
 let pyodide = null;
 let ppMod = null;
+let pyFns = null;
 let readyPromise = null;
 
 let activeRun = null;
@@ -12,6 +13,19 @@ let tickTimer = null;
 
 function postStatus(phase, text) {
   self.postMessage({ kind: 'status', phase, text });
+}
+
+function copyToHeap(mod, src, dstPtr, len) {
+  if (src instanceof Uint8Array) {
+    mod.HEAPU8.set(src.subarray(0, len), dstPtr);
+    return;
+  }
+  const buf = src.getBuffer('u8');
+  try {
+    mod.HEAPU8.set(buf.data.subarray(0, len), dstPtr);
+  } finally {
+    buf.release();
+  }
 }
 
 function createWasmBackend(mod) {
@@ -48,12 +62,7 @@ function createWasmBackend(mod) {
     init(family, statePtr, stateSize, cfgBytes) {
       let cfgPtr = 0;
       if (cfgBytes != null) {
-        const buf = cfgBytes.getBuffer('u8');
-        try {
-          mod.HEAPU8.set(buf.data.subarray(0, szCfg), scratchCfg);
-        } finally {
-          buf.release();
-        }
+        copyToHeap(mod, cfgBytes, scratchCfg, szCfg);
         cfgPtr = scratchCfg;
       }
       return family === 'lcc'
@@ -63,22 +72,12 @@ function createWasmBackend(mod) {
     step(family, statePtr, inBytes, egoCb) {
       const inLen = family === 'lcc' ? szLccIn : szKaIn;
       const outLen = family === 'lcc' ? szLccOut : szKaOut;
-      const inBuf = inBytes.getBuffer('u8');
-      try {
-        mod.HEAPU8.set(inBuf.data.subarray(0, inLen), scratchIn);
-      } finally {
-        inBuf.release();
-      }
+      copyToHeap(mod, inBytes, scratchIn, inLen);
       mod.onEgoMotion = (_ctx, reqPtr, respPtr) => {
         const reqCopy = mod.HEAPU8.slice(reqPtr, reqPtr + szEgoReq);
         const pyResp = egoCb(reqCopy);
         try {
-          const respBuf = pyResp.getBuffer('u8');
-          try {
-            mod.HEAPU8.set(respBuf.data.subarray(0, szEgoResp), respPtr);
-          } finally {
-            respBuf.release();
-          }
+          copyToHeap(mod, pyResp, respPtr, szEgoResp);
         } finally {
           if (pyResp && typeof pyResp.destroy === 'function') pyResp.destroy();
         }
@@ -167,6 +166,13 @@ json.dumps({
 }, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 `);
     const info = JSON.parse(infoJson);
+    pyFns = {
+      start: pyodide.globals.get('_start_session'),
+      step: pyodide.globals.get('_step_session'),
+      laneView: pyodide.globals.get('_set_lane_view'),
+      finish: pyodide.globals.get('_finish_session'),
+      drop: pyodide.globals.get('_drop_session'),
+    };
     postStatus('ready', 'WASM planner sẵn sàng');
     self.postMessage({ kind: 'ready', ppVersion: info.ppVersion, catalog: info.catalog });
     return info;
@@ -205,7 +211,7 @@ function runTick() {
   try {
     for (let k = 0; k < maxSteps; k++) {
       if (run.cancelled || run.paused) return;
-      const raw = pyodide.globals.get('_step_session')(run.runId);
+      const raw = pyFns.step(run.runId);
       const step = JSON.parse(raw);
       for (const f of step.frames) {
         emitEvent(run.runId, f);
@@ -230,7 +236,7 @@ function finishRun(run) {
   clearTick();
   try {
     emitEvent(run.runId, { type: 'phase', phase: 'evaluate' });
-    const raw = pyodide.globals.get('_finish_session')(run.runId);
+    const raw = pyFns.finish(run.runId);
     const fin = JSON.parse(raw);
     emitEvent(run.runId, fin.done);
     self.postMessage({ kind: 'finished', runId: run.runId, summary: fin });
@@ -244,7 +250,7 @@ function finishRun(run) {
 function failRun(run, cls, err) {
   clearTick();
   try {
-    pyodide.globals.get('_drop_session')(run.runId);
+    pyFns.drop(run.runId);
   } catch (_e) { /* ignore */ }
   const message = err && err.message ? String(err.message) : String(err);
   emitEvent(run.runId, { type: 'error', class: cls, message });
@@ -257,7 +263,7 @@ async function startRun(runId, config) {
   if (activeRun) {
     activeRun.cancelled = true;
     clearTick();
-    try { pyodide.globals.get('_drop_session')(activeRun.runId); } catch (_e) {}
+    try { pyFns.drop(activeRun.runId); } catch (_e) {}
     activeRun = null;
   }
   const run = {
@@ -273,7 +279,7 @@ async function startRun(runId, config) {
   activeRun = run;
   try {
     emitEvent(runId, { type: 'phase', phase: 'resolve' });
-    const initRaw = pyodide.globals.get('_start_session')(runId, JSON.stringify(config));
+    const initRaw = pyFns.start(runId, JSON.stringify(config));
     const initMsg = JSON.parse(initRaw);
     emitEvent(runId, initMsg);
     emitEvent(runId, { type: 'phase', phase: 'simulate' });
@@ -329,14 +335,14 @@ self.onmessage = async (ev) => {
     scheduleNextTick();
   } else if (msg.cmd === 'lane_view') {
     try {
-      const raw = pyodide.globals.get('_set_lane_view')(activeRun.runId, Number(msg.value));
+      const raw = pyFns.laneView(activeRun.runId, Number(msg.value));
       if (raw) emitEvent(activeRun.runId, JSON.parse(raw));
     } catch (_e) { /* ignore */ }
   } else if (msg.cmd === 'cancel') {
     const run = activeRun;
     run.cancelled = true;
     clearTick();
-    try { pyodide.globals.get('_drop_session')(run.runId); } catch (_e) {}
+    try { pyFns.drop(run.runId); } catch (_e) {}
     activeRun = null;
     self.postMessage({ kind: 'cancelled', runId: run.runId });
   }

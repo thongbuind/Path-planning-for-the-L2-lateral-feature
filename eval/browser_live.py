@@ -117,8 +117,38 @@ def sosfilt_np(sos: np.ndarray, x: Any, zi: np.ndarray | None = None) -> tuple[n
     return (y, state) if zi is not None else y
 
 
+def install_multiprocessing_shim() -> bool:
+    """Cài stub cho ProcessPoolExecutor/multiprocessing khi chạy trong Pyodide (thiếu _multiprocessing)."""
+    try:
+        import _multiprocessing  # noqa: F401
+        return False
+    except ImportError:
+        pass
+
+    import concurrent.futures
+
+    class _BrowserProcessPoolExecutor:
+        def __init__(self, *args, **kwargs):
+            raise NotImplementedError("ProcessPoolExecutor không khả dụng trong trình duyệt")
+
+    proc_mod = types.ModuleType("concurrent.futures.process")
+    proc_mod.ProcessPoolExecutor = _BrowserProcessPoolExecutor
+    sys.modules["concurrent.futures.process"] = proc_mod
+    concurrent.futures.process = proc_mod
+
+    if sys.modules.get("multiprocessing") is None:
+        mp_mod = types.ModuleType("multiprocessing")
+        mp_queues = types.ModuleType("multiprocessing.queues")
+        mp_queues.Queue = object
+        mp_mod.queues = mp_queues
+        sys.modules["multiprocessing"] = mp_mod
+        sys.modules["multiprocessing.queues"] = mp_queues
+    return True
+
+
 def install_scipy_shim() -> bool:
-    """Cài module scipy.signal tối giản thuần NumPy khi chạy trong môi trường không có scipy."""
+    """Cài các shim cho môi trường Pyodide: multiprocessing và scipy.signal thuần NumPy."""
+    install_multiprocessing_shim()
     try:
         import scipy.signal  # noqa: F401
         return False
@@ -134,6 +164,11 @@ def install_scipy_shim() -> bool:
     sys.modules["scipy"] = scipy_mod
     sys.modules["scipy.signal"] = signal_mod
     return True
+
+
+def install_browser_shims() -> None:
+    install_multiprocessing_shim()
+    install_scipy_shim()
 
 
 def catalog(planner: Any) -> dict[str, Any]:

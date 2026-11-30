@@ -45,6 +45,18 @@ def test_numpy_butter_shim_matches_scipy():
         assert np.allclose(np.concatenate(chunks_np), np.concatenate(chunks_ref), atol=1e-10, rtol=1e-10)
 
 
+def test_install_multiprocessing_shim_allows_sweep_import(monkeypatch):
+    monkeypatch.setitem(sys.modules, "_multiprocessing", None)
+    monkeypatch.setitem(sys.modules, "multiprocessing", None)
+    monkeypatch.setitem(sys.modules, "multiprocessing.queues", None)
+    monkeypatch.setitem(sys.modules, "concurrent.futures.process", None)
+    assert browser_live.install_multiprocessing_shim() is True
+    from concurrent.futures import ProcessPoolExecutor
+
+    with pytest.raises(NotImplementedError):
+        ProcessPoolExecutor()
+
+
 def test_install_scipy_shim_uses_numpy_when_scipy_missing(monkeypatch):
     monkeypatch.setitem(sys.modules, "scipy", None)
     monkeypatch.setitem(sys.modules, "scipy.signal", None)
@@ -184,8 +196,12 @@ def test_isolated_browser_bundle_runs_full_session(tmp_path):
 
     script = """
 import os, sys
-sys.modules["scipy"] = None
-sys.modules["scipy.signal"] = None
+for mod in (
+    "scipy", "scipy.signal",
+    "_multiprocessing", "multiprocessing", "multiprocessing.queues", "concurrent.futures.process",
+    "fcntl", "resource", "termios", "curses", "pwd", "grp", "syslog", "sqlite3", "ssl", "tkinter",
+):
+    sys.modules[mod] = None
 app = os.getcwd()
 sys.path[:] = [app] + [p for p in sys.path if "g1-path-planning" not in p]
 
