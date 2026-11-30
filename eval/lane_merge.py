@@ -33,6 +33,10 @@ class LaneMergeEvidence:
 
 
 def lane_merge_evidence(log: "RunLog", lane_margin_m: float = 0.10) -> LaneMergeEvidence | None:
+    # Chỉ ca khai báo `merge_expected` là bài thử hết làn; hình học một mình không đủ (S19 f hẹp dần
+    # nhưng không phải ca hết làn). Không phụ thuộc stand-in đang bật hay tắt.
+    if not log.scenario.notes.get("merge_expected"):
+        return None
     road = log.road
     geometry = road.layout.geometry
     if log.scenario.loop != "closed" or geometry is None or not log.rear:

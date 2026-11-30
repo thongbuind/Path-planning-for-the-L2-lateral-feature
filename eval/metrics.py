@@ -106,6 +106,9 @@ class Result:
     scored: bool = True
     # issues giữ loại lỗi, mã requirement và thời điểm trượt đầu tiên nếu xác định được.
     issues: list[dict] = field(default_factory=list)
+    # Tiêu chí cấp hệ thống ADAS-LE (ADAS Function Specification). Không vào issues và case_failures, nên
+    # không đổi `passed`, mức lỗi hay độ phủ requirement của planner.
+    system: list[dict] = field(default_factory=list)
 
     @property
     def passed(self) -> bool | None:
@@ -120,7 +123,8 @@ class Result:
         return {"scenario": self.scenario, "seed": self.seed, "passed": self.passed,
                 "criteria": [asdict(c) for c in self.criteria],
                 "targets": [asdict(t) for t in self.targets], "info": self.info,
-                "case_failures": self.case_failures, "scored": self.scored, "issues": self.issues}
+                "case_failures": self.case_failures, "scored": self.scored, "issues": self.issues,
+                "system": self.system}
 
 
 COMPUTE_BINS_MS = np.logspace(-3, 3, 61)
@@ -135,6 +139,12 @@ def add_issue(result: "Result", kind: str, text: str, requirement: str | None = 
     result.case_failures.append(text)
     result.issues.append({"kind": kind, "requirement": requirement, "text": text,
                           "first_fail_s": first_fail_s})
+
+
+def add_system_issue(result: "Result", requirement: str, text: str, first_fail_s: float | None = None) -> None:
+    result.system.append({"requirement": requirement, "text": text, "first_fail_s": first_fail_s})
+    # Cũng ghi vào info để báo cáo từng ca (in info) luôn hiện lỗi cấp hệ thống.
+    result.info["system_failures"] = [f"{i['requirement']}: {i['text']}" for i in result.system]
 
 
 _FIELDS: dict[type, tuple[str, ...] | None] = {}
@@ -618,6 +628,8 @@ def boundary_fallback_criteria(log: RunLog, cycles, cal: dict[str, float]) -> li
 def over_refusal(cycles, expected_outcome: str | None, init_ok: bool = True, cal: dict | None = None,
                  *, lcc_enabled: bool = True) -> Criterion:
     metric = "Chu kỳ mà chức năng đang lái khác chức năng chọn theo PP-SWR-030"
+    # Khi stand-in nhập làn được chọn, chấm output của planner ghi song song, không chấm stand-in.
+    cycles = [_planner_continuity_cycle(c) for c in cycles]
     if expected_outcome not in ("drive", "drive_limited") or not init_ok or not cycles \
             or any(c.inputs_ok is None for c in cycles):
         return Criterion("PP-SWR-030", metric, float("nan"), "= 0", True, applicable=False)
@@ -1265,12 +1277,13 @@ def switch_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
         speed = log.speed[int(np.clip(np.searchsorted(t, c.t0_us), 0, len(t) - 1))]
         if 0.0 <= speed <= HWA_LOW_SPEED_MPS:
             seen["054"] += 1
-            bad["054"] += not _hwa(c)
+            bad["054"] += not _hwa(_planner_continuity_cycle(c))
     lane_changes = [stamp for stamp, _ in getattr(log, "lane_index_changes", [])]
     cont = [0.0, 0.0, 0.0]
     n_061 = 0
     override_cycles = _overriding(cycles)
-    for i, (prev, c) in enumerate(zip(cycles, cycles[1:]), start=1):
+    planner_cycles = [_planner_continuity_cycle(x) for x in cycles]
+    for i, (prev, c) in enumerate(zip(planner_cycles, planner_cycles[1:]), start=1):
         if not (_valid(prev) and _valid(c)) or c.path_status.active_function != prev.path_status.active_function:
             continue
         if i in override_cycles:
@@ -1438,12 +1451,40 @@ def _follow_path_criteria(log, truth, cycles, following, cal) -> list[Criterion]
 
 
 def _follow_entry_path_ok(c: PlannerCycle, truth: _Truth, limit: float) -> bool:
+    """M1 (và path hợp lệ của M2): độ lệch path LCC so với tâm làn gốc trong DEVIATION_WINDOW_S nhỏ hơn
+    `limit`. Path thiếu, không hợp lệ hoặc không hữu hạn thì không thoả.
+    """
     traj = c.lcc_trajectory
     if not (c.lcc_status.path_valid and traj is not None and traj.header.valid and _nonfinite(traj, "") is None):
         return False
     path, _ = _path_truth(replace(c, trajectory=traj), truth, truth.log.road, None)
     near = [abs(d) for point, d in zip(traj.points, path.d) if point.time_from_start <= DEVIATION_WINDOW_S]
     return bool(near and max(near) < limit)
+
+
+def follow_gap_info(log: RunLog, cycles) -> dict:
+    """Chỉ để báo cáo, không ảnh hưởng kết luận (không có requirement): sai số LeadTarget.gap so với
+    khe hở thật trên các chu kỳ FOLLOW. Khe hở thật dùng cùng định nghĩa với bên chấm cũ (đầu xe = trục
+    trước + BODY_OVERHANG_M), có thể lệch vài dm so với cảm biến theo profile.
+    """
+    if not log.scenario.traffic or any(c.lcc_status is None for c in cycles):
+        return {}
+    truth = _Truth(log)
+    traffic = Traffic(log.road, tuple(log.scenario.traffic))
+    err, outside, n = 0.0, 0, 0
+    for c in cycles:
+        if c.lcc_status.lcc_mode != LccMode.FOLLOW or c.lead_target is None or not c.lead_target.message.header.valid:
+            continue
+        msg = c.lead_target.message
+        lead = next((v for v in traffic.at(c.t0_us * 1e-6) if v.id == msg.id), None)
+        if lead is None:
+            continue
+        pf = log.road.project(*truth.front[truth.index(c.t0_us)][:2])
+        gap = lead.s - 0.5 * lead.length - (pf.s + BODY_OVERHANG_M)
+        n += 1
+        err = max(err, abs(msg.gap - gap))
+        outside += not FOLLOW_GAP_M[0] <= gap <= FOLLOW_GAP_M[1]
+    return {"follow_gap_error_max_m": err, "follow_gap_truth_outside_cycles": outside, "follow_gap_cycles": n}
 
 
 def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criterion]:
@@ -1484,7 +1525,9 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
             driven += speed * PLANNER_PERIOD_US * 1e-6
             if entry_id is not None and usable:
                 m_ok = m_ok and msg.id == entry_id and msg.classification.name in _FOLLOW_KINDS
-            keep_ok[i] = m_ok and driven < FOLLOW_DISTANCE_MAX_M and (usable or i == 0 or not following[i - 1])
+            # M1 và phần "có path bám hợp lệ" của M2: path LCC phát ở chu kỳ đó (PP-SWR-172).
+            keep_ok[i] = (m_ok and driven < FOLLOW_DISTANCE_MAX_M and (usable or i == 0 or not following[i - 1])
+                          and _follow_entry_path_ok(c, truth, m1_limit))
             entry_id = entry_id if entry_id is not None else (msg.id if usable else None)
         else:
             entry_id = None
@@ -1549,6 +1592,7 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
 
 
 def longitudinal_criteria(log: RunLog, cycles) -> list[Criterion]:
+    cycles = [_planner_continuity_cycle(c) for c in cycles]  # Trong pha nhập làn chấm output LCC song song.
     follow_bad = follow_n = lost_bad = lost_n = drop_bad = drop_n = range_bad = range_n = 0
     t = np.asarray(log.t_us)
     prev_valid = False
@@ -2116,28 +2160,30 @@ def _score_lane_merge(result: Result, evidence: LaneMergeEvidence | None, notes:
         return
     result.info["lane_merge"] = asdict(evidence)
     expected = notes.get("merge_expected")
+    # Chấm xe và stand-in nhập làn, không chấm planner: ghi vào result.system, không vào issues.
     # UN R171 §6.2.3. Chỉ chấm trong bài thử tích hợp có quyền đổi làn.
     if expected and evidence.max_lateral_accel_mps2 > 3.5:
-        add_issue(result, ISSUE_REQUIREMENT, "Gia tốc ngang của xe vượt 3,5 m/s² trong ca hết làn")
+        add_system_issue(result, "ADAS-LE-001", "Gia tốc ngang của xe vượt 3,5 m/s² trong ca hết làn")
     if expected and evidence.max_lateral_jerk_mps3 > 5.0:
-        add_issue(result, ISSUE_REQUIREMENT, "Jerk ngang của xe trong 0,5 s vượt 5 m/s³ trong ca hết làn")
+        add_system_issue(result, "ADAS-LE-002", "Jerk ngang của xe trong 0,5 s vượt 5 m/s³ trong ca hết làn")
     deadline = notes.get("merge_complete_by_station_m")
-    for time_s, text in (
-        (evidence.first_edge_contact_s, "Thân xe vượt mép đường trong ca hết làn"),
-        (evidence.first_vehicle_contact_s, "Thân xe chạm xe khác trong ca hết làn"),
-        (evidence.unresolved_limit_s, "Xe tới giới hạn giữ làn trước khi nhập hoặc dừng"),
+    for time_s, rid, text in (
+        (evidence.first_edge_contact_s, "ADAS-LE-003", "Thân xe vượt mép đường trong ca hết làn"),
+        (evidence.first_vehicle_contact_s, "ADAS-LE-004", "Thân xe chạm xe khác trong ca hết làn"),
+        (evidence.unresolved_limit_s, "ADAS-LE-005", "Xe tới giới hạn giữ làn trước khi nhập hoặc dừng"),
     ):
         if time_s is not None:
-            add_issue(result, ISSUE_REQUIREMENT, text, first_fail_s=time_s)
+            add_system_issue(result, rid, text, first_fail_s=time_s)
     if expected == "merge" and evidence.merge_completed_s is None:
-        add_issue(result, ISSUE_REQUIREMENT, "Xe chưa nhập hoàn toàn vào làn đích")
+        add_system_issue(result, "ADAS-LE-005", "Xe chưa nhập hoàn toàn vào làn đích")
     elif (deadline is not None and evidence.merge_completed_station_m is not None
           and evidence.merge_completed_station_m >= deadline):
-        add_issue(result, ISSUE_REQUIREMENT, f"Thân xe nhập làn sau mốc kiểm chứng s = {deadline:g} m")
+        add_system_issue(result, "ADAS-LE-005", f"Thân xe nhập làn sau mốc kiểm chứng s = {deadline:g} m")
     elif expected == "stop" and not evidence.stopped_before_limit:
-        add_issue(result, ISSUE_REQUIREMENT, "Xe chưa dừng trước giới hạn của làn ban đầu")
+        add_system_issue(result, "ADAS-LE-005", "Xe chưa dừng trước giới hạn của làn ban đầu")
     elif evidence.merge_completed_s is None and not evidence.stopped_before_limit:
-        add_issue(result, ISSUE_REQUIREMENT, "Kết thúc ca hết làn khi xe chưa nhập xong hoặc dừng trong hành lang")
+        add_system_issue(result, "ADAS-LE-005",
+                         "Kết thúc ca hết làn khi xe chưa nhập xong hoặc dừng trong hành lang")
 
 
 def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result:
@@ -2309,7 +2355,7 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
 
     # PP-SWR-018 cho phép báo tầm nhìn ngắn hơn, chỉ giới hạn phần báo dài quá HORIZON_TOL_S.
     horizon_err = -np.inf
-    for c, good in zip(cycles, finite):
+    for c, good in zip(continuity_cycles, finite):
         if not good or not _valid(c) or c.lane_view is None or c.lane_view_reported is None:
             continue
         t_p, x_p = _points(c.trajectory)[0], _points(c.trajectory)[1]
@@ -2332,11 +2378,11 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     judged_070 = hwa & ~overriding & (lane_wide_enough or geometry is not None)
     judged_051 = judged_070 & (need_max <= AYSMAX)
     if geometry is None:
-        narrow_flags = [bool(c.path_status.lane_too_narrow) for c in cycles if _valid(c)]
+        narrow_flags = [bool(c.path_status.lane_too_narrow) for c in continuity_cycles if _valid(c)]
         judge_narrow = not lane_wide_enough
     else:
         narrow_flags = []
-        for c in cycles:
+        for c in continuity_cycles:
             if _valid(c):
                 x, y, _ = truth.rear_at(c.t0_us)
                 station = road.project(x, y).s
@@ -2613,7 +2659,7 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     if intervention_enabled:
         criteria.append(over_refusal(cycles, log.scenario.notes.get("expected_outcome"),
                                      log.init_result == 0, cal, lcc_enabled=lcc_enabled))
-    criteria.extend(fault_reaction_criteria(cycles, cal.get("T_coast", 1.0), cal))
+    criteria.extend(fault_reaction_criteria(continuity_cycles, cal.get("T_coast", 1.0), cal))
     criteria.extend(boundary_fallback_criteria(log, cycles, cal))
     info["over_sight_share"] = _over_sight_share(log, cycles, truth)
     result = Result(log.scenario.name, log.seed, criteria, targets, info)
@@ -2624,6 +2670,7 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     result.criteria.extend(switch_criteria(log, cycles, cal))
     result.criteria.extend(planner_criteria(cycles, cal))
     result.criteria.extend(follow_criteria(log, cycles, cal))
+    result.info.update(follow_gap_info(log, cycles))
     adas = adas_requests(log)
     if adas is not None:
         result.info["adas_requests"] = adas
@@ -2669,4 +2716,5 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
         result.targets.clear()
         result.case_failures.clear()
         result.issues.clear()
+        result.system.clear()
     return result

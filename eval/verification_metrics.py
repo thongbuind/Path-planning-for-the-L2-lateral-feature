@@ -43,12 +43,14 @@ def compute(records: list[dict], methods: dict[str, str], texts: dict[str, str] 
     runs_failed = 0
     for rec in records:
         scope = set(rec.get("scope") or [])
-        scoped.update(scope)
+        # Độ phủ chỉ tính biến thể được thiết kế cho requirement; lượt trượt tính theo phạm vi kết luận.
+        designed = set(rec.get("coverage_scope", scope))
+        scoped.update(designed)
         criteria = rec.get("result", {}).get("criteria", [])
         own.update(c["id"] for c in criteria)
         in_scope = [c for c in criteria if c["id"] in scope and c["applicable"]]
         for c in in_scope:
-            judged[c["id"]] += 1
+            judged[c["id"]] += c["id"] in designed
             if not c["passed"]:
                 failed[c["id"]] += 1
         runs_failed += bool(rec.get("failed"))

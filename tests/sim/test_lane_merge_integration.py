@@ -62,7 +62,7 @@ def test_catalog_traffic_variants_keep_the_real_vehicle_in_a_safe_corridor(varia
     assert evidence["first_vehicle_contact_s"] is None
     assert evidence["unresolved_limit_s"] is None
     assert evidence["merge_completed_s"] is not None or evidence["stopped_before_limit"]
-    assert not any("hết làn" in issue["text"] for issue in result.issues)
+    assert result.system == []  # ADAS-LE-001 đến 005 nằm ở result.system, không ở result.issues
 
 
 def test_missing_object_observations_do_not_authorize_a_lane_change():

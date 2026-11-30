@@ -601,7 +601,9 @@ def _slim(r: dict) -> dict:
             r["_not_judged"] = not_judged
     result = r.get("result")
     if result is not None:
-        r["_requirement_coverage"] = presentation.requirement_coverage(r, failures=r["_fail"])
+        # Độ phủ chỉ tính biến thể được thiết kế; phạm vi kết luận rộng hơn cho requirement BLOCKER, MAJOR.
+        r["_requirement_coverage"] = presentation.requirement_coverage(
+            {**r, "scope": r.get("coverage_scope", r.get("scope"))}, failures=r["_fail"])
         r["_behavior"] = [c for c in result.get("criteria", []) if c.get("id") in BEHAVIOR_IDS]
         r["_crit"] = [(c["id"], c.get("metric", ""), m.group(1), float(m.group(2)), float(c["value"]))
                       for c in result.get("criteria", [])
@@ -611,6 +613,7 @@ def _slim(r: dict) -> dict:
         r["result"] = {
             "criteria": [c for c in result.get("criteria", []) if c.get("id") == NCAP_DTLE],
             "issues": result.get("issues", [{"kind": "requirement", "text": t} for t in result.get("case_failures", [])]),
+            "system": result.get("system", []),
             "targets": [{k: t.get(k) for k in ("id", "metric", "value", "unit")} for t in result.get("targets", [])],
             "info": {k: v for k, v in (result.get("info") or {}).items() if k in INFO_KEPT}}
     for key in ("figure", "failed_out_of_scope"):
@@ -786,6 +789,10 @@ class Report:
         intro = (f'<div class="overview-intro"><div><b>{self.tr("Path planner · HWA / LKA / ELK · Vòng kín SIL")}</b>'
                  f'<p>{summary}</p></div><div><b>{fmt_n(passed, lang=self.lang)} / {fmt_n(len(recs), lang=self.lang)}</b>'
                  f'<br>{self.tr("lần chạy đạt / tổng số lần chạy")}</div></div>')
+        system_runs = sum(bool((r.get("result") or {}).get("system")) for r in recs)
+        if system_runs:
+            intro += (f'<div class="definitions"><b>{self.tr("Trượt cấp hệ thống (ADAS-LE, hết làn)")}:</b> '
+                      f'{self.tr("{n} lần chạy; không tính vào kết luận của planner", n=fmt_n(system_runs, lang=self.lang))}</div>')
         b0 = self.d["b0"]
         note = self.tr("Chưa chạy")
         if b0 is not None:
@@ -1590,7 +1597,8 @@ class Report:
                 targets = [{**t, 'metric': self.tr(t['metric'])} if t.get('metric') else t for t in targets]
             details = {'case': r['case'], 'seed': r['seed'], 'profile':r.get('profile'),
                        'parameters':parameters, 'targets':targets,
-                       'failures_in_scope':r.get('_fail'), 'rerun':r.get('rerun'), 'mcap':r.get('mcap')}
+                       'failures_in_scope':r.get('_fail'),
+                       'system_failures':(r.get('result') or {}).get('system') or None, 'rerun':r.get('rerun'), 'mcap':r.get('mcap')}
             body.append(f'<section id="{E(anchor)}"><h3>{E(r["case"])} · seed {r["seed"]}</h3>'
                         f'<p>{E(self.case_name(r))}</p><pre>{E(json.dumps(details, ensure_ascii=False, indent=2))}</pre></section>')
         return (f'<!doctype html><html lang="{self.lang}"><meta charset="utf-8">'

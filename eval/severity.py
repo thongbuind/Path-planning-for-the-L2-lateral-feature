@@ -70,10 +70,23 @@ def verification(path: Path = SRS) -> dict[str, tuple[dict[str, frozenset[str] |
     return out
 
 
-def srs_scope(family: str, anchor: str | None = None) -> set[str]:
+def _in_scope(rid, refs, every, every_fault, family, anchor, designed):
+    if every or (every_fault and family.startswith("F")):
+        return True
+    if family not in refs:
+        return False
+    variants = refs[family]
+    if anchor is None or variants is None or anchor in variants:
+        return True
+    # Biến thể trong ngoặc là ca được thiết kế để thử requirement, không miễn trừ quy tắc an toàn hay
+    # pháp lý cho biến thể khác. Chỉ requirement MINOR mới thu hẹp theo biến thể.
+    return not designed and level(rid) in (BLOCKER, MAJOR)
+
+
+def srs_scope(family: str, anchor: str | None = None, *, designed: bool = False) -> set[str]:
+    """Phạm vi chấm kết luận. `designed=True` trả các biến thể được thiết kế cho requirement, dùng cho độ phủ."""
     return {rid for rid, (refs, every, every_fault) in verification().items()
-            if every or (every_fault and family.startswith("F"))
-            or (family in refs and (anchor is None or refs[family] is None or anchor in refs[family]))}
+            if _in_scope(rid, refs, every, every_fault, family, anchor, designed)}
 
 
 def safety_goals(check_id: str) -> list[str]:

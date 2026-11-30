@@ -51,11 +51,35 @@ def test_mentor_cases_include_the_new_qualification_criteria():
 def test_scenario_and_fault_scope_honor_srs_anchor_lists():
     for anchor in ("i", "k"):
         qualified = matrix.scope(matrix.SCOPE, ["S30", anchor])
-        assert "PP-SWR-170" not in qualified
+        assert "PP-SWR-170" not in qualified  # MINOR: thu hẹp theo biến thể
         assert "PP-SWR-171" in qualified
     qualified = matrix.scope(matrix.SCOPE, ["S30", "j"])
     assert "PP-SWR-170" in qualified
-    assert "PP-SWR-171" not in qualified
+    assert "PP-SWR-171" in qualified  # BLOCKER: cả họ cho kết luận
+    assert "PP-SWR-171" not in matrix.scope(matrix.SCOPE, ["S30", "j"], designed=True)  # độ phủ: biến thể thiết kế
     assert "PP-SWR-170" in matrix.scope(matrix.SCOPE, ["S30", None])
     assert "PP-SWR-093" in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "e"])
-    assert "PP-SWR-093" not in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "f"])
+    assert "PP-SWR-093" in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "f"])  # BLOCKER: cả họ
+    assert "PP-SWR-093" not in matrix.scope(matrix.SCOPE, ["S4", "a", "F24", "f"], designed=True)
+
+
+def test_variant_narrowing_only_for_minor_requirements():
+    from eval import severity
+    # BLOCKER, MAJOR: cả họ (SRS ghi 051 cho S30 g, h; 171 cho S22 b).
+    assert "PP-SWR-051" in severity.srs_scope("S30", "e")
+    assert "PP-SWR-171" in severity.srs_scope("S22", "a")
+    assert severity.level("PP-SWR-051") == severity.BLOCKER
+    # MINOR: chỉ biến thể được thiết kế (170 cho S22 a, c, d, e và S30 a, c, e, j, l, m, n).
+    assert severity.level("PP-SWR-170") == severity.MINOR
+    assert "PP-SWR-170" not in severity.srs_scope("S30", "i")
+    assert "PP-SWR-170" in severity.srs_scope("S30", "j")
+    # Ca lấy mẫu (anchor None) không thu hẹp.
+    assert "PP-SWR-170" in severity.srs_scope("S30", None)
+
+
+def test_coverage_scope_keeps_only_designed_variants():
+    from eval import severity
+    assert "PP-SWR-051" not in severity.srs_scope("S30", "e", designed=True)
+    assert "PP-SWR-051" in severity.srs_scope("S30", "g", designed=True)
+    assert "PP-SWR-171" not in severity.srs_scope("S22", "a", designed=True)
+    assert "PP-SWR-171" in severity.srs_scope("S22", "b", designed=True)

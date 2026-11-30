@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.65 |
+| Phiên bản | 1.66 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -491,6 +491,16 @@ Chọn trên bộ chỉnh, chấm trên bộ kiểm. Một bộ calibration cho 
 
 Một requirement đạt khi đạt ở mọi kịch bản, biến thể, seed và profile mà cột Kiểm chứng của Software Requirements Specification chỉ ra.
 
+Biến thể trong ngoặc ở cột Kiểm chứng là ca được thiết kế để thử requirement, không miễn requirement cho biến thể khác (PP-PR-102):
+
+- Requirement mức BLOCKER và MAJOR được chấm trên cả họ kịch bản. Requirement mức MINOR trên ca anchor chỉ được chấm ở các biến thể ghi trong ngoặc. Ca lấy mẫu không có anchor nên không thu hẹp.
+- Độ phủ requirement chỉ tính biến thể được thiết kế.
+
+Cách chấm bám xe trước:
+
+- V2 của PP-SWR-170 và 171 chấm theo `LeadTarget.gap` mà planner nhận. Sai số so với khe hở thật trên các chu kỳ FOLLOW chỉ được báo, vì không có requirement.
+- M1 lúc vào FOLLOW chấm theo path LCC planner phát ở chu kỳ đó, độ lệch so với tâm làn gốc trong 1 s đầu (nhóm tự thống nhất, cùng cửa sổ với PP-SWR-050). Path thiếu hoặc không hợp lệ thì không đạt. PP-SWR-172 chấm M1 và path bám hợp lệ ở mọi chu kỳ FOLLOW, với một chu kỳ phản ứng.
+
 Ca chạy trên một anchor khác là một lần chạy của anchor đó, nên được chấm theo cả phạm vi của anchor đó:
 
 - Lỗi trên ca chủ (mục 6, 6.2): phạm vi của ca chủ cộng phạm vi của từng lỗi.
@@ -540,7 +550,7 @@ Ca được định trước cần can thiệp phải có REQUEST đến planner
 
 Ở chu kỳ đầu của mỗi lần LKA hoặc ELK bắt đầu, cặp path không chấm PP-SWR-100 đến 102; tick đó chấm PP-SWR-080 và 049 theo PP-SWR-031. Độ cong thật của xe ở PP-SWR-049 là yaw rate chia tốc độ của xe trong simulator. Ở các chu kỳ có `driver_override = true`, hoặc có LKA hoặc ELK ở REQUEST (chỉ cặp path của LCC planner), cặp path không chấm PP-SWR-100 đến 102 và 061 (định nghĩa Hai path liên tiếp); PP-SWR-039 vẫn chấm. Cặp path chỉ lấy trong cùng một planner, cả hai có `Trajectory.header.valid = true`. Từ chu kỳ đầu sau ghi đè lại chấm liên tục. Những cặp path tiếp theo vẫn chấm liên tục.
 
-**Hết làn ở vòng kín.** Kiểm thân xe so với mép đường và xe khác từ đầu ca tới hết lần nhập hoặc dừng. Điều kiện kết thúc lấy từ tham số kiểm chứng của ca. Cả xe phải nằm trong làn đích hoặc dừng trước giới hạn bề rộng của làn ban đầu. S42a kiểm thêm mốc nhập xong trước station 243 m của replay cần tái hiện. Báo BLOCKER nếu thân xe vượt mép đường, chạm xe khác, hoặc tới giới hạn khi còn trong làn đang kết thúc. Tiêu chí cấp hệ thống chạy cả khi LCC đã thôi lái. Kết quả báo theo ADAS-LE-001 đến 005 ở ADAS Function Specification mục 11.1: gia tốc ngang tổng, jerk ngang qua cửa 0,5 s, mép đường, xe khác, nhập hoặc dừng trước giới hạn. Đây là kết quả cấp hệ thống của khối Chức năng ADAS, khối dọc và stand-in nhập làn; báo riêng, không vào kết luận đạt hay trượt của planner. Planner vẫn được chấm trên S42 bằng PP-SWR-051 và PP-SWR-063. Khi stand-in nhập làn được chọn, PP-SWR-038 và PP-SWR-100 đến 102 đọc output LCC ghi song song từ planner qua interface.
+**Hết làn ở vòng kín.** Kiểm thân xe so với mép đường và xe khác từ đầu ca tới hết lần nhập hoặc dừng. Điều kiện kết thúc lấy từ tham số kiểm chứng của ca. Cả xe phải nằm trong làn đích hoặc dừng trước giới hạn bề rộng của làn ban đầu. S42a kiểm thêm mốc nhập xong trước station 243 m của replay cần tái hiện. Báo BLOCKER nếu thân xe vượt mép đường, chạm xe khác, hoặc tới giới hạn khi còn trong làn đang kết thúc. Tiêu chí cấp hệ thống chạy cả khi LCC đã thôi lái. Kết quả báo theo ADAS-LE-001 đến 005 ở ADAS Function Specification mục 11.1: gia tốc ngang tổng, jerk ngang qua cửa 0,5 s, mép đường, xe khác, nhập hoặc dừng trước giới hạn. Đây là kết quả cấp hệ thống của khối Chức năng ADAS, khối dọc và stand-in nhập làn; báo riêng, không vào kết luận đạt hay trượt của planner. Planner vẫn được chấm trên S42 bằng PP-SWR-051 và PP-SWR-063. Khi stand-in nhập làn được chọn, PP-SWR-018, 030, 038, 054, 061, 063, 100 đến 102, 153 đến 156 và nhóm phản ứng với lỗi đọc output LCC ghi song song từ planner qua interface. Tiêu chí ADAS-LE chỉ chạy ở ca khai báo `merge_expected`, kể cả khi stand-in tắt (`lane_merge_preview_m = 0`).
 
 ### 8.2 Performance target: đo và xếp hạng {#benchmark-metrics}
 
@@ -1056,3 +1066,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.63 | 2026-11-28 | Gộp đặc tả kiểm unit và tích hợp unit vào mục 13–16, kèm kết quả độ phủ và phân tích tĩnh |
 | 1.64 | 2026-11-30 | Mục 4.8: điều kiện vào LCC trên cặp mép theo ADAS Function Specification mục 7 (E1 đến E8), không theo thiết kế planner (PP-PR-100). Mục 8.1: hết làn báo theo ADAS-LE-001 đến 005, cấp hệ thống, tách khỏi kết luận của planner (PP-TS-035). Lệnh build theo `research/generator/` |
 | 1.65 | 2026-11-30 | Giảm bộ Hồi quy từ 3.233 xuống 1.830 lượt: ca lỗi chỉ chạy neo trên S1c (F25 trên S22a), neo kịch bản ngoài S1–S7, S13 và lưới chuẩn dùng bộ profile biên, vòng hở có lỗi chỉ chạy ở bộ Đầy đủ |
+| 1.66 | 2026-11-30 | Mục 8.1: ghi lý do và cách chấm V2, M1 của FOLLOW; requirement BLOCKER và MAJOR được chấm trên cả họ kịch bản, độ phủ chỉ tính biến thể được thiết kế (PP-PR-102). ADAS-LE chỉ chạy ở ca khai báo `merge_expected`; chu kỳ nhập làn chấm theo output LCC của planner (PP-PR-101) |

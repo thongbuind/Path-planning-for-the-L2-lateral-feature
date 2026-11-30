@@ -52,7 +52,7 @@ def requirement_coverage(run, *, failures=None) -> tuple[set[str], set[str]]:
     if failures is None:
         failures, _, _ = conclusion.run_failures(run)
     failed = {f["requirement"] for f in failures}
-    scope = run.get("scope")
+    scope = run.get("coverage_scope", run.get("scope"))
     judged = {c["id"] for c in (run.get("result") or {}).get("criteria", [])
               if c["applicable"] and (scope is None or c["id"] in scope) and conclusion.level_of(c["id"]) is not None}
     return judged | failed, failed
