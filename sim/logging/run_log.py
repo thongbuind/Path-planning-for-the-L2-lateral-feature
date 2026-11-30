@@ -39,6 +39,26 @@ def _trajectory(t) -> dict:
                        for p in t.points]}
 
 
+MAX_POINTS_PER_DETECTION = 40
+
+
+def raw_frame(frame) -> dict:
+    """Một RawFrame thành JSON gọn: mỗi phát hiện có nhãn thật (leg, class), nhãn đoán (guess), slot đã
+    nhận (L2, L1, R1, R2, EL, ER hoặc null), lý do loại, điểm [x, y] trong base_link và cờ used (điểm nào
+    thực sự vào phép fit của slot). Điểm lấy thưa tới MAX_POINTS_PER_DETECTION."""
+    slots = ("L2", "L1", "R1", "R2", "EL", "ER")
+    dets = []
+    for d in frame.detections:
+        step = max(1, math.ceil(len(d.points) / MAX_POINTS_PER_DETECTION))
+        dets.append({"leg": d.leg, "class": d.klass, "guess": d.guess, "confused": d.confused, "bend": d.bend,
+                     "slot": slots[d.slot] if d.slot >= 0 else None, "reason": d.reason or None,
+                     "pts": [[round(float(x), 2), round(float(y), 2)] for x, y in d.points[::step]],
+                     "used": [bool(u) for u in d.used[::step]]})
+    return {"stamp_us": frame.stamp_us, "dets": dets,
+            "slots": [{"slot": r.slot, "status": r.status, "n_points": r.n_points,
+                       "view_start": _num(r.view_start), "view_end": _num(r.view_end)} for r in frame.slots]}
+
+
 def write(log, path: Path, run: dict[str, str] | None = None) -> Path:
     scenario = log.scenario
     with McapWriter(path, profile="pp-sil") as out:
@@ -76,6 +96,13 @@ def write(log, path: Path, run: dict[str, str] | None = None) -> Path:
                 "lane_capture_us": c.lane_view[0] if c.lane_view else None,
                 "lane_view_end_m": _num(c.lane_view[1]) if c.lane_view else None,
                 "lane_view_reported_m": _num(c.lane_view_reported) if c.lane_view_reported is not None else None})
+        for frame in log.raw_detections or ():
+            out.message("/perception/raw_detections", frame.stamp_us * 1000, raw_frame(frame))
+        for program in log.scenario.signals:
+            end_s = log.t_us[-1] * 1e-6 if log.t_us else 0.0
+            for t, name in program.changes(end_s):
+                out.message("/world/signals", round(t * 1e9), {"controller": program.name, "phase": name,
+                                                              "states": program.state_at(t + 1e-9)})
         road, half_lane, half_car = log.road, 0.5 * log.road.lane_width, 0.5 * log.vehicle_width
         step = max(1, round(TRUTH_EVERY_US / max(1, (log.t_us[1] - log.t_us[0]) if len(log.t_us) > 1 else 1)))
         s_rear = s_front = None

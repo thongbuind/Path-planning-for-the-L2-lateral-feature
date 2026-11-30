@@ -1,5 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import atan2, hypot, isfinite, pi
+
+import numpy as np
 
 from sim.world.road import Road
 
@@ -43,8 +45,21 @@ class TrafficSpec:
     # định.
     speed_profile: tuple[tuple[float, float], ...] = ()
     kind: str = "CAR"
+    # Đường đi trong hệ sim: đường gấp khúc (x, y), xe đi theo quãng đường s0 + đã đi (AssignRouteAction);
+    # hoặc quỹ đạo có thời gian (t, x, y) (FollowTrajectoryAction, dùng cho người đi bộ, chờ rồi đi).
+    route: tuple[tuple[float, float], ...] | None = field(default=None, repr=False)
+    trajectory: tuple[tuple[float, float, float], ...] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
+        if self.route is not None and self.trajectory is not None:
+            raise ValueError("a traffic actor follows either a route or a trajectory")
+        if self.route is not None and (len(self.route) < 2 or self.lateral_motion is not None
+                                       or self.direction != 1):
+            raise ValueError("route needs two points, direction +1 and no lateral motion")
+        if self.trajectory is not None:
+            times = [p[0] for p in self.trajectory]
+            if len(times) < 2 or any(b < a for a, b in zip(times, times[1:])):
+                raise ValueError("trajectory needs at least two vertices with non-decreasing time")
         if (not all(map(isfinite, (self.s0, self.d, self.speed, self.length, self.width)))
                 or self.speed < 0 or self.length <= 0 or self.width <= 0
                 or self.direction not in (-1, 1)):
@@ -105,10 +120,66 @@ class Traffic:
     def __init__(self, road: Road, specs: tuple[TrafficSpec, ...]) -> None:
         self.road = road
         self.specs = specs
+        self._paths = {}
+        for spec in specs:
+            if spec.route is not None:
+                xy = np.asarray(spec.route, dtype=float)
+                seg = np.hypot(*np.diff(xy, axis=0).T)
+                self._paths[spec.id] = (xy, np.r_[0.0, np.cumsum(seg)], np.arctan2(*np.diff(xy, axis=0).T[::-1]))
+            elif spec.trajectory is not None:
+                tr = np.asarray(spec.trajectory, dtype=float)
+                self._paths[spec.id] = tr
+
+    def _state_from_xy(self, spec, x, y, heading, speed):
+        # Chiếu lên chuỗi ego chỉ để báo s, d; xe ở xa chuỗi vẫn có giá trị hữu hạn.
+        p = self.road.project(x, y)
+        return TrafficState(spec.id, x, y, heading, speed, p.s, p.d, spec.length, spec.width, spec.kind)
+
+    def _on_route(self, spec, t_s):
+        xy, arc, hdg = self._paths[spec.id]
+        travelled, speed_now = spec.travelled(t_s)
+        dist = spec.s0 + travelled
+        if dist >= arc[-1]:
+            return self._state_from_xy(spec, float(xy[-1, 0]), float(xy[-1, 1]), float(hdg[-1]), 0.0)
+        i = int(min(max(np.searchsorted(arc, dist, side="right") - 1, 0), len(hdg) - 1))
+        u = (dist - arc[i]) / max(arc[i + 1] - arc[i], 1e-9)
+        x = float(xy[i, 0] + u * (xy[i + 1, 0] - xy[i, 0]))
+        y = float(xy[i, 1] + u * (xy[i + 1, 1] - xy[i, 1]))
+        return self._state_from_xy(spec, x, y, float(hdg[i]), speed_now)
+
+    def _on_trajectory(self, spec, t_s):
+        tr = self._paths[spec.id]
+        if t_s >= tr[-1, 0]:
+            return self._state_from_xy(spec, float(tr[-1, 1]), float(tr[-1, 2]), self._traj_heading(tr, len(tr) - 2), 0.0)
+        if t_s <= tr[0, 0]:
+            return self._state_from_xy(spec, float(tr[0, 1]), float(tr[0, 2]), self._traj_heading(tr, 0), 0.0)
+        i = int(np.searchsorted(tr[:, 0], t_s, side="right") - 1)
+        dt = tr[i + 1, 0] - tr[i, 0]
+        u = (t_s - tr[i, 0]) / dt if dt > 0 else 1.0
+        x = float(tr[i, 1] + u * (tr[i + 1, 1] - tr[i, 1]))
+        y = float(tr[i, 2] + u * (tr[i + 1, 2] - tr[i, 2]))
+        step = hypot(tr[i + 1, 1] - tr[i, 1], tr[i + 1, 2] - tr[i, 2])
+        speed = step / dt if dt > 0 else 0.0
+        return self._state_from_xy(spec, x, y, self._traj_heading(tr, i), speed)
+
+    @staticmethod
+    def _traj_heading(tr, i):
+        """Hướng của đoạn gần nhất có chuyển động; người đứng chờ giữ hướng đã đi."""
+        for k in list(range(i, -1, -1)) + list(range(i + 1, len(tr) - 1)):
+            dx, dy = tr[k + 1, 1] - tr[k, 1], tr[k + 1, 2] - tr[k, 2]
+            if hypot(dx, dy) > 1e-9:
+                return float(atan2(dy, dx))
+        return 0.0
 
     def at(self, t_s: float) -> list[TrafficState]:
         out = []
         for spec in self.specs:
+            if spec.route is not None:
+                out.append(self._on_route(spec, t_s))
+                continue
+            if spec.trajectory is not None:
+                out.append(self._on_trajectory(spec, t_s))
+                continue
             travelled, speed_now = spec.travelled(t_s)
             longitudinal = spec.direction * speed_now
             s = spec.s0 + spec.direction * travelled

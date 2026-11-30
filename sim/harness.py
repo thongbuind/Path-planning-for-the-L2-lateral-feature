@@ -65,6 +65,7 @@ from sim.scenario import Scenario
 from sim.sensors import chassis, lane_camera, state_estimator
 from sim.sensors.chassis import ChassisSensors, restamp
 from sim.sensors.ego_motion import EgoMotion
+from sim.sensors.junction_camera import JunctionCamera
 from sim.sensors.lane_camera import CameraPose, LaneCamera
 from sim.sensors.lane_topology import LaneTopologySensor
 from sim.sensors import object_sensor
@@ -207,6 +208,9 @@ class RunLog:
     planner_only: str | None = None
     fault_frames: dict[str, list[int]] = field(default_factory=dict)
     a_x: list[float] = field(default_factory=list)
+    # Không phải trường dataclass (không vào behavior_checksum): phát hiện thô của camera giao lộ,
+    # danh sách RawFrame; None khi không có giao lộ.
+    raw_detections = None
 
 
 def _lane_view_end(lane: LaneModel) -> float | None:
@@ -266,8 +270,13 @@ class Harness:
         if self._holding:
             self._place_held()
         self.controller = controller_factory(self.vehicle_config, self.profile.understeer_gradient)
-        self.camera = LaneCamera(self.road, view_end_m=scenario.camera_view_m,
-                                 view_start_m=scenario.camera_view_start_m)
+        if scenario.junction is not None:
+            # Camera có lớp phát hiện thô và liên kết; dùng luồng RNG riêng nên các luồng khác không đổi.
+            self.camera = JunctionCamera(scenario.junction, scenario.junction_camera, self.rngs["junction_camera"],
+                                         scenario.camera_view_m, view_start_m=scenario.camera_view_start_m)
+        else:
+            self.camera = LaneCamera(self.road, view_end_m=scenario.camera_view_m,
+                                     view_start_m=scenario.camera_view_start_m)
         drift = scenario.driver.drift_curvature if scenario.driver is not None else None
         self.lane_faults = LaneFaultInjector(tuple(resolve_side(f, drift) for f in scenario.lane_faults),
                                              self.rngs["lane_camera"])
@@ -414,6 +423,8 @@ class Harness:
             planner_only=("lkaelk" if self.planners.lcc is None else
                           "lcc" if self.planners.lka_elk is None else None),
         )
+        if scenario.junction is not None:
+            self.log.raw_detections = []
         self.scheduler = self._build_scheduler()
 
 
@@ -515,7 +526,12 @@ class Harness:
         x, y, yaw = self.vehicle.rear_axle()
         pose = CameraPose(x, y, yaw, self._s_hint)
         before = self.camera.lane_index
-        msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us))
+        if self.scenario.junction is not None:
+            msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us),
+                                      self.traffic.at(now_us * 1e-6))
+            self.log.raw_detections.append(self.camera.last_frame)
+        else:
+            msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us))
         if self.camera.lane_index != before:
             self.log.lane_index_changes.append((now_us, self.camera.lane_index))
         faulted = self.lane_faults.apply(msg)

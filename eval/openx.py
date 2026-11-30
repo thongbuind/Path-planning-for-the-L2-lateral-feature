@@ -26,7 +26,10 @@ from sim.world.road import (
     Lane, LaneGeometry, LanePaint, LaneSection, Marking, RoadEdgeSpec, RoadLayout, Segment,
     WidthPolynomial, lane_boundaries,
 )
+from sim.world.network import Network, NetworkError, build_route
+from sim.world.signals import SignalPhase, SignalProgram
 from sim.world.traffic import LateralMotion, TrafficSpec
+from sim.sensors.junction_camera import JunctionCameraConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / 'benchmark' / 'schema'
@@ -566,6 +569,124 @@ TRAFFIC_KIND = {'car': 'CAR', 'van': 'CAR', 'truck': 'TRUCK', 'semitrailer': 'TR
                 'motorbike': 'MOTORCYCLE', 'bicycle': 'MOTORCYCLE'}
 
 
+# Thẻ OpenSCENARIO thêm khi mạng đường có junction: lộ trình, quỹ đạo, người đi bộ, đèn tín hiệu.
+JUNCTION_TAGS = {'Pedestrian', 'RoutingAction', 'AssignRouteAction', 'Route', 'Waypoint', 'FollowTrajectoryAction',
+                 'Trajectory', 'Shape', 'Polyline', 'Vertex', 'WorldPosition', 'TrajectoryFollowingMode',
+                 'TimeReference', 'Timing', 'None', 'TrafficSignals', 'TrafficSignalController', 'Phase',
+                 'TrafficSignalState', 'SpeedAction', 'RoadPosition'}
+
+
+def _signal_programs(root):
+    programs = []
+    for c in root.findall('./RoadNetwork/TrafficSignals/TrafficSignalController'):
+        phases = tuple(SignalPhase(ph.get('name'), number(ph.get('duration')),
+                                   tuple((st.get('trafficSignalId'), st.get('state'))
+                                         for st in ph.findall('TrafficSignalState')))
+                       for ph in c.findall('Phase'))
+        programs.append(SignalProgram(c.get('name'), phases, number(c.get('delay', 0))))
+    return tuple(programs)
+
+
+def _junction_entities(path, root, params, objects, privates, network_root):
+    """Ego, xe khác, người đi bộ và đèn trong mạng có junction. Trả về (RouteBuild, vị trí ego tổng hợp
+    theo chuỗi, phần tử tốc độ ego, danh sách TrafficSpec, chương trình đèn)."""
+    try:
+        net = Network(network_root)
+
+        def acts(name):
+            return privates[name].findall('PrivateAction')
+
+        def teleport(name):
+            a = [x for x in acts(name) if x.find('TeleportAction') is not None]
+            if len(a) != 1:
+                raise ValueError(f'{name}: exactly one TeleportAction required')
+            return a[0].find('TeleportAction/Position')
+
+        def speed_of(name):
+            a = [x for x in acts(name) if x.find('LongitudinalAction/SpeedAction') is not None]
+            if not a:
+                return None, None
+            sp = a[0].find('LongitudinalAction/SpeedAction')
+            tgt = sp.find('SpeedActionTarget/AbsoluteTargetSpeed')
+            dyn = sp.find('SpeedActionDynamics')
+            if tgt is None or dyn is None or dyn.get('dynamicsShape') != 'step' or number(dyn.get('value')) != 0:
+                raise ValueError(f'{name}: only an instantaneous absolute initial speed is supported')
+            return tgt, sp
+
+        def route_roads(name):
+            return [w.find('Position/RoadPosition').get('roadId') for w in
+                    privates[name].findall('PrivateAction/RoutingAction/AssignRouteAction/Route/Waypoint')]
+
+        def trajectory(name):
+            verts = privates[name].findall(
+                'PrivateAction/RoutingAction/FollowTrajectoryAction/Trajectory/Shape/Polyline/Vertex')
+            return [(number(v.get('time')), number(v.find('Position/WorldPosition').get('x')),
+                     number(v.find('Position/WorldPosition').get('y'))) for v in verts]
+
+        pos = teleport('Ego').find('RoadPosition')
+        roads = route_roads('Ego')
+        if pos is None or len(roads) != 3 or pos.get('roadId') != roads[0]:
+            raise ValueError('Ego needs a RoadPosition on the approach road and an AssignRouteAction '
+                             'with three waypoints: approach, connecting road, exit')
+        tgt, _ = speed_of('Ego')
+        if tgt is None:
+            raise ValueError('Ego needs an initial speed')
+        s0, t0 = number(pos.get('s')), number(pos.get('t'))
+        rb = build_route(net, roads, s0, t0)
+        lane, sec = net.lane_at(roads[0], s0, t0)
+        tc = float(net.lane_centre_t(roads[0], sec, lane, s0)[0])
+        position = ET.Element('RoadPosition', {'roadId': '1', 's': text(s0), 't': text(t0 - tc)})
+        orientation = pos.find('Orientation')
+        position.append(orientation if orientation is not None else ET.Element('Orientation', type='relative', h='0'))
+        traffic = []
+        for i, obj in enumerate(objects[1:], start=1):
+            name = obj.get('name')
+            ped = obj.find('Pedestrian')
+            el = ped if ped is not None else obj.find('Vehicle')
+            dims = el.find('BoundingBox/Dimensions')
+            given = {p.get('name'): p.get('value') for p in el.findall('Properties/Property')}
+            if dims is None or set(given) - {'pp:present'} or given.get('pp:present', 'true') not in ('true', 'false'):
+                raise ValueError('traffic actors need a bounding box; their only simulator property is pp:present')
+            if given.get('pp:present') == 'false':
+                continue
+            kind = 'OTHER' if ped is not None else TRAFFIC_KIND.get(el.get('vehicleCategory'), 'OTHER')
+            length, width = number(dims.get('length')), number(dims.get('width'))
+            tgt_i, _ = speed_of(name)
+            v0 = number(tgt_i.get('value')) if tgt_i is not None else 0.0
+            tele = teleport(name)
+            traj, waypoints = trajectory(name), route_roads(name)
+            if traj:
+                traffic.append(TrafficSpec(i, 0.0, 0.0, v0, length, width, 1, kind=kind,
+                                           trajectory=tuple((t, *map(float, rb.to_sim((x, y)))) for t, x, y in traj)))
+                continue
+            rp = tele.find('RoadPosition')
+            if waypoints:
+                if rp is None or rp.get('roadId') != waypoints[0]:
+                    raise ValueError(f'{name}: the route must start on the RoadPosition road')
+                points = rb.lane_path(waypoints, number(rp.get('s')), number(rp.get('t')))
+                traffic.append(TrafficSpec(i, 0.0, 0.0, v0, length, width, 1, kind=kind,
+                                           route=tuple((float(x), float(y)) for x, y in points)))
+                continue
+            wp = tele.find('WorldPosition')
+            if wp is not None:
+                x, y = map(float, rb.to_sim((number(wp.get('x')), number(wp.get('y')))))
+                traffic.append(TrafficSpec(i, 0.0, 0.0, 0.0, length, width, 1, kind=kind,
+                                           trajectory=((0.0, x, y), (1.0, x, y))))
+                continue
+            if rp is None or rp.get('roadId') not in rb.route:
+                raise ValueError(f'{name}: without a route an actor must be on an ego route road')
+            k = rb.route.index(rp.get('roadId'))
+            direction = 1
+            o = rp.find('Orientation')
+            if o is not None and abs(math.remainder(number(o.get('h', 0)), 2 * math.pi)) > 1e-9:
+                direction = -1
+            traffic.append(TrafficSpec(i, rb.stations[k] + number(rp.get('s')), number(rp.get('t')) - rb.centres[k],
+                                       v0, length, width, direction, kind=kind))
+        return rb, position, tgt, traffic, _signal_programs(root)
+    except NetworkError as error:
+        raise ValueError(f'invalid junction network: {error}') from error
+
+
 def load_scenario(path, overrides=None):
     path = Path(path)
     root, params = resolve(parse(path), overrides)
@@ -581,6 +702,13 @@ def load_scenario(path, overrides=None):
                  'LongitudinalAction', 'SpeedAction', 'SpeedActionDynamics',
                  'SpeedActionTarget', 'AbsoluteTargetSpeed', 'StopTrigger',
                  'ConditionGroup', 'Condition', 'ByValueCondition', 'SimulationTimeCondition'}
+    road_file = root.find('./RoadNetwork/LogicFile')
+    road_path = path.parent / road_file.attrib['filepath']
+    # Đường không đọc được hoặc không có junction đi theo nhánh cũ, báo lỗi như trước.
+    network_root = parse(road_path) if road_path.is_file() else None
+    junction_mode = network_root is not None and Network.has_junction(network_root)
+    if junction_mode:
+        supported |= JUNCTION_TAGS
     unsupported = {e.tag for e in root.iter()} - supported
     if unsupported:
         raise ValueError(f'unsupported OpenSCENARIO elements: {sorted(unsupported)}')
@@ -618,27 +746,32 @@ def load_scenario(path, overrides=None):
         if dyn is None or dyn.get('dynamicsShape') != 'step' or dyn.get('dynamicsDimension') != 'time' or number(dyn.get('value')) != 0:
             raise ValueError('only instantaneous initial speed supported')
         return pos, spd
-    position, speed = initial('Ego')
-    traffic = []
-    for i, obj in enumerate(objects[1:], start=1):
-        pos, spd = initial(obj.get('name'))
-        dims = obj.find('./Vehicle/BoundingBox/Dimensions')
-        given = {p.get('name'): p.get('value') for p in obj.findall('./Vehicle/Properties/Property')}
-        if dims is None or set(given) - {'pp:present'} or given.get('pp:present', 'true') not in ('true', 'false'):
-            raise ValueError('traffic vehicles need a bounding box; their only simulator property is pp:present')
-        if given.get('pp:present') == 'false':
-            continue
-        heading = pos.find('Orientation')
-        travel_direction = 1
-        if heading is not None:
-            angle = abs(math.remainder(number(heading.get('h', 0)), 2 * math.pi))
-            if (heading.get('type') != 'relative' or any(number(heading.get(axis, 0)) != 0 for axis in ('p', 'r'))
-                    or not (angle == 0 or math.isclose(angle, math.pi, abs_tol=1e-9))):
-                raise ValueError('traffic heading must be relative to the road, 0 or pi')
-            travel_direction = 1 if angle == 0 else -1
-        traffic.append(TrafficSpec(i, number(pos.get('s')), number(pos.get('t')), number(spd.get('value')),
-                                   number(dims.get('length')), number(dims.get('width')), travel_direction,
-                                   kind=TRAFFIC_KIND.get(obj.find('./Vehicle').get('vehicleCategory'), 'OTHER')))
+    network = None
+    if junction_mode:
+        network, position, speed, traffic, signals = _junction_entities(
+            path, root, params, objects, privates, network_root)
+    else:
+        position, speed = initial('Ego')
+        traffic = []
+        for i, obj in enumerate(objects[1:], start=1):
+            pos, spd = initial(obj.get('name'))
+            dims = obj.find('./Vehicle/BoundingBox/Dimensions')
+            given = {p.get('name'): p.get('value') for p in obj.findall('./Vehicle/Properties/Property')}
+            if dims is None or set(given) - {'pp:present'} or given.get('pp:present', 'true') not in ('true', 'false'):
+                raise ValueError('traffic vehicles need a bounding box; their only simulator property is pp:present')
+            if given.get('pp:present') == 'false':
+                continue
+            heading = pos.find('Orientation')
+            travel_direction = 1
+            if heading is not None:
+                angle = abs(math.remainder(number(heading.get('h', 0)), 2 * math.pi))
+                if (heading.get('type') != 'relative' or any(number(heading.get(axis, 0)) != 0 for axis in ('p', 'r'))
+                        or not (angle == 0 or math.isclose(angle, math.pi, abs_tol=1e-9))):
+                    raise ValueError('traffic heading must be relative to the road, 0 or pi')
+                travel_direction = 1 if angle == 0 else -1
+            traffic.append(TrafficSpec(i, number(pos.get('s')), number(pos.get('t')), number(spd.get('value')),
+                                       number(dims.get('length')), number(dims.get('width')), travel_direction,
+                                       kind=TRAFFIC_KIND.get(obj.find('./Vehicle').get('vehicleCategory'), 'OTHER')))
     stop = root.find('./Storyboard/StopTrigger/ConditionGroup/Condition/ByValueCondition/SimulationTimeCondition')
     if stop is None:
         raise ValueError('time stop required')
@@ -648,14 +781,20 @@ def load_scenario(path, overrides=None):
         raise ValueError('only one immediate simulation time stop supported')
     if stop.get('rule') != 'greaterOrEqual':
         raise ValueError('only greaterOrEqual time stop supported')
-    road_file = root.find('./RoadNetwork/LogicFile')
     width_override = number(params['lane_width_m']) if 'lane_width_m' in params else None
-    segments, width, layout = _read_road(parse(path.parent / road_file.attrib['filepath']), width_override)
-    scale = number(params.get('curvature_scale', 1))
-    direction = number(params.get('direction', 1))
-    if scale <= 0 or direction not in (-1, 1):
-        raise ValueError('positive curvature_scale and direction +/-1 required')
-    segments = tuple(Segment(s.kind, s.length, s.curvature_end * scale * direction) for s in segments)
+    if junction_mode:
+        if width_override is not None or number(params.get('curvature_scale', 1)) != 1 \
+                or number(params.get('direction', 1)) != 1:
+            raise ValueError('lane_width_m, curvature_scale and direction are not supported with a junction network')
+        segments, width, layout = network.segments, network.lane_width, network.layout
+    else:
+        segments, width, layout = _read_road(parse(path.parent / road_file.attrib['filepath']), width_override)
+        scale = number(params.get('curvature_scale', 1))
+        direction = number(params.get('direction', 1))
+        if scale <= 0 or direction not in (-1, 1):
+            raise ValueError('positive curvature_scale and direction +/-1 required')
+        segments = tuple(Segment(s.kind, s.length, s.curvature_end * scale * direction) for s in segments)
+    junction_camera = None
     faults, departure_specs, extra_faults, request_specs = [], [], {}, []
     all_names = [o.get('name') for o in objects[1:]]
     names = [all_names[sp.id - 1] for sp in traffic]
@@ -666,7 +805,15 @@ def load_scenario(path, overrides=None):
             entity = json.loads(command.text or '{}').get('entity')
             if entity in all_names and entity not in names:
                 continue
-        if command.get('type') == 'pp:departure:v1':
+        if command.get('type') == 'pp:junction_camera:v1':
+            if not junction_mode or junction_camera is not None:
+                raise ValueError('pp:junction_camera:v1 needs a junction network, once')
+            spec = json.loads(command.text or '{}')
+            for key, value in spec.items():
+                if isinstance(value, float):
+                    number(value)
+            junction_camera = JunctionCameraConfig(**spec)
+        elif command.get('type') == 'pp:departure:v1':
             departure_specs.append(json.loads(command.text or '{}'))
         elif command.get('type') == 'pp:traffic_speed:v1':
             spec = json.loads(command.text or '{}')
@@ -746,6 +893,9 @@ def load_scenario(path, overrides=None):
         notes=notes, road_layout=layout, adas_mode=properties.get('pp:adas_mode', 'scripted'),
         lka_enabled=flag('lka_enabled'), elk_enabled=flag('elk_enabled'),
         hwa_view_gate=flag('hwa_view_gate'),
+        junction=network.junction if network else None,
+        junction_camera=(junction_camera or JunctionCameraConfig()) if network else None,
+        signals=signals if network else (),
         **{field: number(properties['pp:' + field]) for field in SIM_PROPERTIES_FIELDS if 'pp:' + field in properties})
     if request_specs:
         if len(request_specs) > 1 or scenario.adas_mode != 'scripted':
@@ -821,7 +971,12 @@ def concrete(path, destination, overrides=None):
     root, params = resolve(parse(path), overrides)
     road_path = destination.with_suffix('.xodr')
     output_road = road_xml(scenario.segments, scenario.lane_width)
-    if scenario.road_layout is not None:
+    if scenario.junction is not None:
+        source_path = path.parent / root.find('./RoadNetwork/LogicFile').attrib['filepath']
+        road_path.parent.mkdir(parents=True, exist_ok=True)
+        road_path.write_bytes(source_path.read_bytes())
+        output_road = None
+    elif scenario.road_layout is not None:
         source_path = path.parent / root.find('./RoadNetwork/LogicFile').attrib['filepath']
         source_road = parse(source_path).find('road')
         _set_road_width(source_road, number(params.get('lane_width_m', scenario.lane_width)))
@@ -831,7 +986,8 @@ def concrete(path, destination, overrides=None):
         objects = source_road.find('objects')
         if objects is not None:
             road.append(objects)
-    write(output_road, road_path)
+    if output_road is not None:
+        write(output_road, road_path)
     root.find('./RoadNetwork/LogicFile').set('filepath', road_path.name)
     root.find('FileHeader').set('description', scenario.notes['description'])
     for p in root.findall('./ParameterDeclarations/ParameterDeclaration'):

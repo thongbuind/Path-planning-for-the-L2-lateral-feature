@@ -1,8 +1,8 @@
-"""Mỗi luồng có seed riêng. Giữ thứ tự tên cũ để thêm luồng không làm đổi chuỗi đã có."""
+"""Mỗi luồng có seed riêng. Giữ thứ tự tên cũ (luồng mới nối vào cuối) để thêm luồng không làm đổi chuỗi đã có."""
 
 import numpy as np
 
-STREAMS = ("phases", "lane_camera", "chassis", "state_estimator", "perception", "latency", "faults")
+STREAMS = ("phases", "lane_camera", "chassis", "state_estimator", "perception", "latency", "faults", "junction_camera")
 
 
 def spawn_streams(seed: int) -> dict[str, np.random.Generator]:

@@ -118,6 +118,10 @@ class LeadSelector:
                 self._moving.add(obj.id)
             if obj.id not in self._moving or obj.vx <= 0:
                 continue
+            # Xe đang cắt ngang rõ rệt (giao lộ) không thành mục tiêu mới, kể cả khi nhiễu từng đánh dấu
+            # nó "đang tiến" ở khung trước. Mục tiêu hiện có giữ luật giữ và bỏ cũ.
+            if obj.id != self._target and abs(obj.vy) >= MOVING_MPS and abs(obj.vy) > obj.vx:
+                continue
             x = obj.x + (obj.vx - v) * age
             y = obj.y + obj.vy * age
             gap = x - obj.length / 2 - self.front
