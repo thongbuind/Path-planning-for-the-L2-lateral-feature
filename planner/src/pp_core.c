@@ -297,7 +297,7 @@ static void fuse_curvature(pp_core_state_t *s, const pp_usable_inputs_t *in, dou
     }
 }
 
-void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t t0_us,
+void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t t0_us, bool use_edge_pair,
                    pp_ego_motion_fn ego_motion, void *context, pp_frame_t *f)
 {
     pp_motion_t to_t0;
@@ -325,8 +325,9 @@ void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t
     } else {
         pp_lane_empty(&f->lane);
     }
+    const double edge_view_min = use_edge_pair ? (double)core->vehicle.wheelbase : 0.0;
     pp_reference_line_update(&core->ref_mem, &f->lane, f->moved ? &f->since_last : NULL, core->cal,
-                             (double)core->vehicle.vehicle_width, f->dt, &f->ref);
+                             (double)core->vehicle.vehicle_width, edge_view_min, f->dt, &f->ref);
     f->camera_ref = f->ref;
     const double ds = f->moved ? f->since_last.dx : (f->v * f->dt);
     if (f->ref.valid && !f->ref.coasting && f->lane_ok) {

@@ -298,7 +298,7 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     }
     in = &corrected;
 #endif
-    pp_core_frame(&s->core, in, t0_us, ego_motion, context, &f);
+    pp_core_frame(&s->core, in, t0_us, true, ego_motion, context, &f);
 #ifdef PP_T7_TELEMETRY
     (void)memset(&s->t7_telemetry, 0, sizeof(s->t7_telemetry));
     s->t7_telemetry.residual = NAN;

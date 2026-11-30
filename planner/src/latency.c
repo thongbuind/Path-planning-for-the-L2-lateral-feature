@@ -109,6 +109,7 @@ void pp_latency_compensate(const pp_lane_model_t *lane, const pp_motion_t *motio
         shift_boundary(&raw, motion, &out->boundary[PP_LANE_LINES + i]);
     }
     out->lane_width = (double)lane->lane_width;
+    out->lane_width_measured = lane->lane_width_source == PP_LANE_WIDTH_SOURCE_MEASURED;
     out->lane_change = lane->lane_change;
 }
 

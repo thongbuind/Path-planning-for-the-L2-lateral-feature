@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SDD` |
-| Phiên bản | 1.37 |
+| Phiên bản | 1.38 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-26 |
+| Cập nhật | 2026-11-28 |
 
 ## 1. Purpose and scope {#dd-scope}
 
@@ -37,7 +37,7 @@ Ký hiệu: s là toạ độ dọc theo reference line, d là lệch ngang (dư
 | T4 Stitching và continuity | Stitching và continuity | `stitching.c` |
 | T5 Curvature fusion | Reference line | `curvature.c` |
 | T6 Lateral state | Path generation (trạng thái đầu) | `lateral_state.c`, riêng của planner (PP-ADR-014) |
-| T7 Path generation | Path generation | LCC: `generators/pp_t7.h` cùng một generator chọn lúc build (`generators/quintic_duration.c` hoặc `generators/qp_jerk_admm.c`); hàm dùng chung `generators/quintic.c`, `generators/qp.c`. LKA, ELK: `intervention.c` |
+| T7 Path generation | Path generation | LCC dùng contract `generators/pp_t7.h`. Bản bàn giao dùng `generators/quintic_duration.c`. Hai ứng viên nghiên cứu nằm trong `research/generator/`. LKA, ELK: `intervention.c` |
 | T8 Offset | Path generation (LCC) | `offset.c` |
 | T9 Intervention selection | Intervention selection | `selection.c` |
 | T10 Feasibility | Feasibility | `feasibility.c` |
@@ -100,6 +100,8 @@ Hai loại tham số:
 | 4 | Không vạch làn mình nào đủ tin, còn biên khác đủ tin: mỗi biên cho một tâm ứng viên y_k − o_k; kết hợp hệ số theo trọng số 1 / (σ_c0,k² + σ_o,k²). Đặt cờ tâm làn suy ra (PP-SWR-047). σ_o,k² tăng `q_mem` mỗi giây. Nếu vạch làn mình chỉ bị loại ở kiểm nhất quán (không mất, vẫn đủ tin theo SRS 4), làm bước 5 trước; hết `T_coast` mới suy tâm |
 | 5 | Không còn biên nào đủ tin, kể cả khi lane model không hợp lệ: LCC planner dùng reference line ảo của T12 nếu đủ điều kiện bám xe. Không bám xe được, và với LKA/ELK planner: bám reference line cũ đã dời bằng ego-motion tối đa `T_coast`, path nối tiếp path cũ qua T4; rồi `path_valid = false`. Khi rời FOLLOW, `T_coast` tính từ lúc rời; nếu bộ nhớ reference line đã hết hạn trước đó thì coast trên đường vừa bám (PP-SWR-173) |
 | 6 | Biên làn của reference line = tâm làn ± w/2, dùng cho khoảng hở (T8) và corridor (T7). Khoảng trống mỗi bên = (w − `vehicle_width`) / 2; nhỏ hơn `free_space_min` thì `lane_too_narrow = true` |
+
+**Cặp mép đường cho LCC.** Nếu bước 4 chưa dựng được tâm từ offset đã học, dùng trung tuyến của hai mép đủ tin khi chúng nằm hai phía xe và không còn L2/R2 đủ tin. Vùng quan sát chung phải phủ trục trước. Kiểm bề rộng theo pháp tuyến ở gốc xe, trục trước, trung điểm từ trục trước tới cuối vùng chung, và cuối vùng chung. Bề rộng phải trong ODD và khớp `LaneModel.lane_width` nguồn MEASURED trong dung sai `k_jump` nhân độ lệch chuẩn của chênh lệch c0, giới hạn ở nửa bề rộng làn nhỏ nhất. Reference line mang cờ `INFERRED`, lấy bề rộng nhỏ nhất tại các điểm kiểm và giữ vùng quan sát chung. Bộ nhớ bề rộng và offset vẫn học từ L1/R1 (PP-PR-100).
 
 **Kiểm tính nhất quán**
 
@@ -206,15 +208,14 @@ LKA và ELK dùng kỹ thuật A trong cả hai bản build. Khi T9 chọn lần
 | B. Lấy mẫu Frenet | Sinh quintic với d cuối trong d mục tiêu ± `d_sample_span` bước `d_sample_step`, T trong `T_set`. Bỏ path vượt giới hạn hoặc ra khỏi corridor. Chọn path có J = `w_jerk`·∫d⃛² + `w_time`·T + `w_dev`·(d cuối − d mục tiêu)² + `w_cons`·∫(d − d_cũ)² nhỏ nhất | `d_sample_span`, `d_sample_step`, `T_set`, `w_jerk`, `w_time`, `w_dev`, `w_cons` |
 | C. QP hợp nhất | Biến là jerk ngang j_k trên 30 bước (dạng nén); d, ḋ, d̈ có được bằng tích phân chính xác từ trạng thái đầu của T4. Cực tiểu `qp_w_jerk`·Σj² + `qp_w_dev`·Σ ramp·(d − o)² + `qp_w_cont`·Σ(d − d_cũ)² + cuối horizon `qp_w_term_d`·(d − o)² + `qp_w_term_v`·ḋ² + `qp_w_comfort`·Σσ² + `qp_w_corridor`·Σe²; o là offset của T8, d_cũ là path cũ chiếu lên reference line mới rồi dời theo phần o vừa đổi so với chu kỳ trước. Ràng buộc tuyến tính: a_y = d̈/q² + v²κ_ref/q, q = 1 − κ_ref·d lấy tại path cũ (như T11); trị tuyệt đối của a_y ≤ `qp_ay_margin`·aysmax; điểm có a_y cần > aysmax − epsilon_ay/2 thì a_y giữ trong [aysmax − epsilon_ay/2, aysmax] (PP-SWR-006) và không vào σ; điểm khác a_y vượt `qp_a_comfort` thì vào σ; d ra ngoài corridor (bề rộng làn − bề rộng xe − `qp_corridor_margin`) thì vào e; jerk của path (j + v³·dκ_ref/ds) trong ±0,9·jerk lớn nhất LCC. Cắt cua chỉ xuất hiện khi các ràng buộc này chạm; không có chế độ riêng. Giải bằng ADMM, ρ riêng từng khối hàng (a_y ×10, jerk ×0,1), `qp_iters` vòng cố định; ρ thích nghi tối đa 6 lần mỗi chu kỳ, cách nhau ⌈`qp_iters`/6⌉ vòng, lần cuối ở vòng cuối (chỉ lưu ρ cho chu kỳ sau, không phân rã), nên mỗi chu kỳ phân rã KKT tối đa 6 lần với mọi `qp_iters`; warm start từ chu kỳ trước; ma trận KKT khối chéo nên chỉ phân rã một khối 30×30. Sau đó T4 trộn như kỹ thuật A; T10 vẫn kiểm path cuối | Mục 15 |
 
-Với LCC, `PP_T7` chọn generator lúc build và được ghi trong `pp_version()` (PP-TS-003, PP-TS-031):
+Bản bàn giao cố định Quintic. Lab chọn ứng viên LCC qua `PP_T7` khi build từ `research/generator/`. Hàm version của LCC ghi tên generator và hash nguồn của bản lab.
 
-| `PP_T7` | Generator | Sàn trợ giúp PP-SWR-006 của LCC |
+| Phạm vi | Generator | Sàn trợ giúp PP-SWR-006 của LCC |
 |---|---|---|
-| `quintic_duration` (mặc định; alias `quintic`) | Kỹ thuật A | Có |
-| `qp_jerk_admm` (alias `qp`) | Kỹ thuật C | Không; ràng buộc a_y của QP lo PP-SWR-006 |
-| `lab`, cùng `PP_T7_LAB=<tên>` | Generator nghiên cứu trong `research/generators/<tên>/`; `pp_version()` ghi thêm hash nguồn | Generator tự khai báo |
+| Bàn giao và lab | `quintic_duration`, kỹ thuật A | Có |
+| Lab | `qp_jerk_admm_mlp_warmstart`, kỹ thuật C với MLP khởi tạo nghiệm và fallback dịch nghiệm trước khi áp dụng được | Ràng buộc a_y của QP |
 
-Mọi generator theo cùng contract `generators/pp_t7.h`: nhận reference line, trạng thái đầu, profile tốc độ, path cũ, offset mục tiêu, cờ đưa về giữa, cờ FOLLOW, cờ bắt đầu tại xe (PP-SWR-039, 040), ObjectList và VehicleConfig; trả 31 điểm Trajectory cùng mẫu reference line (gồm T11); `pp_t7_reset` khi khởi tạo và khi không có hướng đi tới. Trạng thái của generator nằm trong state của LCC, kích thước cố định. Generator lab thêm calibration riêng có tiền tố. Vòng tìm thời lượng của A và phần dựng bài toán của C nằm ở `generators/t7_common.c` để generator lab gọi lại. Với LKA và ELK, mọi bản build dùng quintic. PP-TS-006 theo dõi so sánh kỹ thuật cho can thiệp.
+Mọi generator theo cùng contract `generators/pp_t7.h`: nhận reference line, trạng thái đầu, profile tốc độ, path cũ, offset mục tiêu, cờ đưa về giữa, cờ FOLLOW, cờ bắt đầu tại xe (PP-SWR-039, 040), ObjectList và VehicleConfig; trả 31 điểm Trajectory cùng mẫu reference line (gồm T11); `pp_t7_reset` khi khởi tạo và khi không có hướng đi tới. Trạng thái của generator nằm trong state của LCC, kích thước cố định. Generator lab thêm calibration riêng có tiền tố. Lab giữ bản Quintic riêng trong `quintic_duration/` và phần dựng bài toán QP trong `qp/solver/`. Với LKA và ELK, mọi bản build dùng quintic. PP-TS-006 theo dõi so sánh kỹ thuật cho can thiệp.
 
 ## 11. T8 Offset {#dd-t8}
 
@@ -319,3 +320,4 @@ Giới hạn của T12: `trail_n`·`trail_spacing` ≥ 50 m, bằng khoảng cá
 | 1.12–1.25 | 2026-11-14–2026-11-17 | Sửa kiểm input, lane model và tính liên tục; điều chỉnh reset, stitching và bắt đầu can thiệp theo nghiên cứu và problem report (PP-TS-001, 003, 019, 021, 022; PP-PR-035, 041, 048, 052, 055–057, 062). |
 | 1.26–1.36 | 2026-11-18–2026-11-26 | Tách hai planner; bổ sung bám xe, hành lang và path hai pha; hoàn thiện interface unit, generator và calibration (PP-ADR-016–021; PP-TS-020, 026, 030–033; PP-PR-070–074, 084, 087). |
 | 1.37 | 2026-11-26 | T12 bước 6 và mục 15: `follow_dist_margin` (PP-PR-091) |
+| 1.38 | 2026-11-28 | T2 dựng tâm suy ra từ cặp mép đường đủ điều kiện (PP-PR-100) |

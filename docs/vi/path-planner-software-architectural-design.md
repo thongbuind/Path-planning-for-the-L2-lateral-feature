@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SAD` |
-| Phiên bản | 1.18 |
+| Phiên bản | 1.19 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-26 |
+| Cập nhật | 2026-11-28 |
 
 ## 1. Purpose and scope {#design-scope}
 
@@ -96,6 +96,7 @@ Tổng xấu nhất từ camera tới bánh xe (dòng 1 đến 8, chưa kể dò
 | Hai vạch L1, R1 đủ tin | Tâm làn là trung bình hai đa thức | PP-SWR-050 |
 | Mất một vạch | Vạch còn lại dời một nửa bề rộng làn nhớ được | PP-SWR-123 |
 | Mất hai vạch làn mình, còn biên khác đủ tin | Suy tâm làn từ vạch L2, R2 và mép đường: mỗi biên cộng khoảng cách nhớ được tới tâm làn, kết hợp theo phương sai. Khoảng cách nhớ được chỉ cập nhật khi hai vạch làn mình đủ tin. Chỉ LCC được lái trên tâm làn suy ra | PP-SWR-047, 147, 148; PP-ADR-011; T2 |
+| Thiếu offset đã học, hai mép xác định được hành lang một làn | LCC dựng tâm suy ra từ trung tuyến hai mép đủ tin | PP-SWR-147, 148; PP-PR-100; T2 |
 | Mất hai vạch làn mình, không còn biên khác, có xe trước đủ điều kiện (chỉ LCC planner) | Bám xe trước tối đa 30 m, `lcc_mode = FOLLOW` (mục 6.3). `T_coast` chưa tính | PP-SWR-124, 170 đến 177; PP-ADR-018 |
 | Không còn biên đủ tin, không bám xe | Bám path cũ, đưa về `base_link` mới, tối đa `T_coast`, rồi `path_valid = false` | PP-SWR-124; PP-ADR-009 |
 | Tâm làn gốc | T2 giữ reference line cuối cùng có hai vạch L1, R1 đủ tin, dời theo ego-motion; dùng để đo điều kiện vào và duy trì bám xe | PP-SWR-170 đến 172; T12 |
@@ -241,7 +242,7 @@ Phép tính sai số của tâm làn gốc sau 30 m ở Appendix A.7.
 | Kết thúc | COMPLETED, REQUEST rời, tài xế ghi đè hoặc không còn đủ điều kiện; không có mốc cắt thời lượng | Như LKA | PP-SWR-032, 036, 037, 046 |
 | Giới hạn | a_y ≤ 3,0; a_y thêm vào ≤ 1,5 m/s²; jerk ≤ 5 m/s³ | a_y ≤ 4,0; a_y thêm vào ≤ 3,0 m/s²; jerk ≤ 10 m/s³ | PP-SWR-110 đến 115 |
 
-LKA và ELK dùng quintic trong mọi bản build. T7 của LCC là một generator theo contract chung, chọn lúc build qua `PP_T7` (Software Detailed Design mục 10).
+LKA và ELK dùng quintic trong mọi bản build. Bản bàn giao LCC dùng Quintic theo contract T7 chung. Lab chọn ứng viên qua `PP_T7` (Software Detailed Design mục 10).
 
 ### 7.1 Kết thúc can thiệp {#design-completion}
 
@@ -440,3 +441,4 @@ T = 2 s vượt jerk 5 m/s³; T = 4 s đưa xe ra gần vạch hơn (còn 0,10�
 | 1.8–1.13 | 2026-11-16–2026-11-18 | Điều chỉnh liên tục path và stitching; tách hai planner, bổ sung bám xe, hành lang và can thiệp hai pha theo mentor (PP-TS-021, 026; PP-PR-062, 071, 072). |
 | 1.14–1.17 | 2026-11-23–2026-11-26 | Điều chỉnh giới hạn a_y, đường về sau tránh xe và contract generator; quét `T_end_margin` (PP-TS-020, 030, 031). |
 | 1.18 | 2026-11-26 | Mục 11: `T_end_margin` 0,25 s, quét lại trên bộ chỉnh có ca ghép (PP-PR-095): không báo sớm như 0,3 s, báo muộn ít hơn |
+| 1.19 | 2026-11-28 | Mục 4 bổ sung hành lang LCC từ hai mép đường (PP-PR-100) |

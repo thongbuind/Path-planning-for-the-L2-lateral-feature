@@ -186,3 +186,4 @@ Nhãn: P planner, E bên chấm, L giới hạn đã biết.
 | PP-PR-097 | S27a: bên chấm báo trễ vào FOLLOW sau khi đổi xe dẫn | Mở | PP-SWR-170 | [report](problems/PP-PR-097-s27a-follow-entry-after-lead-handover.md) |
 | PP-PR-098 | S28a và S28c: báo COMPLETED trước khi đủ thời gian ổn định sau điểm đổi chiều cong | Mở | PP-SWR-090 | [report](problems/PP-PR-098-s28-completed-after-curvature-reversal.md) |
 | PP-PR-099 | S42 vẫn tiến vào đoạn hết làn khi hành lang giữ làn mất | Mở | PP-SWR-051, 063; PP-TS-035 | [report](problems/PP-PR-099-s42-lane-end-without-speed-plan.md) |
+| PP-PR-100 | S40a thiếu path và không vào LCC khi khởi động trên đường chỉ có mép | Đã sửa, SIL cục bộ đạt, chờ hồi quy chính thức | PP-SWR-147, 148; điều kiện vào HWA | [report](problems/PP-PR-100-s40-edge-only-lcc-start.md) |

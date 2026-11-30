@@ -124,7 +124,7 @@ bool pp_core_motion_to_t0(uint64_t capture_us, uint64_t t0_us, pp_ego_motion_fn 
                           void *context, pp_motion_t *motion);
 
 /* T1/T2/T5 và path cũ; khi xe không tiến chỉ reset bộ nhớ. */
-void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t t0_us,
+void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t t0_us, bool use_edge_pair,
                    pp_ego_motion_fn ego_motion, void *context, pp_frame_t *frame);
 
 pp_lateral_state_t pp_core_measure_lateral(const pp_reference_line_t *ref, double v, double v_y,
