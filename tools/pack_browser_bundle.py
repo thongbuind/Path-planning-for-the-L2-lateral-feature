@@ -75,17 +75,18 @@ def pack_bundle(out_zip: Path) -> int:
 def try_write_catalog(out_json: Path) -> bool:
     sys.path.insert(0, str(ROOT))
     try:
+        import numpy  # noqa: F401
         import yaml  # noqa: F401
         from eval import live
+
+        # Giảm bớt lỗi khi chưa build thư viện native: eval.live.catalog() tự fallback pp.
+        cat = live.catalog()
+        if isinstance(cat.get("pp"), str) and cat["pp"].startswith("không đọc được"):
+            cat["pp"] = "pp_lcc 0.3.0 wasm | pp_lkaelk 0.3.0 wasm"
+        out_json.write_text(json.dumps(live.sanitize(cat), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return True
     except Exception:
         return False
-
-    # Giảm bớt lỗi khi chưa build thư viện native: eval.live.catalog() tự fallback pp.
-    cat = live.catalog()
-    if isinstance(cat.get("pp"), str) and cat["pp"].startswith("không đọc được"):
-        cat["pp"] = "pp_lcc 0.3.0 wasm | pp_lkaelk 0.3.0 wasm"
-    out_json.write_text(json.dumps(live.sanitize(cat), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return True
 
 
 def main() -> None:
