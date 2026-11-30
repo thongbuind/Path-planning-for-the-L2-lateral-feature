@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `ADAS-FS` |
-| Phiên bản | 1.11 |
+| Phiên bản | 1.12 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-26 |
+| Cập nhật | 2026-11-30 |
 
 ## 1. Purpose and scope {#adas-scope}
 
@@ -116,6 +116,21 @@ Không thoả thì chức năng không được gửi REQUEST. Ngoài dải tố
 | Góc lệch so với làn | ≤ `hwa_entry_heading` | nhóm tự thống nhất |
 | Tay trên vô lăng | Có | R79 5.6.2.2.5 |
 | Xi-nhan | Tắt | nhóm tự thống nhất |
+
+**Vào LCC khi mất cả hai vạch làn mình.** Khi L1 và R1 đều `LOST`, khối dùng hai `road_edges[]` làm biên làn cho bảng trên, nếu mọi điều kiện sau thoả. Hai mép không tự cho biết giữa chúng có mấy làn, nên bề rộng làn đo được là đối chứng. Hành lang sai làm LCC lái xe tới tâm của vùng không phải làn mình, và xe đè vạch hoặc sang làn khác. Chưa thoả điều kiện nào thì hành lang là chưa xác định: giữ STANDBY, từ chối sau `t_entry_wait` (UN R171 6.1.4.1: định vị làn không vạch phải dựa trên nguồn thông tin khác đủ tin).
+
+| # | Điều kiện, đọc từ LaneModel và trạng thái xe | Nguồn |
+|---|---|---|
+| E1 | L1 và R1 đều `LOST`. Chỉ một vạch `LOST` thì không áp bảng này | nhóm tự thống nhất |
+| E2 | L2 và R2 đều không đủ tin. Có vạch ngoài đủ tin mà mất hai vạch làn mình là dữ liệu không nhất quán, hoặc hai mép ôm nhiều làn | nhóm tự thống nhất |
+| E3 | Cả hai mép đủ tin: `status = MEASURED`, `confidence` ≥ `conf_inferred`, hệ số hữu hạn | Software Requirements Specification mục 4, "Biên làn đủ tin" |
+| E4 | `lane_width_source = MEASURED` và `lane_width` trong 2,5–5,5 m. Bề rộng chỉ nhớ được thì chưa xác định | Software Requirements Specification mục 5 (PP-ASM-015) |
+| E5 | Tầm nhìn chung của hai mép phủ trục trước: `view_range_start` lớn nhất ≤ x_f ≤ `view_range_end` nhỏ nhất. Điểm cuối tầm nhìn chung là x_e | Mục 5 (DLC tính tại x_f) |
+| E6 | Xe nằm giữa hai mép tại x = 0 và x = x_f: y_phải < 0 < y_trái. Cặp mép bao quanh làn bên cạnh thì không phải hành lang của xe | nhóm tự thống nhất |
+| E7 | Bề rộng giữa hai mép đo theo pháp tuyến, W_e = (y_trái − y_phải) / √(1 + m²) với m là trung bình hai độ dốc, thoả 2,5 m ≤ W_e ≤ 5,5 m và \|W_e − `lane_width`\| ≤ `hwa_edge_width_tol`, tại cả x_f và x_e. Hai mép không song song hoặc ôm nhiều làn thì chưa xác định | Software Requirements Specification mục 5 (PP-ASM-015); dung sai nhóm tự thống nhất |
+| E8 | Độ bất định của bề rộng: `k_sigma` · σ_W ≤ `hwa_edge_width_tol`, với σ_W = √(σ_trái² + σ_phải²) và σ mỗi mép tính như σ_DLC ở mục 5. Mép nhiễu quá thì không phân biệt được hai làn với một làn | nhóm tự thống nhất |
+
+Khi E1 đến E8 thoả, biên trái và phải của bảng "Vào LCC" là hai mép. DLC tính như mục 5, thay vạch bằng mép; lệch tâm tính tại `base_link`; góc lệch là arctan của trung bình hai c1 tại x = 0. Điều kiện vào bằng hai vạch giữ nguyên.
 
 ## 8. Ý định tài xế {#adas-driver-intention}
 
@@ -226,6 +241,23 @@ Số thứ tự trùng với mục Edge cases của Software Architectural Desig
 | 18 | Biên phía nguy hiểm nhảy ra xa lúc LKA hoặc ELK can thiệp | Không đổi yêu cầu; không hủy dựa trên frame nghi nhảy (như edge case 8); planner giữ hành lang can thiệp |
 | 19 | Xe trước đổi làn hoặc không còn là mục tiêu ACC giữa lúc bám | Planner rời FOLLOW; còn mất vạch thì hết `T_coast` báo `path_valid = false` |
 
+### 11.1 Hết làn {#adas-lane-end}
+
+Khi làn đang chạy thu hẹp tới hết, khối Chức năng ADAS, khối dọc và path planner cùng quyết định nhập làn bên hoặc dừng. Các yêu cầu dưới đây áp cho xe, ở cấp hệ thống: kết quả của bài thử nhập làn với khối dọc và stand-in nhập làn trong simulator. Chúng không phải requirement của planner và không vào kết luận đạt hay trượt của planner. Planner vẫn được chấm trên S42 bằng PP-SWR-051 và PP-SWR-063. Bài thử và cách tách kết quả ở Software Qualification Test Specification 8.1.
+
+| ID | Yêu cầu | Kiểm chứng | Nguồn |
+|---|---|---|---|
+| ADAS-LE-001 | Trong bài thử nhập làn, gia tốc ngang của xe, gồm cả phần do độ cong, phải ≤ 3,5 m/s² | Test, S42 | UN R171 6.1.2.1 và 6.2.3 |
+| ADAS-LE-002 | Trong bài thử nhập làn, trung bình trượt 0,5 s của jerk ngang của xe phải ≤ 5 m/s³ | Test, S42 | UN R171 6.2.3; R79 5.6.2.1.3 (c) |
+| ADAS-LE-003 | Trong bài thử nhập làn, thân xe không được vượt mép đường | Test, S42 | nhóm tự thống nhất; R79 5.1.6.2.3 (tham chiếu) |
+| ADAS-LE-004 | Trong bài thử nhập làn, thân xe không được chạm xe khác | Test, S42 | nhóm tự thống nhất; R171 6.1.2.1 (tham chiếu) |
+| ADAS-LE-005 | Trước giới hạn của làn ban đầu, xe phải đã nhập hoàn toàn vào làn đích hoặc đã dừng trong làn ban đầu | Test, S42 | nhóm tự thống nhất; R171 6.1.2.1 (tham chiếu) |
+
+- Gia tốc ngang và jerk ngang lấy từ chuyển động thật của xe trong simulator, trong cả ca, kể cả lúc LCC đã thôi lái.
+- Giới hạn của làn ban đầu là vị trí đầu tiên mà bề rộng làn nhỏ hơn bề rộng xe cộng 2 × `free_space_min`.
+- Thân xe là hình chữ nhật theo bề rộng xe, từ 1 m sau trục sau tới 1 m trước trục trước.
+- R171 6.2.3 viết cho lane change; hết làn áp theo R171 6.1.2.1, nơi thao tác nhập làn phải theo chính quy định đó. R79 5.6.4.4 cho nhóm ACSF C chặt hơn: tổng a_y không vượt 3 m/s².
+
 ## 12. Interface {#function-requests}
 
 - **Output.** `FunctionRequests` gửi hai path planner, 40 Hz; schema ở [Interface Control Document](report.html?doc=path-planner-interface-control-document&lang=vi#function-requests). Nhận lại `LccStatus` và `InterventionStatus`.
@@ -270,6 +302,8 @@ Một bộ cho mọi xe. Software Qualification Test Specification quét trong d
 | `hwa_entry_dlc` | m | 0,2 | 0–0,3 | ≥ 0 |
 | `hwa_entry_offset` | m | 0,5 | 0,3–0,7 | ≥ 0 |
 | `hwa_entry_heading` | ° | 2 | 1–3 | ≥ 0 |
+| `hwa_edge_width_tol` | m | 0,5 | 0,3–0,8 | < 2,5 (bề rộng làn nhỏ nhất, PP-ASM-015: hai mép ôm hai làn luôn lệch quá dung sai) |
+| `t_entry_wait` | s | 0,5 | 0,3–1,0 | ≥ 0 |
 | `torque_passive` | Nm | 0,5 | 0,3–1,0 | < `torque_intent` |
 | `torque_intent` | Nm | 1,5 | 1,0–2,5 | < `torque_override` |
 | `torque_override` | Nm | 3,0 | 2,0–3,5 | ≤ 3,5 (Euro NCAP); ≤ 9,5 (R79 50 N) |
@@ -314,3 +348,4 @@ Phần lớn nhiễu đến từ c1 nhân tốc độ. Với `k_sigma` = 2, ban 
 | 1.0–1.8 | 2026-11-10–2026-11-13 | Baseline BL1; cập nhật trạng thái ngang, chuyển trạng thái và điều kiện HWA, LKA, ELK; bổ sung điều kiện tầm nhìn và xe sau (PP-ADR-014, PP-PR-027). |
 | 1.9–1.10 | 2026-11-18 | Tách hai planner và arbitrator của công ty theo yêu cầu mentor; cập nhật bám xe trước, xử lý biên nhảy và ý định tài xế (PP-ASM-022, PP-PR-063). |
 | 1.11 | 2026-11-26 | Mục 13: `t_view_hwa` từ 1,0 lên 1,5 s: ở 40 m LCC chỉ lái tới 96 km/h thay vì 144 km/h (PP-TS-034). Mục 7: tầm nhìn tính trên hai biên làn đang dùng, để LCC trở lại được khi tâm làn suy ra từ biên ngoài |
+| 1.12 | 2026-11-30 | Mục 7: điều kiện vào LCC khi mất cả hai vạch làn mình, viết từ hazard và LaneModel, độc lập với thiết kế planner (E1 đến E8; `hwa_edge_width_tol`, `t_entry_wait` ở mục 13). Mục 11.1: yêu cầu hết làn ở cấp hệ thống ADAS-LE-001 đến 005 (PP-PR-099, PP-TS-035) |

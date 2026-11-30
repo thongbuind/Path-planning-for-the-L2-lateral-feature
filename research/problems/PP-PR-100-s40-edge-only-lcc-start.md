@@ -21,10 +21,11 @@
 ## 3. Cách sửa
 
 - LCC dựng reference line `INFERRED` từ trung tuyến hai mép đủ tin và nhất quán, khi không có L2/R2 đủ tin và vùng quan sát chung phủ trục trước. Bề rộng theo pháp tuyến phải trong ODD và khớp `LaneModel.lane_width` nguồn MEASURED. Bộ nhớ bề rộng và offset vẫn học từ L1/R1. Suy tâm từ một mép đơn vẫn cần offset đã học.
-- Cổng vào HWA chạy thử dùng LaneModel để tính DLC, lệch tâm và lệch hướng trên hành lang hai mép nếu cả L1/R1 đều LOST và cặp mép qua các kiểm tra hình học. Cổng áp các ngưỡng kích hoạt hiện hành.
+- Cổng vào HWA chạy thử dùng LaneModel để tính DLC, lệch tâm và lệch hướng trên hành lang hai mép nếu cả L1/R1 đều LOST và cặp mép thoả E1 đến E8 ở ADAS Function Specification mục 7. Cổng áp các ngưỡng kích hoạt hiện hành.
+- Ghi chú 2026-11-30: ban đầu cổng lặp gần như nguyên phép kiểm hình học của T2 (cùng điểm lấy mẫu, công thức dung sai và epsilon 1e-6), nên một sai sót có thể nằm ở cả hai phía. Quy tắc nay viết từ hazard và LaneModel ở ADAS Function Specification mục 7 (phiên bản 1.12) và cổng viết lại từ văn bản đó; Software Qualification Test Specification 4.8 trỏ về mục 7, không trỏ về T2.
 
 ## 4. Xác nhận
 
 - SIL cục bộ với VP-0, seed 1, ngày 2026-11-28. S40a–d có 0 vi phạm PP-SWR-147, LCC vào `INFERRED` ở 0,533 s và đạt PP-SWR-051, 100 đến 102. S1c và S1a + F21a đạt. Bundle trong `build/pp-pr-100/verified/`, lần lượt `20261128-143227-55063f`, `20261128-143235-0e7f38`, `20261128-143241-0c7d7b`, `20261128-143248-0b68da`, `20261128-143256-d40c33` và `20261128-143347-2633d1`.
 - Unit test kiểm trường hợp một mép, bề rộng cặp mép không khớp, vùng quan sát chung không phủ trục trước và bề rộng nhớ. Đạt 19/19 test C và 89/89 test Python trong `tests/planner` và `tests/sim/stand_ins`.
-- Chờ hồi quy chính thức trên baseline đã commit.
+- Các run ID và số test ở trên ứng với cổng cũ. Cổng viết lại ngày 2026-11-30 (test cổng 9 ca, đủ ca ở ADAS Function Specification mục 7) cần hồi quy chính thức trên baseline đã commit.

@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.63 |
+| Phiên bản | 1.64 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-28 |
+| Cập nhật | 2026-11-30 |
 
 ## 1. Purpose and scope {#test-scope}
 
@@ -186,7 +186,7 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 
 | Phần | Quy định | Nguồn |
 |---|---|---|
-| Điều kiện vào LCC | Khi yêu cầu LCC chuyển sang REQUEST, khối Chức năng ADAS chạy thử kiểm trên lane model đo được: DLC tại trục trước ≥ `hwa_entry_dlc` cả hai phía, lệch tâm tại `base_link` ≤ `hwa_entry_offset`, góc lệch ≤ `hwa_entry_heading`, xi-nhan tắt. Không thoả thì giữ STANDBY tới lần bấm sau. Chưa kiểm tay trên vô lăng. Bị từ chối mà kịch bản không có mô hình tài xế thì xe được giữ bám làn như `hold_until_hwa`, tức tài xế tự lái | ADAS Function Specification mục 5, 7; PP-PR-003 |
+| Điều kiện vào LCC | Khi yêu cầu LCC chuyển sang REQUEST, khối Chức năng ADAS chạy thử kiểm trên lane model đo được: DLC tại trục trước ≥ `hwa_entry_dlc` cả hai phía, lệch tâm tại `base_link` ≤ `hwa_entry_offset`, góc lệch ≤ `hwa_entry_heading`, xi-nhan tắt. Khi mất cả hai vạch làn mình, dùng cặp mép nếu thoả điều kiện E1 đến E8 ở ADAS Function Specification mục 7; cổng không đọc thiết kế của planner. Không thoả thì giữ STANDBY tới lần bấm sau. Chưa kiểm tay trên vô lăng. Bị từ chối mà kịch bản không có mô hình tài xế thì xe được giữ bám làn như `hold_until_hwa`, tức tài xế tự lái | ADAS Function Specification mục 5, 7; PP-PR-003, PP-PR-100 |
 | Điều kiện tầm nhìn của LCC | Khi kịch bản bật (F22), LCC theo kịch bản rời REQUEST sang UNAVAILABLE nếu thời gian nhìn trước của L1, R1 dưới `t_view_hwa` liên tục quá `t_view_hold`; tự trở lại khi đủ. Tốc độ đọc từ tín hiệu tốc độ | ADAS Function Specification mục 7, 13 (giá trị khởi đầu) |
 | Stand-in LKA, ELK | Tính DLC, TLC, ý định và nguy cơ từ tín hiệu được cấp. Phát FunctionRequests ở 40 Hz. Nhận kết quả can thiệp qua InterventionStatus |   |
 | Stand-in bám xe | Perception giả gửi LeadTarget từ ground truth của xe đi trước, `id` bằng `target_id` của ACC chạy thử. S22, S23 đặt loại xe, khoảng cách, lệch ngang và tốc độ ngang của xe trước | PP-ASM-024 |
@@ -539,7 +539,7 @@ Ca được định trước cần can thiệp phải có REQUEST đến planner
 
 Ở chu kỳ đầu của mỗi lần LKA hoặc ELK bắt đầu, cặp path không chấm PP-SWR-100 đến 102; tick đó chấm PP-SWR-080 và 049 theo PP-SWR-031. Độ cong thật của xe ở PP-SWR-049 là yaw rate chia tốc độ của xe trong simulator. Ở các chu kỳ có `driver_override = true`, hoặc có LKA hoặc ELK ở REQUEST (chỉ cặp path của LCC planner), cặp path không chấm PP-SWR-100 đến 102 và 061 (định nghĩa Hai path liên tiếp); PP-SWR-039 vẫn chấm. Cặp path chỉ lấy trong cùng một planner, cả hai có `Trajectory.header.valid = true`. Từ chu kỳ đầu sau ghi đè lại chấm liên tục. Những cặp path tiếp theo vẫn chấm liên tục.
 
-**Hết làn ở vòng kín.** Kiểm thân xe so với mép đường và xe khác từ đầu ca tới hết lần nhập hoặc dừng. Điều kiện kết thúc lấy từ tham số kiểm chứng của ca. Cả xe phải nằm trong làn đích hoặc dừng trước giới hạn bề rộng của làn ban đầu. S42a kiểm thêm mốc nhập xong trước station 243 m của replay cần tái hiện. Báo BLOCKER nếu thân xe vượt mép đường, chạm xe khác, hoặc tới giới hạn khi còn trong làn đang kết thúc. Tiêu chí cấp hệ thống chạy cả khi LCC đã thôi lái. Đo thêm gia tốc ngang tổng và jerk ngang qua cửa 0,5 s theo UN R171 §6.2.3. Khi stand-in nhập làn được chọn, PP-SWR-038 và PP-SWR-100 đến 102 đọc output LCC ghi song song từ planner qua interface.
+**Hết làn ở vòng kín.** Kiểm thân xe so với mép đường và xe khác từ đầu ca tới hết lần nhập hoặc dừng. Điều kiện kết thúc lấy từ tham số kiểm chứng của ca. Cả xe phải nằm trong làn đích hoặc dừng trước giới hạn bề rộng của làn ban đầu. S42a kiểm thêm mốc nhập xong trước station 243 m của replay cần tái hiện. Báo BLOCKER nếu thân xe vượt mép đường, chạm xe khác, hoặc tới giới hạn khi còn trong làn đang kết thúc. Tiêu chí cấp hệ thống chạy cả khi LCC đã thôi lái. Kết quả báo theo ADAS-LE-001 đến 005 ở ADAS Function Specification mục 11.1: gia tốc ngang tổng, jerk ngang qua cửa 0,5 s, mép đường, xe khác, nhập hoặc dừng trước giới hạn. Đây là kết quả cấp hệ thống của khối Chức năng ADAS, khối dọc và stand-in nhập làn; báo riêng, không vào kết luận đạt hay trượt của planner. Planner vẫn được chấm trên S42 bằng PP-SWR-051 và PP-SWR-063. Khi stand-in nhập làn được chọn, PP-SWR-038 và PP-SWR-100 đến 102 đọc output LCC ghi song song từ planner qua interface.
 
 ### 8.2 Performance target: đo và xếp hạng {#benchmark-metrics}
 
@@ -760,7 +760,7 @@ Hai đầu dải của input ở C2. Header giữ hợp lệ để planner dùng
 
 | Mục | Nội dung |
 |---|---|
-| Build | `cmake -S planner -B build/planner`, `PP_BUILD_TESTS=ON` (mặc định). Ca của T7 contract và `test_lcc_step` chạy cho từng giá trị `PP_T7` |
+| Build | `cmake -S planner -B build/planner`, `PP_BUILD_TESTS=ON` (mặc định). Chạy T7 contract và `test_lcc_step` cho bản bàn giao và từng ứng viên build từ `research/generator/` |
 | Chạy | `ctest --test-dir build/planner --output-on-failure` |
 | Trình biên dịch | C11, cờ cảnh báo của `planner/CMakeLists.txt` (`-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow`) |
 | Trạng thái của planner | Vùng nhớ do test cấp, như bên gọi thật |
@@ -1053,3 +1053,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.47–1.59 | 2026-11-18–2026-11-26 | Chuyển sang hai planner; mở rộng bám xe, can thiệp, so sánh kỹ thuật và benchmark S20–S41, F24–F28 (PP-TS-020, 031, 034). |
 | 1.60–1.62 | 2026-11-27 | Bổ sung S42 hết làn, S43 cua tay áo và điều phối nhập làn ở cấp hệ thống (PP-PR-099, PP-TS-035). |
 | 1.63 | 2026-11-28 | Gộp đặc tả kiểm unit và tích hợp unit vào mục 13–16, kèm kết quả độ phủ và phân tích tĩnh |
+| 1.64 | 2026-11-30 | Mục 4.8: điều kiện vào LCC trên cặp mép theo ADAS Function Specification mục 7 (E1 đến E8), không theo thiết kế planner (PP-PR-100). Mục 8.1: hết làn báo theo ADAS-LE-001 đến 005, cấp hệ thống, tách khỏi kết luận của planner (PP-TS-035). Lệnh build theo `research/generator/` |
