@@ -27,3 +27,4 @@ Chưa làm. Bước đầu: so với thư viện `9f2f367` trên cùng ca.
 
 | Run ID | Kết quả |
 |---|---|
+| [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | F22 a trên S1c còn trượt PP-SWR-051 (BLOCKER): VP-0 −0,981 m, VP-1 −1,001 m, seed 1; hai lượt F22 a trên S1c khác không trượt. Chưa phân tích nguyên nhân |

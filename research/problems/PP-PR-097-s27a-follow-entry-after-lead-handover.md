@@ -14,3 +14,7 @@ Trong một đoạn mất vạch, xe dẫn đầu rời làn và ACC chọn xe c
 ## Kiểm tra tiếp
 
 Planner dựng lại chuỗi điểm bám khi nhận ID mới. Cần xác định thời điểm đủ điều kiện M1 và M2 trên lần đổi mục tiêu, rồi đối chiếu với mốc bên chấm dùng cho PP-SWR-170.
+
+## Kết quả chính thức 8151e17
+
+[20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md): S27 a trượt PP-SWR-170 (MINOR) 70 lượt trong phạm vi, 6 profile, seed 1; mỗi lượt 1 đến 5 chu kỳ đủ điều kiện vào FOLLOW mà không ở FOLLOW. Chưa kiểm. Bộ chấm FOLLOW (PP-SWR-170, 171) đổi ở c7986d4 và đang được quyết ở PP-PR-102: chờ lần chạy chính thức.

@@ -41,3 +41,4 @@ Nguyên nhân lần này chưa phân tích. Giả thuyết: commit `05102d4`; b�
 | [20261114-2153-suite-regression-71fb7c1](../runs/20261114-2153-suite-regression-71fb7c1/report.md) | Bản 1: F06 c hết trượt (6 lượt); gây trượt mới S12 c (PP-PR-055) |
 | [20261114-2252-suite-regression-98a122b](../runs/20261114-2252-suite-regression-98a122b/report.md) | Bản 2: F06 c trên S1a, S1c đạt (6 lượt); F06 d vẫn trượt (J1) |
 | [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md) | Trượt lại: F06 c trên S1a, S1c, 6 lượt PP-SWR-051 |
+| [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | F06 c trên S1a, S1c: PP-SWR-051 không trượt (3 lượt chấm mỗi ca chủ). F06 d lúc LKA: `F06-d-S4a_at_lka_activep0.2-VP-5` trượt PP-SWR-094 (0,158 m) |

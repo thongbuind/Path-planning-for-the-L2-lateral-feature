@@ -25,6 +25,7 @@ Giả thuyết, chưa xác nhận bằng trace: sau lỗi, điều kiện M1, M2
 |---|---|
 | 20261118-2030-suite-regression-e3158a5 | Còn trượt, mức MINOR |
 | [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | F25 c, e đạt PP-SWR-170 ở 6/6 lượt; F25 d còn trượt 3 lượt (M2 dưới nhiễu ×3) |
+| [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | F25 d trên S22 a: PP-SWR-170 trượt 3 lượt (VP-0, 1, 5), MINOR; F25 d còn lại không trượt |
 
 ## Phân tích 2026-11-26
 

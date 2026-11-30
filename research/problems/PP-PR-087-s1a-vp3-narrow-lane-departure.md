@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Đã sửa trên bản chưa commit; chờ lần chạy chính thức |
+| Trạng thái | Đã sửa; xác nhận ở 8151e17 cho PP-SWR-051 (PP-SWR-071 còn 0,151 m, xem [PP-PR-110](PP-PR-110-s1a-sampled-curve-071-last-second.md)) |
 | Mở ngày | 2026-11-26 |
 | Requirement bị ảnh hưởng | PP-SWR-051 |
 | Tái hiện | [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md): `S1-a-VP-3-3794440fa360` seed 1 (điểm Latin hypercube, chỉ có trong full) |
@@ -37,3 +37,4 @@ Không ép thêm độ cong khi xe lệch vào trong cua quá `recenter_done` v�
 |---|---|
 | Lần chạy nháp 2026-11-26, cây làm việc chưa commit | DLC +0,15 m |
 | [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | Ca lấy mẫu này chỉ có trong full, chưa xác nhận |
+| [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | `S1-a-VP-3-3794440fa360` (seed 1): PP-SWR-051 đạt, DLC nhỏ nhất +0,1475 m (trước −1,15 m); PP-SWR-071 = 0,151 m (> 0,10 m) |

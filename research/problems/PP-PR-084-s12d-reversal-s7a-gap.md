@@ -43,3 +43,4 @@ Lưu ý khi đọc kết quả: xe rời phía xe ngược chiều sớm hơn n�
 |---|---|
 | [20261125-2348-suite-full-5e4f572](../runs/20261125-2348-suite-full-5e4f572/report.md) | S12 d trượt PP-SWR-094 12 lượt; S7 a trượt PP-SWR-088 3 lượt |
 | [20261126-1145-suite-regression-d5d960a](../runs/20261126-1145-suite-regression-d5d960a/report.md) | S12 d đạt PP-SWR-094 ở 12/12 lượt. S7 a: PP-SWR-088 đạt ở 2 lượt được chấm, khoảng hở nhỏ nhất 0,90 m (trước 0,29 m); 7 lượt còn lại không áp dụng, như trước khi sửa |
+| [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | S12 d: PP-SWR-094 trượt 1 lượt (seed 4, VP-1, 0,170 m, cùng lượt như ở 5e4f572); S12 c: 094 trượt 1 lượt (seed 3, VP-2, 0,135 m). Cả hai là BLOCKER (PP-SWR-094) |
