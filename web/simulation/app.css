@@ -170,7 +170,14 @@ button { font: inherit; color: inherit; }
 }
 .crumb i { font-style: normal; color: var(--ink-3); }
 .crumb strong { color: var(--ink); font-weight: 600; }
-.top-actions { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 11.5px; white-space: nowrap; }
+.top-actions { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 11.5px; white-space: nowrap; }
+.share-btn {
+  height: 26px; padding: 0 10px; border-radius: 6px;
+  border: 1px solid var(--ring); background: var(--inset); color: var(--ink-2);
+  font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.share-btn:hover { background: var(--hover); color: var(--violet); border-color: var(--violet); }
+.share-btn.copied { background: var(--sel); color: var(--violet); border-color: var(--violet); }
 .icon-btn {
   display: grid; place-items: center;
   width: 30px; height: 30px; border-radius: 6px;

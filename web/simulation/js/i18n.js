@@ -8,6 +8,7 @@
   if (!en) return;
   const words = {
     'SIL, chạy thời gian thực':'Real-time SIL', '0,5×':'0.5×', 'Đổi giao diện sáng tối':'Toggle light and dark theme',
+    'Sao chép link':'Copy link', 'Đã sao chép link':'Link copied', 'Sao chép đường dẫn tới tình huống đang chọn':'Copy link to selected scenario',
     'Chọn ca mô phỏng':'Select a simulation case', 'Chạy planner':'Run planner', 'Chạy lại':'Run again',
     'Đang kết nối server…':'Connecting to server…', 'Tình huống':'Scenario', 'Biến thể':'Variants', 'Lỗi tiêm':'Injected faults',
     'Tìm: S1, cua, xe tải, xi-nhan…':'Search: S1, curve, truck, turn signal…', 'Tìm tình huống':'Search scenarios',

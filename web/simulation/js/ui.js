@@ -28,7 +28,7 @@
     run: null, seq: 0, ended: false,   // Lưu run_id và seq cuối để trình duyệt có thể nối lại stream.
     playback: null, playCfg: false,
     fnFilter: '', q: '',
-    sel: { scen: 'S1/c', faults: { F01: 'c', F04: 'a' }, trigger: '', env: { mu: true, cam: true, noise: false }, veh: 'VP-0', seed: 1, acc: '' },
+    sel: { scen: 'S1/c', faults: {}, trigger: '', env: { mu: false, cam: false, noise: false }, veh: 'VP-0', seed: 1, acc: '' },
   };
   const R = {};
   const TRIG = { lka_active: 'LKA can thiệp', elk_active: 'ELK can thiệp', intervention_active: 'LKA hoặc ELK can thiệp', lcc_follow: 'LCC vào FOLLOW' };
@@ -288,7 +288,7 @@
     const clr = h('button', { type: 'button', class: 'combo ghost', text: 'Bỏ hết lỗi' });
     clr.addEventListener('click', (e) => { S.sel.faults = {}; S.sel.env = { mu: false, cam: false, noise: false }; syncMenu(); if (e.detail) clr.blur(); });
     mc.appendChild(clr);
-    $('trigger').addEventListener('change', (e) => { S.sel.trigger = e.target.value; });
+    $('trigger').addEventListener('change', (e) => { S.sel.trigger = e.target.value; syncUrl(); });
 
     [['mu', 'Mặt đường ướt, μ = 0,5'], ['cam', 'Camera trễ 150 ms (mặc định 100)'], ['noise', 'Nhiễu cảm biến vật thể ×1,5 (mưa)']].forEach(([k, label]) => {
       const b = h('button', { type: 'button', class: 'tog', 'aria-pressed': 'false', 'data-k': k }, h('i', { class: 'sw' }), h('span', { text: label }));
@@ -302,8 +302,8 @@
       b.addEventListener('click', (e) => { S.sel.veh = v.id; syncMenu(); if (e.detail) b.blur(); });
       $('m-veh').appendChild(b);
     });
-    $('seed').addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (n >= 1 && n <= 999) S.sel.seed = n; });
-    $('acc').addEventListener('change', (e) => { S.sel.acc = e.target.value; const select = document.querySelector('.acc-control'); if (select && S.d) select.value = S.sel.acc || S.d.acc; });
+    $('seed').addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (n >= 1 && n <= 999) { S.sel.seed = n; syncUrl(); } });
+    $('acc').addEventListener('change', (e) => { S.sel.acc = e.target.value; const select = document.querySelector('.acc-control'); if (select && S.d) select.value = S.sel.acc || S.d.acc; syncUrl(); });
 
     $('foot').textContent = '';
     $('foot').appendChild(h('div', { text: 'Planner thật (libpp_planner) chạy trong simulator SIL của repo, mỗi lần bấm Chạy. ' + cat.pp.replace('pp_planner ', 'Bản ').split(' calibration')[0] + '.' }));
@@ -360,7 +360,84 @@
     const combo = S.cat.combos.find((c) => c.faults.length === Object.keys(S.sel.faults).length && c.faults.every(([a, b]) => S.sel.faults[a] === b));
     document.querySelectorAll('#m-combo .combo:not(.ghost)').forEach((b, i) => b.classList.toggle('on', !!combo && S.cat.combos[i] === combo));
     $('trigger').closest('label').hidden = !nf;
+    if (!S.playback) syncUrl();
     if (S.phase === 'idle') setRunState();
+  }
+
+  function defaultSel() {
+    return { scen: 'S1/c', faults: {}, trigger: '', env: { mu: false, cam: false, noise: false }, veh: 'VP-0', seed: 1, acc: '' };
+  }
+
+  function parseUrlConfig(cat) {
+    const sp = new URLSearchParams(location.search);
+    const sel = defaultSel();
+    let hasAny = false;
+
+    const rawCase = (sp.get('case') || sp.get('scen') || '').trim();
+    if (rawCase) {
+      const lower = rawCase.toLowerCase();
+      const match = cat.scenarios.find((s) =>
+        s.id.toLowerCase() === lower || (s.sid + s.v).toLowerCase() === lower
+      );
+      if (match) { sel.scen = match.id; hasAny = true; }
+    }
+
+    const rawFaults = (sp.get('faults') || '').trim();
+    if (rawFaults) {
+      for (const tok of rawFaults.split(',').map((x) => x.trim()).filter(Boolean)) {
+        const m = tok.match(/^(F\d+)[/_-]?([a-z])$/i);
+        if (!m) continue;
+        const fid = m[1].toUpperCase(), lvl = m[2].toLowerCase();
+        const f = cat.faults.find((x) => x.id === fid);
+        if (f && f.levels.some((l) => l.id === lvl)) { sel.faults[fid] = lvl; hasAny = true; }
+      }
+    }
+
+    const rawTrigger = (sp.get('trigger') || '').trim();
+    if (rawTrigger && (cat.triggers || []).includes(rawTrigger)) { sel.trigger = rawTrigger; hasAny = true; }
+
+    const rawEnv = (sp.get('env') || '').trim();
+    if (rawEnv) {
+      for (const k of rawEnv.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)) {
+        if (k in sel.env) { sel.env[k] = true; hasAny = true; }
+      }
+    }
+
+    const rawVeh = (sp.get('veh') || '').trim().toUpperCase();
+    if (rawVeh && cat.vehicles.some((v) => v.id === rawVeh)) { sel.veh = rawVeh; hasAny = true; }
+
+    const rawSeed = parseInt(sp.get('seed') || '', 10);
+    if (rawSeed >= 1 && rawSeed <= 999) { sel.seed = rawSeed; hasAny = true; }
+
+    const rawAcc = (sp.get('acc') || '').trim();
+    if (rawAcc && (cat.acc || []).includes(rawAcc)) { sel.acc = rawAcc; hasAny = true; }
+
+    const autoRun = ['1', 'true'].includes((sp.get('run') || '').toLowerCase());
+    return { hasAny, sel, autoRun };
+  }
+
+  function shareUrl() {
+    const cur = new URLSearchParams(location.search);
+    const parts = [];
+    const lang = cur.get('lang');
+    if (lang) parts.push('lang=' + encodeURIComponent(lang));
+    parts.push('case=' + encodeURIComponent(S.sel.scen).replace('%2F', '/'));
+    const faults = Object.entries(S.sel.faults).map(([k, v]) => k + v);
+    if (faults.length) parts.push('faults=' + encodeURIComponent(faults.join(',')));
+    if (faults.length && S.sel.trigger) parts.push('trigger=' + encodeURIComponent(S.sel.trigger));
+    const env = Object.entries(S.sel.env).filter(([, v]) => v).map(([k]) => k);
+    if (env.length) parts.push('env=' + encodeURIComponent(env.join(',')));
+    if (S.sel.veh && S.sel.veh !== 'VP-0') parts.push('veh=' + encodeURIComponent(S.sel.veh));
+    if (S.sel.seed && Number(S.sel.seed) !== 1) parts.push('seed=' + Number(S.sel.seed));
+    if (S.sel.acc) parts.push('acc=' + encodeURIComponent(S.sel.acc));
+    return location.origin + location.pathname + '?' + parts.join('&');
+  }
+
+  function syncUrl() {
+    if (!S.cat || !history.replaceState) return;
+    if (location.hash && !['#', '#/chay'].includes(location.hash)) return;
+    const next = shareUrl() + (location.hash === '#/chay' ? '#/chay' : '');
+    if (next !== location.href) history.replaceState(null, '', next);
   }
 
   function syncScenarioDescription() {
@@ -1064,13 +1141,52 @@
       return;
     }
     buildMenu(S.cat);
+    const copyBtn = $('copy-link');
+    if (copyBtn) {
+      let copyTimer = null;
+      copyBtn.addEventListener('click', async () => {
+        const url = shareUrl();
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            ok = true;
+          }
+        } catch (_e) { /* fallback below */ }
+        if (!ok) {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand('copy'); } catch (_e) { /* ignore */ }
+          ta.remove();
+        }
+        copyBtn.textContent = ok ? 'Đã sao chép link' : url;
+        copyBtn.classList.toggle('copied', ok);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = 'Sao chép link';
+          copyBtn.classList.remove('copied');
+        }, 1600);
+      });
+    }
+    const urlCfg = parseUrlConfig(S.cat);
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); } catch (err) {   }
-    if (saved && saved.sel) S.sel = saved.sel;
+    if (urlCfg.hasAny) {
+      S.sel = urlCfg.sel;
+    } else if (!document.documentElement.hasAttribute('data-static') && saved && saved.run && saved.sel) {
+      S.sel = saved.sel;
+    } else {
+      S.sel = defaultSel();
+    }
     filterScen();
     syncMenu(true);
     setPhase('idle');
-    if (saved && saved.run && !document.documentElement.hasAttribute('data-static')) resume(saved.run);
+    if (urlCfg.autoRun) start();
+    else if (saved && saved.run && !document.documentElement.hasAttribute('data-static')) resume(saved.run);
   }
 
   window.addEventListener('pp-wasm-status', () => {
