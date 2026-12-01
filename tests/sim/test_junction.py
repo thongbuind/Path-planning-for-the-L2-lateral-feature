@@ -8,7 +8,7 @@ from math import hypot, isclose, pi
 import numpy as np
 import pytest
 
-from interfaces import LineStatus
+from interfaces import LineStatus, LineType
 from sim.runtime.seeds import spawn_streams
 from sim.sensors.junction_camera import (
     Detection, JunctionCamera, JunctionCameraConfig, LineAssociator, SLOTS, Truth,
@@ -664,3 +664,82 @@ def test_far_boundary_is_not_taken_as_own_line():
         for ln in m.lines[1:3]:
             if ln.status != LineStatus.LOST:
                 assert abs(ln.c0 + ln.c1 * ln.view_range_start) < 8.0 or ln.view_range_start > 20.0
+
+
+# ---------- bề rộng cặp L1, R1 và phần cong của vạch (PP-PR-117) ----------
+
+def _line(y, x0=10.0, x1=20.0):
+    """Một phát hiện vạch dọc trong base_link; y là số hoặc hàm của x."""
+    x = np.arange(x0, x1 + 1e-6, 0.25)
+    pts = np.stack([x, y(x) if callable(y) else np.full(len(x), float(y))], axis=1)
+    return Detection(pts, np.full(len(x), 0.03), "long", 0.98, LineType.SOLID, False, False)
+
+
+def _associate(*frames):
+    """Xe đứng yên; trả y tại giữa đoạn nhìn thấy của L2, L1, R1, R2 sau từng frame (None nếu mất)."""
+    assoc = LineAssociator(JunctionCameraConfig(level="clean"), 0.0, 25.0)
+    out = []
+    for k, dets in enumerate(frames):
+        slots = assoc.step(k * 50_000, (0.0, 0.0, 0.0), list(dets), None)[0]
+        out.append([None if m is None else
+                    float(np.polyval(m[0].coeffs[::-1], 0.5 * (m[3] + m[4]))) for m in slots[:4]])
+    return out
+
+
+def _is(values, expected):
+    return all((v is None) == (e is None) and (v is None or abs(v - e) < 0.1) for v, e in zip(values, expected))
+
+
+def test_line_beyond_the_widest_lane_is_not_paired_with_the_own_line():
+    # Nét đứt của R1 chưa được phát hiện; vạch ngoài cách xe 5,38 m nhưng cách L1 tới 6,78 m.
+    first, second = _associate([_line(1.40), _line(-5.38)], [_line(1.40), _line(-5.38), _line(-2.18)])
+    assert _is(first, [None, 1.40, None, -5.38])
+    assert _is(second, [None, 1.40, -2.18, -5.38])
+
+
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_wrong_own_line_moves_outward_when_the_near_line_appears(sign):
+    # Vạch xa được thấy trước, một mình; vạch gần phía kia xuất hiện sau thì vạch xa về đúng slot ngoài.
+    frames = _associate([_line(-5.0 * sign)], [_line(-5.0 * sign), _line(1.45 * sign)])
+    want = [[None, None, -5.0, None], [None, 1.45, None, -5.0]]
+    for got, exp in zip(frames, want):
+        exp = exp if sign > 0 else [None if e is None else -e for e in exp[::-1]]
+        assert _is(got, exp)
+
+
+def test_unsupported_detection_does_not_move_an_own_line():
+    # Đoạn 1,5 m không đủ để thành track nên không được đẩy R1 ra ngoài.
+    frames = _associate([_line(-5.0)], [_line(-5.0), _line(1.45, 10.0, 11.5)])
+    assert _is(frames[1], [None, None, -5.0, None])
+
+
+def test_far_line_does_not_displace_a_line_that_extrapolates_far_away():
+    # L1 cong ở mũi dải phân cách: nhìn thấy ở 1,45 đến 2,5 m nhưng ngoại suy về x = 0 thành khoảng 4,8 m.
+    nose = lambda x: 1.45 + 0.03 * (20.0 - x) ** 2
+    left = _line(nose, 14.0, 20.0)
+    first, second = _associate([left], [left, _line(-4.3, 14.0, 20.0)])
+    assert first[1] == pytest.approx(1.72, abs=0.1)
+    assert second[1] == pytest.approx(1.72, abs=0.1) and second[2] is None and second[3] is not None
+
+
+def test_widest_lane_and_flaring_line_keep_their_pair():
+    wide, = _associate([_line(2.75), _line(-2.70)])
+    assert _is(wide, [None, 2.75, -2.70, None])
+    flare = lambda x: 1.75 + 0.0215 * (x - 10.0) ** 2  # Cặp rộng 3,5 m ở gần, 5,65 m ở xa.
+    frame, = _associate([_line(flare), _line(-1.75)])
+    assert frame[1] is not None and frame[2] == pytest.approx(-1.75, abs=0.1)
+
+
+@pytest.mark.parametrize("yaw_deg", [-4.0, 4.0])
+def test_nose_conf_scale_does_not_depend_on_ego_yaw(yaw_deg):
+    _, _, _, rb, road = build(**MEDIAN)
+    x, y, h = road.pose_at(60.0, 0.0)  # Mũi dải phân cách còn ngoài tầm nhìn 25 m.
+    pose = CameraPose(x, y, h + np.radians(yaw_deg), 60.0)
+
+    def conf(scale):
+        cam = JunctionCamera(rb.junction, JunctionCameraConfig(level="clean", nose_conf_scale=scale),
+                             np.random.default_rng(1), 25.0)
+        lines = cam.capture(0, pose).lines
+        return [ln.confidence for ln in lines if ln.status == LineStatus.MEASURED]
+
+    assert conf(1.0) and conf(0.3) == pytest.approx(conf(1.0))

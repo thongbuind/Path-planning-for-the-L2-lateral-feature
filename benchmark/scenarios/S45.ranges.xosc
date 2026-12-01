@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-12-01T00:00:00Z" description="S45" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S45.xosc" />
+    <Deterministic>
+      <DeterministicSingleParameterDistribution parameterName="camera_view_start_m">
+        <DistributionSet>
+          <Element value="0.0" />
+          <Element value="3.0" />
+          <Element value="6.0" />
+          <Element value="9.0" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="fit_noise_scale">
+        <DistributionSet>
+          <Element value="1.0" />
+          <Element value="2.5" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+      <DeterministicSingleParameterDistribution parameterName="direction">
+        <DistributionSet>
+          <Element value="-1.0" />
+          <Element value="1.0" />
+        </DistributionSet>
+      </DeterministicSingleParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-12-01T00:00:00Z" description="S45" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S45.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Thẳng, 30 km/h, lệch 0,4 m, góc 1° vào tâm, camera thấy 6–25 m" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Như a, camera thấy 0–25 m (đối chứng)" />
+            <ParameterAssignment parameterRef="camera_view_start_m" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Cua chữ S đường đèo R = 80 m, 40 km/h, camera thấy 6–25 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S41a.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="11.11111111111111" />
+            <ParameterAssignment parameterRef="hwa_request_s" value="0.5" />
+            <ParameterAssignment parameterRef="hold_until_hwa" value="false" />
+            <ParameterAssignment parameterRef="start_offset_m" value="0.0" />
+            <ParameterAssignment parameterRef="start_heading_rad" value="0.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Cua chữ S R = 500 m, 90 km/h, camera thấy 6–80 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S1d.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="hwa_request_s" value="1.0" />
+            <ParameterAssignment parameterRef="hold_until_hwa" value="false" />
+            <ParameterAssignment parameterRef="start_offset_m" value="0.0" />
+            <ParameterAssignment parameterRef="start_heading_rad" value="0.0" />
+            <ParameterAssignment parameterRef="duration_s" value="27.0" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Thẳng, 90 km/h, lệch 0,4 m, góc 1° vào tâm, camera thấy 6–80 m" />
+            <ParameterAssignment parameterRef="speed_mps" value="25.0" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

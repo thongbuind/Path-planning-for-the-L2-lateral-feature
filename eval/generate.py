@@ -211,7 +211,9 @@ def plan(name):
                             'parameters': concrete_params, 'file': f'cases/{case_id}.xosc'}
                     seen[key] = case
                     cases.append(case)
-                    noisy = params.get('fault_kind') == 'noise' and (params.get('fault_sigma_c0', 0) > 0 or params.get('fault_sigma_c1', 0) > 0)
+                    noisy = (params.get('fit_noise_scale', 0) > 0
+                             or params.get('fault_kind') == 'noise'
+                             and (params.get('fault_sigma_c0', 0) > 0 or params.get('fault_sigma_c1', 0) > 0))
                     # Tập seed đầy đủ dùng cho anchor (SQTS 4.1).
                     seeds = (suite.get('sample_noise_seeds', suite['noise_seeds']) if sampled else suite['noise_seeds']) \
                         if noisy else suite['seeds']

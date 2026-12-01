@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-ICD` |
-| Phiên bản | 1.13 |
+| Phiên bản | 1.14 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-18 |
+| Cập nhật | 2026-11-30 |
 
 ## 1. Purpose and scope {#icd-scope}
 
@@ -272,7 +272,7 @@ Stamp là thời điểm ước lượng.
 | `points[31].curvature` | float32 [1/m] | Độ cong |
 | `points[31].front_wheel_angle_rad` | float32 [rad] | Góc bánh trước gợi ý cho feedforward |
 | `points[31].rear_wheel_angle_rad` | float32 [rad] | Luôn bằng 0 |
-| `observed_horizon_s` | float32 [s] | Thời điểm trên path mà path ra khỏi tầm nhìn lane model báo; phần sau là ngoại suy và không giữ liên tục giữa hai chu kỳ (PP-SWR-018, PP-ASM-021). Khi bám xe trước, là thời điểm path tới xe trước |
+| `observed_horizon_s` | float32 [s] | Thời điểm trên path mà path ra khỏi tầm nhìn lane model báo; phần sau là ngoại suy và không giữ liên tục giữa hai chu kỳ (PP-SWR-018, PP-ASM-021). Khi FOLLOW, lấy mốc đến trước giữa hết tầm nhìn lane model và tới xe trước. Khi lane model không báo tầm nhìn, lấy mốc tới xe trước |
 | `planner_id` | uint8 enum { LCC, LKA_ELK } | Planner đã gửi message (PP-SWR-019) |
 
 `header.valid`: LCC planner đặt bằng `path_valid`. LKA/ELK planner đặt true chỉ khi `active_function` khác NONE và path dùng được (PP-SWR-180).
@@ -320,3 +320,4 @@ LCC planner gửi, kể cả khi LKA/ELK planner đang được chọn.
 | 1.0–1.10 | 2026-11-10–2026-11-13 | Baseline BL1; chuẩn hóa schema, API, timeout, quy ước chuyển động, tầm nhìn và các tín hiệu path. |
 | 1.11–1.12 | 2026-11-14 | Làm rõ kiểm counter và nhận lại message sau timeout theo AUTOSAR E2E Profile 5 (PP-PR-035, 047). |
 | 1.13 | 2026-11-18 | Hai planner. Mục 3, 4: contract gọi hàm theo từng planner (`pp_lcc_`, `pp_lkaelk_`), arbitrator nhận Trajectory của cả hai. Mục 5: thêm LeadTarget (5.9); ObjectList chỉ cho LCC planner; FunctionRequests đổi tên HWA thành LCC. Mục 6: PathStatus tách thành LccStatus (có `lcc_mode`, `follow_distance`) và InterventionStatus (`active_function` chỉ NONE, LKA, ELK); Trajectory thêm `planner_id`; LateralLimits chỉ từ LCC planner. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24, PP-ADR-016). Ảnh hưởng: PP-SWR-009, 019, 150, 170 đến 178, 180, 181; schema trong `interfaces/schema/` và C API cần sinh lại |
+| 1.14 | 2026-11-30 | Làm rõ cách công bố tầm quan sát khi FOLLOW và lane model vẫn báo tầm nhìn (PP-SWR-018, PP-PR-114) |

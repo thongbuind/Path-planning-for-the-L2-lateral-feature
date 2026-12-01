@@ -186,6 +186,8 @@ def fault_items(sc):
                   trigger=f.trigger)
         if f.kind == "noise":
             it.update(short="Nhiễu vạch", label=f"Nhiễu vạch: σ c0 = {vn(f.sigma_c0 * 100)} cm, σ c1 = {vn(f.sigma_c1, 3)}")
+        elif f.kind == "fit_noise":
+            it.update(short="Nhiễu fit", label=f"Nhiễu điểm vạch × {vn(f.value, 1)}, phương sai theo phép fit")
         elif f.kind == "lose_line":
             it.update(short="Mất vạch", lost=list(f.lines), label="Mất vạch " + ", ".join(LINE_VI[i] for i in f.lines))
         elif f.kind == "c0_jump":

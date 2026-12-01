@@ -565,6 +565,24 @@ def lane_usable(c, cal: dict | None = None) -> bool:
                for i, (status, conf) in enumerate(c.lane_boundaries))
 
 
+def _lcc_source_conflicts(c: PlannerCycle, cal: dict) -> bool:
+    mode = c.lcc_status.lcc_mode
+    if mode == LccMode.NONE or c.lane_boundaries is None or c.inputs_ok is None:
+        return False
+    if not c.lcc_status.path_valid:
+        return True
+    # A raw measurement can be rejected by its geometry. Check that the claimed source exists,
+    # without assuming which of the available sources the planner accepted.
+    if mode in (LccMode.LANE, LccMode.INFERRED):
+        own = mode == LccMode.LANE
+        threshold = cal.get("conf_ego" if own else "conf_inferred", 0.0)
+        return not c.inputs_ok.get("lane_model", True) or not any(
+            status == LineStatus.MEASURED and confidence >= threshold
+            for i, (status, confidence) in enumerate(c.lane_boundaries)
+            if (i in EGO_LINES) == own)
+    return mode == LccMode.FOLLOW and lane_usable(c, cal)
+
+
 def outer_lines_only(c, cal: dict | None = None) -> bool:
     """PP-SWR-047: không vạch làn mình nào đủ tin, chỉ còn biên ngoài làn đang chạy."""
     if c.inputs_ok is None or not c.inputs_ok.get("lane_model") or c.lane_boundaries is None:
@@ -1566,15 +1584,7 @@ def follow_criteria(log: RunLog, cycles, cal: dict | None = None) -> list[Criter
     leave_176 = sum(1 for i in range(n) if following[i] and unusable[i]
                     and (i == 0 or not following[i - 1] or unusable[i - 1]))
     judged_176 = any(bad and (following[i] or i > 0 and following[i - 1]) for i, bad in enumerate(unusable))
-    wrong_mode = 0
-    for i, c in enumerate(cycles):
-        if c.lane_boundaries is None or c.inputs_ok is None or mode[i] == LccMode.NONE:
-            continue
-        ego = [c.lane_boundaries[k][0] == LineStatus.MEASURED and c.lane_boundaries[k][1] >= conf_ego for k in EGO_LINES]
-        usable_lane = lane_usable(c, cal)
-        wrong_mode += ((mode[i] == LccMode.LANE and not any(ego))
-                       or (mode[i] == LccMode.INFERRED and (any(ego) or not usable_lane))
-                       or (mode[i] in (LccMode.FOLLOW, LccMode.COAST) and usable_lane))
+    wrong_mode = sum(_lcc_source_conflicts(c, cal) for c in cycles)
     judged_modes = any(m != LccMode.NONE for m in mode)
     any_follow = any(following)
     return [
@@ -1968,6 +1978,9 @@ class _LaneRelativeRoad:
 
 def lane_relative(log: RunLog) -> RunLog:
     changes = getattr(log, "lane_index_changes", None)
+    if getattr(getattr(log, "scenario", None), "junction", None) is not None:
+        # Junction road already follows the ego route from the scenario, including its connector.
+        changes = ()
     if not changes and log.road.layout.geometry is None:
         return log
     from dataclasses import replace
@@ -2483,7 +2496,7 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
     centre_peak = None
     centre_family = log.scenario.name.split("-")[0]
     if (centre_family in ("S1", "S2", "S1a", "S1b", "S1c", "S1d", "S1e", "S1f", "S1g",
-                          "S2a", "S2b", "S2c", "S2d", "S2e")
+                          "S2a", "S2b", "S2c", "S2d", "S2e", "S45a", "S45b", "S45d", "S45e")
             and not log.scenario.notes.get("faults") and np.any(hwa)):
         last_us = log.t_us[-1]
         if cycles[first_hwa].t0_us <= last_us - CENTER_HOLD_US:

@@ -8,14 +8,17 @@ import numpy as np
 
 from interfaces import LaneModel, LineStatus, LineType
 from sim.faults import trigger
+from sim.sensors.line_fit import fit_line, lateral_sigma
 
 KINDS = ("noise", "c0_jump", "lose_line", "fade_line", "c2_error", "c3_error",
          "view_short", "view_flicker", "view_extend", "lose_all", "confidence", "lane_change_late",
-         "adopt_outer", "line_type")
+         "adopt_outer", "line_type", "fit_noise")
 # Vạch làn mình và vạch ngoài cùng phía mà camera có thể nhận nhầm thành vạch làn mình.
 OUTER_OF_EGO = {1: 0, 2: 3}
 VIEW_LIMIT_KINDS = ("view_short", "view_flicker")
 _CAMERA_PERIOD_US = 50_000
+_FIT_STEP_M = 0.25  # Bước điểm vạch như của camera giao lộ (POINT_STEP_M).
+_FIT_MAX_POINTS = 800  # Đủ cho vùng thấy dài 200 m.
 ALL_LINES = (0, 1, 2, 3)
 ALL_EDGES = (0, 1)
 
@@ -45,6 +48,8 @@ class LaneFault:
             raise ValueError("period_s must not be negative; duty is in (0, 1]")
         if self.kind == "line_type" and self.value not in [int(t) for t in LineType]:
             raise ValueError("line_type takes a LineType value")
+        if self.kind == "fit_noise" and (not self.value > 0 or self.edges):
+            raise ValueError("fit_noise takes a positive noise scale and no edges")
         if self.kind not in KINDS:
             raise ValueError(f"unknown lane fault {self.kind!r}")
         trigger.check(self.trigger)
@@ -71,6 +76,19 @@ def _ramp(fault: LaneFault, t_s: float) -> float:
     if fault.ramp_s <= 0.0:
         return 1.0
     return min(1.0, max(0.0, (t_s - fault.start_s) / fault.ramp_s))
+
+
+def _fit_noise(line, scale: float, draws):
+    """Fit lại vạch từ các điểm có nhiễu pixel trong vùng thấy. Sai số các hệ số tương quan; phương sai
+    báo ra là của chính phép fit đó."""
+    x = np.arange(line.view_range_start, line.view_range_end + 1e-9, _FIT_STEP_M)[:_FIT_MAX_POINTS]
+    if line.status == LineStatus.LOST or len(x) < 2:
+        return line
+    sigma = scale * lateral_sigma(x)
+    y = line.c0 + x * (line.c1 + x * (line.c2 + x * line.c3)) + sigma * draws[:len(x)]
+    coeffs, variance = fit_line(x, y, sigma)
+    c0, c1, c2, c3 = (float(c) for c in coeffs)
+    return replace(line, c0=c0, c1=c1, c2=c2, c3=c3, variance=tuple(float(v) for v in variance))
 
 
 class LaneFaultInjector:
@@ -121,6 +139,13 @@ class LaneFaultInjector:
                     lines[i] = replace(line, c0=line.c0 + fault.sigma_c0 * float(draws[i, 0]),
                                        c1=line.c1 + fault.sigma_c1 * float(draws[i, 1]),
                                        variance=variance)
+                continue
+            if fault.kind == "fit_noise":
+                # Lấy mẫu ở mọi frame, như lỗi noise.
+                draws = self.rng.standard_normal((len(lines), _FIT_MAX_POINTS))
+                if fault.active(t_s):
+                    for i in fault.lines:
+                        lines[i] = _fit_noise(lines[i], fault.value, draws[i])
                 continue
             if not fault.active(t_s):
                 continue

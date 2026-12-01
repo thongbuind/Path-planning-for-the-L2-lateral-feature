@@ -183,7 +183,8 @@ def test_suites_have_required_profiles_seeds_anchors_and_methods():
             seeds = {r['seed'] for r in p['runs'] if r['case'] == c['id']}
             own = c['parameters']
             def noise(params):
-                return (params.get('fault_kind') == 'noise'
+                return (params.get('fit_noise_scale', 0) > 0
+                        or params.get('fault_kind') == 'noise'
                         and (params.get('fault_sigma_c0', 0) > 0 or params.get('fault_sigma_c1', 0) > 0))
 
             injected = (generate.anchor_params('faults', Path(f['source']).stem, f['level'])[1]

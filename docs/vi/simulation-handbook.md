@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.3 |
+| Phiên bản | 1.4 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-30 |
+| Cập nhật | 2026-12-01 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -261,8 +261,9 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục đích | Bơm lỗi vào lane model, IMU, kênh, đồng hồ, ego-motion, LeadTarget đúng thời điểm theo ca hoặc theo sự kiện của planner |
 | Giả định | Lỗi có hình dạng do bên test chọn, mức theo datasheet hoặc quét; trigger theo sự kiện (`lka_active`, `elk_active`, `lcc_follow`...) |
 | Nguồn tham số | Bosch SMI230 cho nhiễu IMU; còn lại nhóm tự thống nhất |
-| Miền dùng | Lỗi trong danh mục F01 đến F25; không bao phủ lỗi chưa biết |
-| Verification | `fault_hits`: mỗi lượt ghi số lần lỗi thật sự được bơm; lỗi không được bơm thì criterion phụ thuộc thành `not_judged` (SIM-REQ-062); test `test_fault_never_injected_is_not_judged_as_passed` |
+| Nhiễu phép fit (`fit_noise`, S45) | Lấy điểm mỗi 0,25 m trong tầm nhìn của từng vạch, cộng nhiễu pixel nhân `value`, fit lại và báo hệ số cùng phương sai của phép fit. Sai số c0 đến c3 vì vậy tương quan với nhau. Nhiễu pixel, phép fit và phương sai c3 khi đoạn fit ngắn dùng chung với camera giao lộ (`sim/sensors/line_fit.py`): nhóm tự thống nhất. Đoạn ngắn dùng fit bậc 2, nên σ_c3 báo ra là giá trị định trước, không phải số đo camera |
+| Miền dùng | Lỗi trong danh mục F01 đến F25 và `fit_noise`; không bao phủ lỗi chưa biết |
+| Verification | `fault_hits`: mỗi lượt ghi số lần lỗi thật sự được bơm; lỗi không được bơm thì criterion phụ thuộc thành `not_judged` (SIM-REQ-062); test `test_fault_never_injected_is_not_judged_as_passed`; `tests/sim/test_fit_noise.py` |
 | Validation | Không áp dụng: không phải mô hình vật lý; kiểm bằng `fault_hits` và `not_judged` |
 
 ### 9.10 Điều phối khi làn kết thúc {#hb-model-lane-merge}
@@ -527,3 +528,4 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 | 1.0–1.1 | 2026-11-19–2026-11-26 | Bản đầu theo UN R171 Annex 5; mô tả model, validation, tool confidence và yêu cầu nền tảng; cập nhật ACC theo tầm nhìn (PP-TS-034). |
 | 1.2 | 2026-11-27 | Thêm mô hình điều phối nhập làn và giảm tốc trong SIL theo PP-TS-035. |
 | 1.3 | 2026-11-30 | Thêm mô hình giao lộ cho S44 |
+| 1.4 | 2026-12-01 | Thêm nhiễu phép fit `fit_noise` cho S45 (PP-PR-120) |

@@ -1,5 +1,6 @@
 """M1 của FOLLOW chấm theo path LCC planner phát, không theo độ lệch của xe trước (PP-SWR-171, 172)."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -45,5 +46,30 @@ def test_invalid_path_is_never_a_pass(monkeypatch, cycle):
 
 
 def test_missing_path_is_never_a_pass(monkeypatch):
-    from dataclasses import replace
     assert not metrics._follow_entry_path_ok(replace(_cycle(), lcc_trajectory=None), _truth(monkeypatch, 0.0), LIMIT)
+
+
+@pytest.mark.parametrize(("mode", "expected"), [
+    (I.LccMode.LANE, False),
+    (I.LccMode.INFERRED, False),
+    (I.LccMode.COAST, False),
+    (I.LccMode.FOLLOW, True),
+])
+def test_mode_scoring_allows_rejecting_an_ego_marking(mode, expected):
+    cycle = _cycle()
+    measured = (I.LineStatus.MEASURED, 0.9)
+    lost = (I.LineStatus.LOST, 0.0)
+    cycle = replace(cycle, inputs_ok={"lane_model": True},
+                    lane_boundaries=(measured, measured, lost, lost, lost, lost),
+                    lcc_status=replace(cycle.lcc_status, lcc_mode=mode))
+    assert metrics._lcc_source_conflicts(cycle, {"conf_ego": 0.6, "conf_inferred": 0.8}) is expected
+
+
+def test_mode_scoring_requires_an_outer_measurement_for_inferred():
+    cycle = _cycle()
+    measured = (I.LineStatus.MEASURED, 0.9)
+    lost = (I.LineStatus.LOST, 0.0)
+    cycle = replace(cycle, inputs_ok={"lane_model": True},
+                    lane_boundaries=(lost, measured, lost, lost, lost, lost),
+                    lcc_status=replace(cycle.lcc_status, lcc_mode=I.LccMode.INFERRED))
+    assert metrics._lcc_source_conflicts(cycle, {"conf_ego": 0.6, "conf_inferred": 0.8})

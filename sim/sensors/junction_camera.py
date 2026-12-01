@@ -23,7 +23,16 @@ from interfaces import (
     RoadEdgeType,
     Side,
 )
-from sim.sensors.lane_camera import SIGMA_C0_M, SIGMA_C1, CameraPose
+from sim.sensors.lane_camera import SIGMA_C0_M, CameraPose
+from sim.sensors.line_fit import (
+    FOV_DEG,
+    IMAGE_WIDTH_PX,
+    MOUNT_X_M,
+    QUAD_SPAN_M,
+    SIGMA_U_PX,
+    fit_line as _fit,
+    lateral_sigma,
+)
 from sim.world.junction import PERPENDICULAR_LEGS, Junction
 from sim.world.traffic import TrafficState
 
@@ -31,13 +40,10 @@ SLOTS = ("L2", "L1", "R1", "R2", "EL", "ER")
 _ZERO = (0.0,) * 4
 _LOST_LINE = LaneLine(0.0, 0.0, 0.0, 0.0, _ZERO, 0.0, 0.0, 0.0, LineType.UNKNOWN, False, LineStatus.LOST, 0.0)
 _LOST_EDGE = RoadEdge(0.0, 0.0, 0.0, 0.0, _ZERO, 0.0, 0.0, 0.0, RoadEdgeType.UNKNOWN, LineStatus.LOST, 0.0)
-_PRIOR_VAR = (0.0, 0.0, 0.005 ** 2, 5e-5 ** 2)  # Độ cong chưa mô hình hóa: |kappa| tới 0,01 1/m.
-_X_SCALE = 50.0
 CHUNK_M = 4.0  # nhóm tự thống nhất: độ dài tối đa của một đoạn phát hiện.
-MAX_OWN_LINE_M = 5.5  # mentor: bề rộng làn tối đa 5,5 m. Vạch mới nhận làm L1, R1 không xa xe hơn mức này.
+MAX_OWN_LINE_M = 5.5  # mentor: bề rộng làn tối đa 5,5 m. L1, R1 không xa xe hơn và không cách nhau hơn mức này.
 DASH_MIN_LEN_M = 0.4  # nhóm tự thống nhất: độ dài tối thiểu của một nét đứt được phát hiện.
-QUAD_SPAN_M = 4.0  # nhóm tự thống nhất: đoạn ngắn hơn mức này chỉ fit bậc một.
-BENT_DEG = 1.0  # nhóm tự thống nhất: hướng vạch lệch quá mức này so với trục ego thì tính là phần cong.
+BENT_DEG = 1.0  # nhóm tự thống nhất: hướng vạch lệch quá mức này so với hướng của thân vạch thì tính là phần cong.
 _LONG_CLASSES = ("lane_line", "edge_line", "centre_line", "dotted_extension")
 
 
@@ -47,11 +53,11 @@ class JunctionCameraConfig:
 
     level: str = "nominal"  # "clean": mọi xác suất 1, không nhầm lớp, không mất mẫu (vẫn có nhiễu sàn).
     # Hình học camera.
-    fov_deg: float = 100.0  # [20, 170] góc nhìn ngang.
-    mount_x_m: float = 1.5  # [0, 3] camera nằm trước trục sau.
+    fov_deg: float = FOV_DEG  # [20, 170] góc nhìn ngang.
+    mount_x_m: float = MOUNT_X_M  # [0, 3] camera nằm trước trục sau.
     mount_height_m: float = 1.3  # [0.5, 2.5]
-    image_width_px: float = 1920.0
-    sigma_u_px: float = 0.5  # [0, 5] nhiễu ngang trong ảnh.
+    image_width_px: float = IMAGE_WIDTH_PX
+    sigma_u_px: float = SIGMA_U_PX  # [0, 5] nhiễu ngang trong ảnh.
     sigma_v_px: float = 0.5  # [0, 5] nhiễu dọc trong ảnh.
     grazing_ref_deg: float = 1.0  # [0.1, 10] góc giữa vạch và tia nhìn dưới mức này thì xác suất giảm.
     # Xác suất phát hiện cơ bản theo lớp, và hệ số cho nhánh vuông góc (left, right).
@@ -141,7 +147,7 @@ class RawDetection:
     bend: bool
     points: np.ndarray
     slot: int  # Chỉ số trong SLOTS, -1 nếu không dùng.
-    reason: str  # "" nếu có slot; "guess:<x>", "heading", "lateral", "support", "view_limit", "no_slot".
+    reason: str  # "" nếu có slot; "guess:<x>", "heading", "lateral", "support", "view_limit", "lane_width", "no_slot".
     used: np.ndarray  # (n,) bool: điểm nào thực sự vào phép fit của slot.
 
 
@@ -174,30 +180,14 @@ class _Track:
     cross_r: bool
 
 
-def _fit(x, y, sigma):
-    n = len(x)
-    span = float(x.max() - x.min())
-    deg = min(1 if span < QUAD_SPAN_M or float(x.min()) > 2.0 * span else 2 if span < 40.0 else 3, n - 1)
-    xs = x / _X_SCALE
-    A = np.vander(xs, deg + 1, increasing=True)
-    w = 1.0 / np.maximum(sigma, 1e-3)
-    Aw = A * w[:, None]
-    sol, *_ = np.linalg.lstsq(Aw, y * w, rcond=None)
-    cov = np.linalg.pinv(Aw.T @ Aw)
-    r = (A @ sol - y) * w
-    chi = max(1.0, float(r @ r) / max(1, n - deg - 1))
-    coeffs = np.zeros(4)
-    var = np.array(_PRIOR_VAR)
-    for k in range(deg + 1):
-        coeffs[k] = sol[k] / _X_SCALE ** k
-        var[k] = cov[k, k] * chi / _X_SCALE ** (2 * k)
-    var[0] = max(var[0], SIGMA_C0_M ** 2)
-    var[1] = max(var[1], SIGMA_C1 ** 2)
-    return coeffs, var
-
-
 def _poly(c, x):
     return c[0] + x * (c[1] + x * (c[2] + x * c[3]))
+
+
+def _main_heading(a):
+    """Hướng của thân vạch: trung vị hướng các đoạn (mọi đoạn dài bằng nhau), đúng cả ở gần ±pi."""
+    ref = atan2(float(np.sin(a).sum()), float(np.cos(a).sum()))
+    return ref + float(np.median((a - ref + pi) % (2 * pi) - pi))
 
 
 class LineAssociator:
@@ -332,20 +322,64 @@ class LineAssociator:
             for s in slots:
                 if self.tracks[s] is not None or any(assigned[s]):
                     continue
-                pick = None
+                pick, replace_other = None, False
                 for k, (c, y) in enumerate(zip(clusters, ys)):
                     if not self._order_ok(s, y, lateral):
                         continue
+                    pair = "ok"
+                    if s in (1, 2):
+                        pair = self._pair_check(s, np.vstack([dets[i].points for i, _ in c]), dets, assigned)
+                        if pair == "reject":
+                            continue
                     if pick is None or self._nearer(s, y, ys[pick]):
-                        pick = k
+                        pick, replace_other = k, pair == "replace"
                 if pick is None:
                     continue
+                if replace_other:
+                    self._move_outward(3 - s, assigned, lateral, reasons)
                 assigned[s] = [i for i, _ in clusters.pop(pick)]
                 y_pick = ys.pop(pick)
                 if s < 4:
                     lateral[s] = y_pick
                 for i in assigned[s]:
                     reasons[i] = ""
+
+    def _supported(self, pts):
+        return len(pts) >= self.cfg.min_points and float(np.ptp(pts[:, 0])) >= self.cfg.min_span_m
+
+    def _pair_check(self, s, pts, dets, assigned):
+        """Vạch mới `pts` ghép với vạch kia của làn mình: "ok", "reject" (bỏ vạch mới) hoặc "replace".
+
+        Bề rộng cặp là khoảng cách ngang nhỏ nhất, nên cặp chỉ loe ở xa không bị coi là quá rộng. Chỉ
+        dùng đoạn nhìn thấy, vì vạch cong ngoại suy về x = 0 có thể lệch nhiều mét. Cặp quá rộng thì vạch
+        xa xe hơn không thuộc làn mình; đoạn chưa đủ để thành track không được thay vạch đang có."""
+        other = 3 - s
+        tr = self.tracks[other]
+        if tr is not None:
+            x = np.linspace(tr.x0, tr.x1, 20)
+            y = _poly(tr.coeffs, x)
+        elif assigned[other]:
+            ref = np.vstack([dets[i].points for i in assigned[other]])
+            if not self._supported(ref):
+                return "ok"
+            x, y = ref[np.argsort(ref[:, 0])].T
+        else:
+            return "ok"
+        if float(np.min(np.abs(pts[:, 1] - np.interp(pts[:, 0], x, y)))) <= MAX_OWN_LINE_M:
+            return "ok"
+        nearer = float(np.mean(np.abs(pts[:, 1]))) < float(np.mean(np.abs(y)))
+        return "replace" if nearer and self._supported(pts) else "reject"
+
+    def _move_outward(self, s, assigned, lateral, reasons):
+        """Vạch đang ở L1 (R1) không thuộc làn mình: chuyển ra L2 (R2) nếu còn trống, không thì bỏ."""
+        outer = {1: 0, 2: 3}[s]
+        if self.tracks[outer] is None and not assigned[outer]:
+            self.tracks[outer], assigned[outer] = self.tracks[s], assigned[s]
+            lateral[outer] = lateral[s]
+        else:
+            for i in assigned[s]:
+                reasons[i] = "lane_width"
+        self.tracks[s], assigned[s], lateral[s] = None, [], None
 
     @staticmethod
     def _order_ok(s, y, lateral):
@@ -482,6 +516,8 @@ class JunctionCamera:
             a = np.arctan2(d[:, 1], d[:, 0])
             tang.append(np.r_[a, a[-1]])
         self._tang = np.concatenate(tang)
+        # Góc so với thân vạch của chính nó, không theo hướng xe (PP-PR-117).
+        self._bent_angle = np.concatenate([(a - _main_heading(a) + pi) % (2 * pi) - pi for a in tang])
         groups = {}
         for p in prims:
             groups.setdefault(p.group, len(groups))
@@ -600,7 +636,7 @@ class JunctionCamera:
         f = (cfg.image_width_px / 2) / tan(radians(cfg.fov_deg) / 2)
         cxk = bx[kept] - cfg.mount_x_m
         mult = np.where(self._perp[self._pid[kept]], cfg.perp_noise_mult, 1.0)
-        sig_y = np.maximum(SIGMA_C0_M, cxk * cfg.sigma_u_px / f) * mult
+        sig_y = lateral_sigma(bx[kept], cfg.mount_x_m, cfg.sigma_u_px, cfg.image_width_px, cfg.fov_deg) * mult
         sig_x = np.maximum(0.05, cxk ** 2 * cfg.sigma_v_px / (f * cfg.mount_height_m)) * mult
         draws = self.rng.standard_normal((len(kept), 2))
         nx, ny = bx[kept] + sig_x * draws[:, 0], by[kept] + sig_y * draws[:, 1]
@@ -652,8 +688,7 @@ class JunctionCamera:
                 bend = True
             truth = Truth(prim.leg, k, confused and k != "curb", bend)
             if k in _LONG_CLASSES and cfg.nose_conf_scale < 1.0:
-                a_t = (self._tang[kept_o[a:b]] - pose.yaw + pi) % (2 * pi) - pi
-                bent = np.abs(a_t) > radians(BENT_DEG)
+                bent = np.abs(self._bent_angle[kept_o[a:b]]) > radians(BENT_DEG)
                 self._emit(out, pts[~bent], sg[~bent], guess, conf, lt, cl, cr, truth)
                 self._emit(out, pts[bent], sg[bent], guess, conf * cfg.nose_conf_scale, lt, cl, cr, truth)
                 continue
