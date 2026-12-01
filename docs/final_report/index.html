@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="vi"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cáo Thực tập — Path Planning cho ADAS L2/L2+ Lateral</title>
+  <link rel="stylesheet" href="report.css">
+  <script src="pagination.js" defer=""></script>
+  <script src="editor.js" defer=""></script>
+</head>
+<body>
+  <main id="document">
+    <!-- ==================== TRANG 1: TRANG BÌA ==================== -->
+    <section class="sheet sheet--cover" data-page="1">
+      <div class="cover-top">
+        <div class="cover-kicker" data-editable=""><br></div>
+        <div class="cover-org" data-editable=""><br></div>
+      </div>
+
+      <div class="cover-main">
+        <div class="cover-tag" data-editable=""><br></div>
+        <h1 class="cover-title" data-editable="">Path Planning cho Chức năng ADAS L2/L2+ Lateral
+        </h1>
+        <p class="cover-subtitle" data-editable=""><br></p>
+      </div>
+
+      <div class="cover-meta">
+        <table class="cover-meta-table">
+          <tbody>
+            <tr>
+              <th>Sinh viên thực hiện</th>
+              <td data-editable="">Bùi Đức Thông</td>
+            </tr>
+            <tr>
+              <th>MSSV / Chương trình</th>
+              <td data-editable="">[Điền MSSV · Ngành học]</td>
+            </tr>
+            <tr>
+              <th>Đơn vị thực tập</th>
+              <td data-editable="">VinFast</td>
+            </tr>
+            <tr>
+              <th>Người hướng dẫn (Mentor)</th>
+              <td data-editable="">[Họ tên Mentor]</td>
+            </tr>
+            <tr>
+              <th>Giảng viên hướng dẫn</th>
+              <td data-editable="">[Họ tên Giảng viên — nếu có]</td>
+            </tr>
+            <tr>
+              <th>Kho mã nguồn &amp; Baseline</th>
+              <td data-editable=""><code>g1-path-planning</code> · Baseline BL1</td>
+            </tr>
+            <tr>
+              <th>Thời gian thực tập</th>
+              <td data-editable="">Tháng 11 / 2026 [Cập nhật mốc bắt đầu – kết thúc]</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TRANG 2: MỤC LỤC ==================== -->
+    <section class="sheet sheet--content" data-page="2">
+      <div class="page-body"><h2 class="toc-title" data-editable="">MỤC LỤC</h2><div class="toc" data-editable="">
+          <div class="toc-chapter">
+            <h3 class="toc-row toc-row--chapter">
+              <span class="toc-label">Phần chính</span>
+              <span class="toc-dots" aria-hidden="true"></span>
+              <span class="toc-page"></span>
+            </h3>
+            <div class="toc-sublist">
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">1. Path Planner</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">2. Interface</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+            </div>
+          </div>
+          <div class="toc-chapter">
+            <h3 class="toc-row toc-row--chapter">
+              <span class="toc-label">Phụ lục</span>
+              <span class="toc-dots" aria-hidden="true"></span>
+              <span class="toc-page"></span>
+            </h3>
+            <div class="toc-sublist">
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">A. Technical Documents</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page" data-toc-target="appendix-a">3</span>
+              </div>
+              <div class="toc-sublist" style="padding-inline-start: 14pt;">
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">1. Software Requirements Specification</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page" data-toc-target="appendix-a01">3</span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">2. Software Architectural Design</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page" data-toc-target="appendix-a02">5</span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">3. Architecture Decision Records</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page" data-toc-target="appendix-a03">7</span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">4. Software Detailed Design</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page" data-toc-target="appendix-a04">8</span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">5. Interface Control Document</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">6. ADAS Function Specification</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">7. Hazard Analysis and Risk Assessment (HARA)</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">8. Software Qualification Test Specification</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+              </div>
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">B. Kịch bản kiểm thử và&nbsp;<span style="font-size: 11pt;">Benchmark</span></span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">C. SIL và Framework</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">D. Research</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+            </div>
+          </div>
+          <div class="toc-chapter">
+            <h3 class="toc-row toc-row--chapter">
+              <span class="toc-label">Tài liệu và mã nguồn đính kèm</span>
+              <span class="toc-dots" aria-hidden="true"></span>
+              <span class="toc-page"></span>
+            </h3>
+            <div class="toc-sublist">
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">A. Mã nguồn Path Planner (planner/)</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+              <div class="toc-sublist" style="padding-inline-start: 14pt;">
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">1. Mã C11 của LCC planner và LKA/ELK planner</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">2. Tham số hiệu chỉnh và cấu hình build CMake</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+              </div>
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">B. Định nghĩa giao diện (interface/)</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+              <div class="toc-sublist" style="padding-inline-start: 14pt;">
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">1. API C và kiểu dữ liệu đầu vào, đầu ra</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+                <div class="toc-row toc-row--sub">
+                  <span class="toc-label">2. Schema YAML, trình sinh mã và mô-đun Python</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-page"></span>
+                </div>
+              </div>
+              <div class="toc-row toc-row--sub">
+                <span class="toc-label">C. Bộ tài liệu kỹ thuật gốc (docs/)</span>
+                <span class="toc-dots" aria-hidden="true"></span>
+                <span class="toc-page"></span>
+              </div>
+            </div>
+          </div>
+        </div></div>
+
+      <div class="page-footer">
+        <span data-editable=""><br></span>
+        <span data-editable="">Trang 2</span>
+      </div>
+    </section>
+
+    <section class="sheet sheet--content sheet--report" data-page="3">
+      <div class="page-body"><h2 id="appendix-a" data-editable="">A. Technical Documents</h2><p data-editable="">Phụ lục này tóm tắt vai trò của tám tài liệu kỹ thuật của dự án. Các tài liệu gốc được đính kèm theo báo cáo.</p><table class="appendix-table">
+          <thead>
+            <tr>
+              <th scope="col" data-editable="">Tài liệu</th>
+              <th scope="col" data-editable="">Vai trò</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-editable="">Software Requirements Specification</th>
+              <td data-editable="">Quy định yêu cầu của planner, giới hạn vận hành và phương pháp kiểm chứng.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Software Architectural Design</th>
+              <td data-editable="">Mô tả cấu trúc hai planner, trách nhiệm từng thành phần và luồng xử lý.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Architecture Decision Records</th>
+              <td data-editable="">Ghi lại các phương án đã xét, quyết định thiết kế và lý do lựa chọn.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Software Detailed Design</th>
+              <td data-editable="">Mô tả thuật toán, trạng thái và tham số của từng thành phần.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Interface Control Document</th>
+              <td data-editable="">Đặc tả API và dữ liệu vào, ra của hai planner.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">ADAS Function Specification</th>
+              <td data-editable="">Xác định phạm vi chức năng và điều kiện kích hoạt LCC, LKA, ELK.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Hazard Analysis and Risk Assessment (HARA)</th>
+              <td data-editable="">Xác định tình huống nguy hiểm, mục tiêu an toàn và ASIL đề xuất.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Software Qualification Test Specification</th>
+              <td data-editable="">Quy định kịch bản, phương pháp kiểm thử và tiêu chí đạt.</td>
+            </tr>
+          </tbody>
+        </table><h3 id="appendix-a01" data-editable="">1. Software Requirements Specification</h3><p data-editable="">Tài liệu <code>PP-SRS</code> quy định hành vi có thể kiểm chứng của hai Path Planner cho ADAS L2/L2+. LCC planner tạo quỹ đạo giữ làn. LKA/ELK planner tạo quỹ đạo can thiệp theo yêu cầu từ khối ADAS. Mỗi planner chạy độc lập ở 40 Hz, tương ứng chu kỳ 25 ms. Khối ADAS quyết định khi nào yêu cầu can thiệp. Arbitrator chọn quỹ đạo gửi đến Lateral Controller. Tài liệu Software Requirements Specification gốc được đính kèm theo báo cáo.</p><h4 data-editable="">1.1 Điều kiện vận hành</h4><p data-editable="">Phạm vi áp dụng gồm làn rộng 2,5–5,5 m và xe gia đình rộng tối đa 2,5 m kể cả gương. Hai planner đọc thông số từng xe qua <code>VehicleConfig</code> và dùng cùng một bộ tham số hiệu chỉnh cho mọi xe trong phạm vi này.</p><h4 data-editable="">1.2 Các nhóm yêu cầu</h4><p data-editable="">Mỗi dải dưới đây thuộc hệ mã <code>PP-SWR</code>. Bảng tóm tắt các yêu cầu tiêu biểu của từng nhóm.</p><table class="appendix-table">
+          <colgroup>
+            <col style="width: 13%;">
+            <col style="width: 22%;">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" data-editable="">PP-SWR</th>
+              <th scope="col" data-editable="">Nhóm</th>
+              <th scope="col" data-editable="">Nội dung tiêu biểu</th>
+            </tr>
+          </thead>
+          <tbody><tr>
+              <th scope="row" data-editable=""><code>001–009</code></th>
+              <td data-editable="">Giới hạn ngang của LCC</td>
+              <td data-editable="">Khi LCC đang lái, gia tốc ngang của quỹ đạo không vượt 2,8 m/s² và jerk ngang không vượt 5 m/s³. LCC báo <code>lateral_limit_reached</code> khi điều kiện cảnh báo giới hạn ngang được thỏa.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>010–029</code></th>
+              <td data-editable="">Đầu ra và chu kỳ</td>
+              <td data-editable="">Mỗi planner phát quỹ đạo và trạng thái riêng mỗi chu kỳ. Quỹ đạo gồm 31 điểm cách nhau 0,1 s, phủ từ 0 đến 3 s trong hệ tọa độ <code>base_link</code>.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>030–049</code></th>
+              <td data-editable="">Chọn và chuyển can thiệp</td>
+              <td data-editable="">LKA/ELK ưu tiên ELK khi cả hai chức năng cùng ở trạng thái <code>REQUEST</code>. Planner phải phản ánh thay đổi yêu cầu chức năng vào đầu ra trong tối đa một chu kỳ sau khi nhận.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>050–079</code></th>
+              <td data-editable="">Giữ làn, dời tâm và thay đổi hình dạng làn</td>
+              <td data-editable="">LCC giữ xe trong làn khi đủ khoảng trống và gia tốc ngang cần thiết nằm trong giới hạn. Khi một xe lớn ở làn kề đến quá gần, quỹ đạo dịch ra xa nếu làn bên kia thoáng. LCC báo <code>lane_too_narrow</code> khi khoảng trống mỗi bên dưới ngưỡng.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>080–099</code></th>
+              <td data-editable="">Can thiệp LKA và ELK</td>
+              <td data-editable="">Khi bắt đầu can thiệp, điểm đầu quỹ đạo phải khớp vị trí ngang và vận tốc ngang của xe với sai số tối đa lần lượt là 0,1 m và 0,1 m/s. Sau can thiệp, xe không được lấn vạch phía đối diện.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>100–119</code></th>
+              <td data-editable="">Giới hạn, độ liên tục và tính khả thi</td>
+              <td data-editable="">Trên đoạn 0–1 s được đem so sánh, hai quỹ đạo hợp lệ liên tiếp của cùng một planner được phép lệch tối đa 5 cm theo phương ngang, 0,005 rad về hướng và 0,0003 m⁻¹ về độ cong.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>120–149</code></th>
+              <td data-editable="">Chịu lỗi đầu vào</td>
+              <td data-editable="">Nếu vị trí ngang do lane model báo nhảy 0,3–1,0 m trong một khung hình, quỹ đạo vẫn phải đáp ứng các giới hạn liên tục. Khi mất cả hai vạch làn mình nhưng còn vạch làn bên hoặc mép đường đủ tin cậy, planner vẫn phải phát quỹ đạo hợp lệ.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>150–169</code></th>
+              <td data-editable="">Giao diện với khối dọc</td>
+              <td data-editable="">LCC gửi giới hạn tốc độ khi vào cua qua <code>LateralLimits</code>. Planner lấy tốc độ và gia tốc từ <code>LongitudinalPlan</code> khi dữ liệu hợp lệ. Khi dữ liệu mất hoặc quá hạn 75 ms, quỹ đạo dùng tốc độ hiện tại và gia tốc bằng 0.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>170–189</code></th>
+              <td data-editable="">Bám xe trước và phối hợp với Arbitrator</td>
+              <td data-editable="">Khi mất cả hai vạch và không còn biên đủ tin cậy, LCC chỉ vào <code>FOLLOW</code> nếu đủ điều kiện, trong đó xe trước là ô tô hoặc xe tải cách 2–50 m và xe mình chạy dưới 60 km/h. Quãng đường bám xe giới hạn ở 30 m cho mỗi lần mất vạch. Khi cả hai vạch đủ tin cậy trở lại, LCC chuyển về <code>LANE</code> và vẫn phải đáp ứng giới hạn liên tục.</td>
+            </tr></tbody>
+        </table><h4 data-editable="">1.3 Kiểm chứng và chỉ tiêu hiệu năng</h4><p data-editable="">Mã <code>PP-SWR</code> dùng chung cho yêu cầu bắt buộc và chỉ tiêu hiệu năng. Yêu cầu bắt buộc có phương pháp kiểm chứng và được đánh giá đạt hoặc trượt. Kiểm thử vòng hở đo trên quỹ đạo do planner phát. Kiểm thử vòng kín có thể đo trên chuyển động của xe mô phỏng, chẳng hạn khoảng cách từ lốp đến vạch làn.</p><p data-editable="">Các chỉ tiêu như độ lệch tâm, jerk và thời gian tính dùng để so sánh phương án. Tài liệu quy định riêng dải giá trị cho phép của tham số hiệu chỉnh và ghi các giả định, phụ thuộc bằng mã <code>PP-ASM</code>.</p><h3 id="appendix-a02" data-editable="">2. Software Architectural Design</h3><p data-editable="">Tài liệu <code>PP-SAD</code> mô tả cách hai Path Planner đáp ứng các yêu cầu trong Software Requirements Spec. LCC planner tạo quỹ đạo giữ làn và lưu vết chuyển động của xe trước khi vạch làn vẫn còn. Khi mất cả hai vạch, không còn biên đủ tin cậy và đủ điều kiện bám xe, LCC có thể dùng vết đã lưu để dựng đường tham chiếu. LKA/ELK planner chọn chức năng can thiệp và tạo quỹ đạo đưa xe về làn. Hai planner chạy theo chu kỳ 25 ms và giữ trạng thái riêng. Arbitrator chọn quỹ đạo gửi đến Lateral Controller. Tài liệu Software Architectural Design gốc được đính kèm khi nộp báo cáo.</p><h4 data-editable="">2.1 Luồng dữ liệu và phối hợp với khối dọc</h4><ul>
+          <li data-editable="">Hai planner cùng nhận mô hình làn, tín hiệu xe, ước lượng trạng thái xe, dữ liệu ego-motion, yêu cầu chức năng ADAS, kế hoạch dọc và cấu hình xe. Cả hai phát <code>Trajectory</code> gồm 31 điểm trong hệ <code>base_link</code>.</li>
+          <li data-editable="">LCC nhận thêm <code>ObjectList</code> để xét xe ở làn bên và <code>LeadTarget</code> để bám xe trước. LCC phát <code>LccStatus</code> và <code>LateralLimits</code>.</li>
+          <li data-editable="">LKA/ELK phát <code>InterventionStatus</code> để báo trạng thái can thiệp.</li>
+        </ul><p data-editable="">LCC dùng độ cong lớn nhất trong tầm quan sát để tính tốc độ giới hạn và khoảng cách đến đoạn cong nhất. Khối dọc dùng hai giá trị này để giảm tốc trước cua. Planner lấy tốc độ và gia tốc từ <code>LongitudinalPlan</code> của chu kỳ trước, nên hai khối không phải chờ nhau trong cùng một chu kỳ. Nếu kế hoạch dọc bị mất hoặc quá hạn, planner dùng tốc độ hiện tại và gia tốc bằng 0.</p><h4 data-editable="">2.2 Luồng xử lý trong một chu kỳ</h4><table class="appendix-table">
+          <colgroup>
+            <col style="width: 30%;">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" data-editable="">Bước</th>
+              <th scope="col" data-editable="">Cách xử lý</th>
+            </tr>
+          </thead>
+          <tbody><tr>
+              <th scope="row" data-editable="">1. Kiểm tra đầu vào</th>
+              <td data-editable="">Kiểm tra cờ hợp lệ, bộ đếm, CRC, tuổi dữ liệu và thời hạn tùy loại tín hiệu. Message không hợp lệ được xử lý như chưa nhận.</td>
+            </tr><tr>
+              <th scope="row" data-editable="">2. Bù trễ và dựng đường tham chiếu</th>
+              <td data-editable="">Dùng ego-motion để đưa lane model từ thời điểm camera chụp về đầu chu kỳ hiện tại. Kiểm tra tính nhất quán của các biên, sau đó dựng tâm làn và tính khoảng trống hai bên.</td>
+            </tr><tr>
+              <th scope="row" data-editable="">3. Sinh quỹ đạo</th>
+              <td data-editable="">LCC sinh quỹ đạo giữ làn, dời tâm hoặc bám vết xe trước. LKA/ELK sinh quỹ đạo can thiệp theo yêu cầu ADAS và trạng thái hiện tại của xe.</td>
+            </tr><tr>
+              <th scope="row" data-editable="">4. Nối và kiểm tra quỹ đạo</th>
+              <td data-editable="">Khi áp dụng nối quỹ đạo, planner đưa quỹ đạo của chu kỳ trước về hệ tọa độ hiện tại rồi nối với quỹ đạo mới. Ở chu kỳ đầu của một lần can thiệp LKA hoặc ELK, quỹ đạo bắt đầu từ trạng thái đo được của xe. Planner kiểm tra độ liên tục theo điều kiện áp dụng và kiểm tra giới hạn gia tốc ngang, jerk, góc lái và tốc độ đánh lái.</td>
+            </tr><tr>
+              <th scope="row" data-editable="">5. Phát đầu ra</th>
+              <td data-editable="">Lấy mẫu quỹ đạo và gắn dấu thời gian của đầu chu kỳ. Gửi quỹ đạo cho arbitrator, trạng thái cho khối ADAS và giới hạn tốc độ của LCC cho khối dọc.</td>
+            </tr></tbody>
+        </table><h4 data-editable="">2.3 Giữ làn và xử lý mất vạch</h4><p data-editable="">Khi hai vạch đủ tin cậy, LCC dựng tâm làn từ hai vạch. Nếu xe lớn ở làn kề đến gần, LCC có thể dời quỹ đạo ra xa trong giới hạn khoảng trống còn lại. Khi mất vạch, thiết kế quy định thứ tự xử lý sau.</p><table class="appendix-table">
+          <colgroup>
+            <col style="width: 40%;">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" data-editable="">Tình trạng quan sát</th>
+              <th scope="col" data-editable="">Quỹ đạo LCC sử dụng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-editable="">Chỉ còn một vạch làn mình</th>
+              <td data-editable="">Dựng tâm làn từ vạch còn lại và bề rộng làn đã ghi nhớ.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Mất cả hai vạch làn mình, còn vạch làn bên hoặc mép đường đủ tin cậy</th>
+              <td data-editable="">Suy ra tâm làn từ các biên còn quan sát được.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Không còn biên đủ tin cậy, xe trước thỏa điều kiện bám</th>
+              <td data-editable="">Chuyển sang <code>FOLLOW</code> và dựng đường tham chiếu từ vết chuyển động của xe trước.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Không còn biên đủ tin cậy và không thể bám xe</th>
+              <td data-editable="">Dùng quỹ đạo cũ đã cập nhật theo chuyển động của xe trong thời gian <code>T_coast</code>. Hết thời gian này, planner báo quỹ đạo không hợp lệ.</td>
+            </tr>
+          </tbody>
+        </table><h4 data-editable="">2.4 Can thiệp LKA và ELK</h4><p data-editable="">Khi cả hai chức năng cùng được yêu cầu, planner ưu tiên ELK. Nếu xe đang trôi ra ngoài làn, quỹ đạo chặn đà trôi trước rồi đưa xe về tâm làn. Nếu xe đã tự quay về, planner chỉ cần pha về tâm.</p><p data-editable="">Planner chốt hành lang lúc bắt đầu can thiệp và cập nhật hành lang theo chuyển động của xe. Khi biên phía nguy hiểm dịch ra xa, planner chờ xác nhận trước khi nới hành lang. Planner báo <code>COMPLETED</code> khi các điều kiện về vị trí, vận tốc ngang và độ ổn định được duy trì đủ lâu.</p><h4 data-editable="">2.5 Xử lý lỗi</h4><ul><li data-editable="">Khi mất <code>ObjectList</code>, LCC đưa độ dời tâm về 0.</li><li data-editable="">Khi <code>LeadTarget</code> mất hiệu lực trong lúc bám xe, LCC rời <code>FOLLOW</code> trong tối đa một chu kỳ.</li><li data-editable="">Khi tín hiệu chuyển động cần cho bù trễ và nối quỹ đạo không hợp lệ, planner báo quỹ đạo mất hiệu lực ngay.</li></ul><h4 data-editable="">2.6 Tham số hiệu chỉnh</h4><p data-editable=""><code>PP-SAD</code> ghi giá trị khởi đầu và dải quét cho các tham số như ngưỡng tin cậy của vạch, <code>T_coast</code> và thời gian giữ điều kiện kết thúc can thiệp. Giới hạn của các tham số này lấy từ Software Requirements Spec.</p><h3 id="appendix-a03" data-editable="">3. Architecture Decision Records</h3><p data-editable="">Tài liệu <code>PP-ADR</code> ghi lại 21 quyết định thiết kế của LCC planner và LKA/ELK planner. Các quyết định giải thích vì sao nhóm chọn kiến trúc hai planner, cách xử lý dữ liệu có trễ hoặc nhiễu, và cách tạo quỹ đạo khi mất vạch hay cần can thiệp. Tài liệu Architecture Decision Records gốc được đính kèm theo báo cáo.</p><h4 data-editable="">3.1 Cách ghi và tra cứu quyết định</h4><p data-editable="">Mỗi hồ sơ mang mã <code>PP-ADR-nnn</code> và ghi bối cảnh, phương án đã xét, lựa chọn, hệ quả và các mục liên quan. Các mục liên quan dẫn đến yêu cầu trong Software Requirements Specification, phương án thiết kế trong Software Architectural Design hoặc hợp đồng dữ liệu trong Interface Control Document.</p><h4 data-editable="">3.2 Các nhóm quyết định</h4><table class="appendix-table">
+          <colgroup>
+            <col style="width: 19%;">
+            <col style="width: 22%;">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" data-editable="">PP-ADR</th>
+              <th scope="col" data-editable="">Nhóm</th>
+              <th scope="col" data-editable="">Lựa chọn và hệ quả</th>
+            </tr>
+          </thead>
+          <tbody><tr>
+              <th scope="row" data-editable=""><code>001, 012, 013, 016</code></th>
+              <td data-editable="">Kiến trúc và tích hợp</td>
+              <td data-editable="">LCC và LKA/ELK là hai thư viện C11 có API riêng. Arbitrator của công ty chọn quỹ đạo. Khối ngang và khối dọc trao đổi qua <code>LateralLimits</code> và <code>LongitudinalPlan</code>. Một bộ tham số hiệu chỉnh dùng chung cho các xe, với thông số từng xe lấy từ <code>VehicleConfig</code>.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>002, 003, 010</code></th>
+              <td data-editable="">Độ trễ và tuổi dữ liệu</td>
+              <td data-editable="">Planner bù trễ lane model theo dấu thời gian lúc camera chụp. Hai ngưỡng tuổi dữ liệu tách trường hợp cần theo dõi khỏi trường hợp phải loại bỏ. Cách này phụ thuộc vào ego-motion và đồng bộ đồng hồ. Lateral Controller xử lý phần trễ sau planner.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>004, 006, 007</code></th>
+              <td data-editable="">Tính liên tục và chống nhiễu</td>
+              <td data-editable="">Planner kiểm tính nhất quán của biên theo từng khung hình và theo thay đổi tích lũy. Khi nối quỹ đạo, planner tăng dần tỷ trọng của trạng thái đo khi xe lệch xa quỹ đạo cũ. Giới hạn tốc độ đổi đường tham chiếu và phạt jerk giúp giảm ảnh hưởng của nhiễu, đồng thời làm phản ứng chậm hơn khi làn thay đổi thật.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>005, 014, 015, 017</code></th>
+              <td data-editable="">Trạng thái ngang và trạng thái can thiệp</td>
+              <td data-editable="">Thiết kế hiện hành để planner tự tính trạng thái ngang. LKA và ELK có pha riêng để khối ADAS nhận biết chức năng nào vừa hoàn tất, kể cả khi planner đã chuyển sang chức năng kia. Khi cả hai cùng được yêu cầu, planner ưu tiên ELK.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>008, 009, 011, 018, 020</code></th>
+              <td data-editable="">Giữ làn, mất vạch và xe ở làn bên</td>
+              <td data-editable="">LCC có thể suy tâm làn từ biên còn đủ tin cậy. Khi mất hết biên, planner dùng vết xe trước nếu đủ điều kiện hoặc giữ quỹ đạo cũ tối đa <code>T_coast</code>. Dùng vết đã lưu giúp tránh cắt vào trong cua khi nối trực tiếp tới vị trí xe trước. Độ dời tâm khi tránh xe lớn bị giới hạn theo khoảng trống còn lại.</td>
+            </tr><tr>
+              <th scope="row" data-editable=""><code>019, 021</code></th>
+              <td data-editable="">Hành lang và quỹ đạo can thiệp</td>
+              <td data-editable="">Planner chốt hành lang lúc bắt đầu can thiệp và chờ xác nhận trước khi nới biên ra xa. Khi xe còn trôi ra ngoài làn, quỹ đạo chặn đà trước rồi đưa xe về tâm. Cách này hạn chế vượt qua tâm làn, với thời gian đến <code>COMPLETED</code> dài hơn.</td>
+            </tr></tbody>
+        </table><h3 id="appendix-a04" data-editable="">4. Software Detailed Design</h3><p data-editable="">Tài liệu <code>PP-SDD</code> đặc tả thuật toán của 12 unit từ <code>T1</code> đến <code>T12</code> để triển khai LCC planner và LKA/ELK planner. Với mỗi unit, tài liệu xác định đầu vào, đầu ra, trạng thái giữ giữa các chu kỳ, tham số hiệu chỉnh và điều kiện chạy. Hai planner dùng chung mã lõi C11 và giữ trạng thái riêng trong vùng nhớ do bên gọi cấp. Tài liệu Software Detailed Design gốc được đính kèm theo báo cáo.</p><h4 data-editable="">4.1 Xử lý đầu vào và dựng đường tham chiếu</h4><p data-editable=""><code>T1</code> kiểm tra tính hợp lệ và độ mới của dữ liệu, rồi dùng ego-motion để đưa các vạch và mép đường về hệ tọa độ <code>base_link</code> tại đầu chu kỳ. <code>T2</code> kiểm tra tính nhất quán của từng biên qua các khung hình. Khi đủ hai vạch làn, tâm làn được dựng từ trung tuyến. Khi thiếu vạch, planner có thể suy tâm từ bề rộng đã lưu và các biên còn đủ tin cậy. <code>T3</code> giới hạn tốc độ dịch chuyển của đường tham chiếu qua các chu kỳ để giảm ảnh hưởng của nhiễu.</p><p data-editable=""><code>T5</code> hợp nhất độ cong từ camera và ước lượng từ yaw rate, tốc độ xe bằng bộ lọc Kalman. <code>T6</code> xác định trạng thái ngang của xe so với làn, gồm độ lệch tâm, góc lệch và vận tốc ngang. <code>T4</code> dùng trạng thái này cùng quỹ đạo cũ đã bù ego-motion để chọn trạng thái đầu. Sau khi có quỹ đạo ứng viên, <code>T4</code> giới hạn mức thay đổi về vị trí ngang, hướng và độ cong theo <span style="white-space: nowrap;"><code>PP-SWR-100</code>–<code>102</code>.</span></p><h4 data-editable="">4.2 Dịch quỹ đạo và bám xe trước của LCC</h4><p data-editable=""><code>T8</code> tính độ dịch khỏi tâm làn khi có xe lớn ở làn kề. Độ dịch phụ thuộc vào khoảng hở hai bên, thời điểm hai xe đi ngang nhau và khoảng cách còn lại đến biên làn.</p><p data-editable=""><code>T12</code> ghi vết xe trước ngay khi vạch làn còn quan sát được. Khi mất vạch và các điều kiện <code>FOLLOW</code> được đáp ứng, planner khớp đường tham chiếu ảo từ vết đã lưu và kiểm tra sai số khớp trước khi dùng. Khi điều kiện bám xe hết hiệu lực, planner trở về <code>LANE</code> nếu đã nhận lại hai vạch đủ tin cậy, hoặc chuyển sang <code>COAST</code>. Giới hạn quãng đường bám được tính cộng dồn cho cả một lần mất vạch.</p><h4 data-editable="">4.3 Sinh quỹ đạo và các phương án generator</h4><p data-editable=""><code>T7</code> sinh quỹ đạo ngang theo thời gian từ trạng thái đầu, độ lệch mục tiêu, hành lang, các giới hạn và kế hoạch tốc độ. Software Detailed Design mô tả ba phương án cho LCC.</p><table class="appendix-table">
+          <colgroup>
+            <col style="width: 27%;">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" data-editable="">Phương án</th>
+              <th scope="col" data-editable="">Cách sinh quỹ đạo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-editable="">Quintic theo thời lượng</th>
+              <td data-editable="">Dựng đa thức bậc năm tới độ lệch mục tiêu. Tăng thời lượng nếu ứng viên chưa đạt các ngưỡng thiết kế về gia tốc ngang bổ sung và jerk.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">Lấy mẫu Frenet</th>
+              <td data-editable="">Sinh nhiều quỹ đạo với các đích ngang và thời lượng khác nhau. Loại ứng viên vượt giới hạn hoặc ra khỏi hành lang, rồi chọn theo hàm chi phí.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-editable="">QP theo jerk ngang</th>
+              <td data-editable="">Tối ưu chuỗi jerk ngang theo các ràng buộc động lực học, đồng thời xét độ lệch mục tiêu, hành lang và tính liên tục với quỹ đạo trước.</td>
+            </tr>
+          </tbody>
+        </table><p data-editable="">Bản bàn giao LCC dùng <code>quintic_duration</code>. QP với MLP khởi tạo nghiệm được nghiên cứu trong bản build riêng. LKA và ELK dùng quintic cho quỹ đạo can thiệp.</p><h4 data-editable="">4.4 Chọn và duy trì can thiệp LKA/ELK</h4><p data-editable=""><code>T9</code> chọn ELK trước LKA trong các yêu cầu đủ điều kiện. Khi bắt đầu can thiệp, planner chốt hành lang từ đường tham chiếu và cập nhật hành lang có kiểm soát qua các chu kỳ. Nếu xe đang trôi ra biên, <code>T7</code> dựng pha chặn đà rồi pha đưa xe về tâm. Nếu xe đã chuyển động về tâm, quỹ đạo có thể đi thẳng vào pha về tâm.</p><p data-editable=""><code>T9</code> báo <code>COMPLETED</code> khi xe duy trì đủ lâu các điều kiện về khoảng cách đến biên, độ lệch tâm, hướng chuyển động và chuyển động ngang. Nếu lần can thiệp hoàn tất hoặc bị hủy, planner xét yêu cầu kế tiếp ngay trong cùng chu kỳ.</p><h4 data-editable="">4.5 Kiểm tra giới hạn, xuất quỹ đạo và hiệu chỉnh</h4><p data-editable=""><code>T10</code> kiểm tra gia tốc ngang, jerk, góc bánh trước và tốc độ quay vô lăng. Khi quỹ đạo vượt giới hạn, thuật toán điều chỉnh độ cong và tính lại quỹ đạo. Với LCC, <code>T10</code> còn tính giới hạn tốc độ qua cua để gửi cho khối dọc qua <code>LateralLimits</code>.</p><p data-editable=""><code>T11</code> chuyển quỹ đạo từ hệ Frenet sang <code>base_link</code>, xuất 31 điểm cách nhau 0,1 s trên khoảng 0–3 s và ghi thời điểm quỹ đạo đi hết vùng quan sát. LCC gửi <code>Trajectory</code>, <code>LccStatus</code> và <code>LateralLimits</code>. LKA/ELK gửi <code>Trajectory</code> và <code>InterventionStatus</code>.</p><p data-editable="">Tài liệu ghi giá trị khởi đầu, dải quét và unit sử dụng cho các tham số cấp thuật toán. Các tham số này được khai báo trong <code>calibration.yaml</code>, sinh thành cấu hình C khi build và kiểm tra theo giới hạn quy định khi planner khởi tạo.</p></div>
+
+      <div class="page-footer">
+        <span data-editable=""><br></span>
+        <span data-editable="">Trang 3</span>
+      </div>
+    </section>
+  </main>
+
+
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+<ddict-div style="visibility: visible !important;"></ddict-div>
+</body><ddict-div style="visibility: visible !important;"></ddict-div></html>
