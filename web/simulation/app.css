@@ -178,6 +178,7 @@ button { font: inherit; color: inherit; }
 }
 .share-btn:hover { background: var(--hover); color: var(--violet); border-color: var(--violet); }
 .share-btn.copied { background: var(--sel); color: var(--violet); border-color: var(--violet); }
+.wb-nav .top #ver { display: none; }
 .icon-btn {
   display: grid; place-items: center;
   width: 30px; height: 30px; border-radius: 6px;
