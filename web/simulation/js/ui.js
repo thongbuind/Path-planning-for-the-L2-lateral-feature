@@ -992,6 +992,14 @@
     const systemShare = d.steeringSystemShare[k];
     $('hud-steering').style.color = systemShare == null ? '' :
       `color-mix(in srgb, var(--scr-steering-driver), var(--scr-steering-system) ${systemShare * 100}%)`;
+    const steeringActive = fn > 0 || Boolean(d.ovr[k]) || systemShare != null || Math.abs(d.steeringAngle[k]) >= 1e-5;
+    const steeringSource = !steeringActive ? '' : (fn > 0 && !d.ovr[k] && systemShare !== 0 ? PP.FN[fn] : 'DRIVER');
+    const steeringTag = $('hud-steering-tag');
+    steeringTag.hidden = !steeringActive;
+    if (steeringActive && steeringTag.dataset.src !== steeringSource) {
+      steeringTag.dataset.src = steeringSource;
+      setT($('hud-steering-tag-t'), steeringSource === 'DRIVER' ? 'Người lái' : steeringSource);
+    }
     const act = [];
     for (let i = 0; i < nf; i++) if (d.fa[k * nf + i]) act.push(d.faults[i].short);
     $('fault-flag').classList.toggle('on', act.length > 0);

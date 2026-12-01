@@ -28,7 +28,7 @@
     'Đang khởi động simulator và nạp planner…':'Starting simulator and loading planner…', 'Đang chấm kết quả…':'Evaluating results…',
     'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. Planner thật chạy theo thời gian thực trên máy này.':'Select a scenario and faults on the left, then select Run planner. The actual planner runs in real time on this machine.',
     'Thông số của planner và của xe sẽ cập nhật theo từng chu kỳ 25 ms khi lượt chạy bắt đầu.':'Planner and vehicle parameters update every 25 ms once the run starts.',
-    'Chưa có lượt chạy.':'No run yet.', 'Tốc độ':'Speed', 'Vô lăng':'Steering wheel', 'Lệch tâm làn, + trái':'Lane-center offset, + left', 'DLC trái':'Left DLC', 'DLC phải':'Right DLC',
+    'Chưa có lượt chạy.':'No run yet.', 'Tốc độ':'Speed', 'Vô lăng':'Steering wheel', 'Người lái':'Driver', 'Lệch tâm làn, + trái':'Lane-center offset, + left', 'DLC trái':'Left DLC', 'DLC phải':'Right DLC',
     'a_y, lọc R79':'a_y, R79-filtered', 'Góc vô lăng':'Steering wheel angle', 'Vào':'Inputs', 'Ra':'Outputs', 'mỗi 25 ms, 40 Hz':'every 25 ms, 40 Hz',
     'Yêu cầu chức năng':'Function requests', 'TLC của LKA, ELK':'LKA, ELK TLC', 'Tầm nhìn lane model':'Lane model view range',
     'Tuổi dữ liệu camera':'Camera data age', 'Chức năng đang lái':'Active steering function', 'Path hợp lệ':'Valid path', 'Path không hợp lệ':'Invalid path',

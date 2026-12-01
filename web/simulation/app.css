@@ -358,10 +358,24 @@ button { font: inherit; color: inherit; }
 .hud { position: absolute; pointer-events: none; }
 .hud-tl { top: 12px; left: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .hud-bl { left: 14px; bottom: 12px; display: flex; align-items: center; gap: 10px; }
+.steering-hud { position: relative; flex: none; }
 .steering-wheel {
   flex: none; display: block; width: 48px; height: 48px;
   border-radius: 50%; background: rgba(14, 17, 22, .72); color: var(--scr-text-2);
 }
+.steering-tag {
+  position: absolute; right: -4px; bottom: -2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 4px; border-radius: 999px;
+  background: rgba(14, 17, 22, .92);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+  font-size: 8px; font-weight: 600; line-height: 1; letter-spacing: .02em;
+  color: var(--scr-steering-driver); white-space: nowrap;
+}
+.steering-tag[hidden] { display: none; }
+.steering-tag[data-src="LCC"] { color: var(--scr-hwa); }
+.steering-tag[data-src="LKA"] { color: var(--scr-lka); }
+.steering-tag[data-src="ELK"] { color: var(--scr-elk); }
 .hud-br { right: 14px; bottom: 12px; text-align: right; font-size: 11px; color: var(--scr-text-2); line-height: 1.5; }
 .hud-tr { top: 12px; right: 14px; }
 #minimap { display: block; width: 190px; height: 104px; border-radius: 6px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--scr-line-ui); }
@@ -564,6 +578,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 420px) {
   .hud-bl { gap: 7px; }
   .steering-wheel { width: 38px; height: 38px; }
+  .steering-tag { right: -3px; bottom: -2px; padding: 1.5px 3.5px; font-size: 7.5px; }
   .speed { font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {

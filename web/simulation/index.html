@@ -130,13 +130,16 @@
       </div>
       <div class="hud hud-tr"><canvas id="minimap" width="190" height="104" aria-label="Bản đồ lộ trình"></canvas></div>
       <div class="hud hud-bl">
-        <svg class="steering-wheel" id="hud-steering" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Vô lăng">
-          <g id="hud-steering-rotor" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
-            <circle cx="24" cy="24" r="19"/>
-            <path d="M7 16l12 6m22-6-12 6m-5 7v14"/>
-            <circle cx="24" cy="24" r="5"/>
-          </g>
-        </svg>
+        <div class="steering-hud">
+          <svg class="steering-wheel" id="hud-steering" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Vô lăng">
+            <g id="hud-steering-rotor" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+              <circle cx="24" cy="24" r="19"/>
+              <path d="M7 16l12 6m22-6-12 6m-5 7v14"/>
+              <circle cx="24" cy="24" r="5"/>
+            </g>
+          </svg>
+          <span class="steering-tag" id="hud-steering-tag" data-src="DRIVER" hidden><span id="hud-steering-tag-t">Người lái</span></span>
+        </div>
         <div class="speed"><span id="hud-v">0</span><small>km/h</small></div>
       </div>
       <div class="hud hud-br" id="hud-br"></div>
