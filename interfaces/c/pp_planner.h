@@ -13,19 +13,11 @@ extern "C" {
 
 #define PP_STATE_ALIGNMENT (8U)
 
-/* EgoMotionQuery trả lời đồng bộ trong chu kỳ gọi. Planner chuyển nguyên con trỏ context (ICD
- * 5.5). */
-typedef void (*pp_ego_motion_fn)(void *context,
-                                 const pp_ego_motion_request_t *request,
-                                 pp_ego_motion_response_t *response);
-
+typedef void (*pp_ego_motion_fn)(void *context, const pp_ego_motion_request_t *request, pp_ego_motion_response_t *response);
 
 size_t pp_lcc_state_size(void);
 
-/* Gọi lúc khởi động. vehicle_config = NULL khi chưa có dữ liệu. Khởi tạo khác OK thì không phát
- * Trajectory (PP-SWR-146). */
-pp_init_result_t pp_lcc_init(void *state, size_t state_size,
-                             const pp_vehicle_config_t *vehicle_config);
+pp_init_result_t pp_lcc_init(void *state, size_t state_size, const pp_vehicle_config_t *vehicle_config);
 
 /* Gọi mỗi PP_PLANNER_PERIOD_US tại inputs->t0_us. Hàm điền mọi trường output. */
 void pp_lcc_step(void *state,
@@ -36,7 +28,6 @@ void pp_lcc_step(void *state,
 
 /* Chuỗi nhận diện không đổi và có thể đọc trước khi khởi tạo (R79 Phụ lục 6, mục 3.3.5). */
 const char *pp_lcc_version(void);
-
 
 size_t pp_lkaelk_state_size(void);
 

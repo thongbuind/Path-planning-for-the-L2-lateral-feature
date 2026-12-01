@@ -8,17 +8,14 @@ from enum import IntEnum
 from interfaces._validate import check_enum
 from interfaces.conventions import BasicHeader
 
-
 IMU_TIMEOUT_US = 30000
 STEERING_TIMEOUT_US = 30000
 SPEED_TIMEOUT_US = 60000
-
 
 class Direction(IntEnum):
     FORWARD = 0
     REVERSE = 1
     STANDSTILL = 2
-
 
 @dataclass(frozen=True, slots=True)
 class ImuSignals:
@@ -29,7 +26,6 @@ class ImuSignals:
     accel_x_mps2: float  # [m/s^2]
     accel_y_mps2: float  # [m/s^2]
 
-
 @dataclass(frozen=True, slots=True)
 class SteeringSignals:
     """SAS_Steering chu kỳ 10 ms; dương về trái."""
@@ -37,7 +33,6 @@ class SteeringSignals:
     header: BasicHeader
     steering_wheel_angle_rad: float  # [rad]
     steering_wheel_rate_rps: float  # [rad/s]
-
 
 @dataclass(frozen=True, slots=True)
 class SpeedSignals:
