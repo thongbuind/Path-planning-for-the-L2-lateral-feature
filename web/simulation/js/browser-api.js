@@ -8,6 +8,8 @@
     return;
   }
 
+  const BUILD_TAG = document.documentElement.getAttribute('data-build') || '';
+  const withTag = (u) => (BUILD_TAG ? u + '?v=' + encodeURIComponent(BUILD_TAG) : u);
   const MAX_RUNS = 12;
   const runs = new Map();
   const runOrder = [];
@@ -28,7 +30,7 @@
 
   function ensureWorker() {
     if (worker) return worker;
-    worker = new Worker('js/wasm-worker.js');
+    worker = new Worker(withTag('js/wasm-worker.js'));
     worker.onmessage = (ev) => {
       const msg = ev.data || {};
       if (msg.kind === 'status') {
@@ -271,7 +273,7 @@
     ensureWorker();
     if (workerCatalog) return jsonResponse(200, workerCatalog);
     try {
-      const resp = await fetch('wasm/catalog.json');
+      const resp = await fetch(withTag('wasm/catalog.json'));
       if (resp.ok) {
         const cat = await resp.json();
         return jsonResponse(200, cat);

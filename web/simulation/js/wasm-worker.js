@@ -2,6 +2,8 @@
 'use strict';
 
 const PYODIDE_BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/';
+const BUILD_TAG = new URL(self.location.href).searchParams.get('v') || '';
+const withTag = (url) => (BUILD_TAG ? url + '?v=' + encodeURIComponent(BUILD_TAG) : url);
 
 let pyodide = null;
 let ppMod = null;
@@ -102,12 +104,12 @@ async function initRuntime() {
     const wasmDir = new URL('../wasm/', self.location.href);
     postStatus('loading', 'Đang tải Python runtime (Pyodide) và C planner WASM…');
 
-    importScripts(PYODIDE_BASE + 'pyodide.js', new URL('pp_planner.js', wasmDir).href);
+    importScripts(PYODIDE_BASE + 'pyodide.js', withTag(new URL('pp_planner.js', wasmDir).href));
 
     const [py, mod, bundleBuf] = await Promise.all([
       loadPyodide({ indexURL: PYODIDE_BASE }),
-      createPpPlanner({ locateFile: (f) => new URL(f, wasmDir).href }),
-      fetch(new URL('py-bundle.zip', wasmDir).href).then((r) => {
+      createPpPlanner({ locateFile: (f) => withTag(new URL(f, wasmDir).href) }),
+      fetch(withTag(new URL('py-bundle.zip', wasmDir).href)).then((r) => {
         if (!r.ok) throw new Error('Không tải được py-bundle.zip (HTTP ' + r.status + ')');
         return r.arrayBuffer();
       }),

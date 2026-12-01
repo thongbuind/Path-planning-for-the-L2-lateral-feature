@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -34,16 +35,28 @@ try {
       recursive: true,
       filter: src => path.basename(src) !== "README.md",
     });
-    const simHtmlPath = path.join(simDest, "index.html");
-    const simHtml = fs.readFileSync(simHtmlPath, "utf8")
-      .replace("<html ", "<html data-static ");
-    fs.writeFileSync(simHtmlPath, simHtml);
     const wasmOut = path.join(simDest, "wasm");
     fs.mkdirSync(wasmOut, { recursive: true });
     for (const f of ["pp_planner.js", "pp_planner.wasm"]) {
       fs.copyFileSync(path.join(wasmDir, f), path.join(wasmOut, f));
     }
     execFileSync("python3", [path.join(site, "..", "tools", "pack_browser_bundle.py"), "--out", wasmOut], { stdio: "inherit" });
+    const hash = crypto.createHash("sha256");
+    for (const p of [
+      path.join(wasmOut, "pp_planner.js"),
+      path.join(wasmOut, "pp_planner.wasm"),
+      path.join(wasmOut, "py-bundle.zip"),
+      path.join(simDest, "js", "wasm-worker.js"),
+      path.join(simDest, "js", "browser-api.js"),
+    ]) {
+      hash.update(fs.readFileSync(p));
+    }
+    const wasmTag = hash.digest("hex").slice(0, 10);
+    const simHtmlPath = path.join(simDest, "index.html");
+    const simHtml = fs.readFileSync(simHtmlPath, "utf8")
+      .replace("<html ", '<html data-static data-build="' + wasmTag + '" ')
+      .replace('src="js/browser-api.js"', 'src="js/browser-api.js?v=' + wasmTag + '"');
+    fs.writeFileSync(simHtmlPath, simHtml);
   } else {
     console.warn("Cảnh báo: chưa có " + wasmDir + "/pp_planner.wasm — dùng trang hướng dẫn tĩnh.");
     fs.cpSync(path.join(site, "simulation-static"), path.join(staging, "simulation"), { recursive: true });
