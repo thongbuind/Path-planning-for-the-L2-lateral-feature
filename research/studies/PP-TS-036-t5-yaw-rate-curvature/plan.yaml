@@ -1,0 +1,39 @@
+# Evaluation plan of PP-TS-036 (research/README.md, step 2). Draft, not locked: waiting for review.
+# Tuning budget: none. sigma_r of V3 is the top of its sweep range (Software Detailed Design 15).
+id: PP-TS-036
+locked: null
+suite: PP-TS-036
+parts: [test]
+baseline: V0
+equal_within:           # same values as PP-TS-020
+  PP-SWR-050: 0.005
+  PP-SWR-051: 0.01
+variants:
+  V0:
+    description: Bản hiện tại; kappa = r/v là phép đo tại s = 0 ở mọi chu kỳ
+    calibration: {}
+    cmake: {PP_ROAD_ESTIMATOR: "OFF"}
+  V1:
+    description: Không dùng r/v làm phép đo; yaw chỉ còn trong phép bù chuyển động xe
+    calibration: {}
+    cmake: {PP_ROAD_ESTIMATOR: "OFF", PP_T5_YAW: "off"}
+  V2:
+    description: Chỉ dùng r/v khi camera cũng đo được s = 0
+    calibration: {}
+    cmake: {PP_ROAD_ESTIMATOR: "OFF", PP_T5_YAW: near_view}
+  V3:
+    description: Như V0, sigma_r 0,005 rad/s
+    calibration: {sigma_r: 0.005}
+    cmake: {PP_ROAD_ESTIMATOR: "OFF"}
+  V4:
+    description: Như V0, bù c0 và c1 tại điểm neo khi vùng thấy bắt đầu cách xe
+    calibration: {}
+    cmake: {PP_ROAD_ESTIMATOR: "OFF", PP_T5_ANCHOR: "ON"}
+  V5:
+    description: V1 và V4
+    calibration: {}
+    cmake: {PP_ROAD_ESTIMATOR: "OFF", PP_T5_YAW: "off", PP_T5_ANCHOR: "ON"}
+  V6:
+    description: Ước lượng chung e, hướng, bias yaw rate và độ cong; mặc định theo PP-ADR-022
+    calibration: {}
+    cmake: {PP_ROAD_ESTIMATOR: "ON"}

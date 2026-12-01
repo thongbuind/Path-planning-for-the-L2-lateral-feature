@@ -5,6 +5,7 @@
 
 #define PP_YAW_MIN_SPEED_MPS (5.0)
 #define PP_OUTLIER_WEIGHT (0.1)
+#define PP_KAPPA_SLOPE_MIN_SPAN_M (15.0)
 
 void pp_curvature_reset(pp_curvature_t *c)
 {
@@ -77,6 +78,16 @@ void pp_curvature_update_yaw(pp_curvature_t *c, double yaw_rate, double v,
     }
 }
 
+bool pp_curvature_uses_yaw(double x_start)
+{
+#if PP_T5_YAW_MODE == PP_T5_YAW_NEAR_VIEW
+    return x_start <= 0.0;
+#else
+    (void)x_start;
+    return PP_T5_YAW_MODE == PP_T5_YAW_ALWAYS;
+#endif
+}
+
 bool pp_curvature_fit(const pp_curvature_t *c, double x_end, double *c2, double *c3)
 {
     double sw = 0.0;
@@ -84,6 +95,8 @@ bool pp_curvature_fit(const pp_curvature_t *c, double x_end, double *c2, double 
     double sxx = 0.0;
     double sy = 0.0;
     double sxy = 0.0;
+    double x_min = INFINITY;
+    double x_max = -INFINITY;
     uint32_t n = 0U;
     for (uint32_t i = 0U; i < PP_KAPPA_POINTS; i++) {
         const double x = (double)i * PP_KAPPA_STEP_M;
@@ -94,8 +107,15 @@ bool pp_curvature_fit(const pp_curvature_t *c, double x_end, double *c2, double 
             sxx += w * x * x;
             sy += w * c->kappa[i];
             sxy += w * x * c->kappa[i];
+            x_min = fmin(x_min, x);
+            x_max = fmax(x_max, x);
             n++;
         }
+    }
+    if ((n >= 1U) && (sw > 0.0) && ((x_max - x_min) < PP_KAPPA_SLOPE_MIN_SPAN_M)) {
+        *c2 = 0.5 * (sy / sw);
+        *c3 = 0.0;
+        return true;
     }
     const double det = (sw * sxx) - (sx * sx);
     const bool ok = (n >= 2U) && (fabs(det) > (1.0e-12 * sw * sxx));

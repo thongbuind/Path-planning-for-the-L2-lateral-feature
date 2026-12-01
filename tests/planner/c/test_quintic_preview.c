@@ -170,10 +170,39 @@ static void test_support_leaves_room_to_recover(double sign)
     PP_CHECK(pp_curve_preview_may_support(off * sign, kappa, 35.0, &pp_calibration));
 }
 
+/* The floor must stay below the lateral acceleration of the bend, so the path can still stop an
+ * inward drift, and above the level required by PP-SWR-006. */
+static void test_support_floor_leaves_room_at_the_limit(double sign)
+{
+    const double v = 25.0;
+    const double cap = PP_AYSMAX - (0.5 * (double)pp_calibration.epsilon_ay);
+    const double needs[] = {1.5, 0.99 * PP_AYSMAX, PP_AYSMAX, 1.2 * PP_AYSMAX};
+    pp_speed_profile_t speed = {0};
+    pp_ref_samples_t samples = {0};
+    for (size_t k = 0U; k < PP_TRAJECTORY_POINTS; ++k) {
+        speed.v[k] = v;
+        speed.s[k] = v * PP_GRID_STEP_S * (double)k;
+        samples.in_view[k] = speed.s[k] < 60.0;
+    }
+    for (size_t n = 0U; n < sizeof(needs) / sizeof(needs[0]); ++n) {
+        double assistance[PP_TRAJECTORY_POINTS] = {0};
+        pp_curve_preview_t state = {.ready = true};
+        for (size_t i = 0U; i < PP_PREVIEW_N; ++i) {
+            state.curvature[i] = sign * needs[n] / (v * v);
+        }
+        pp_curve_preview_support(&state, &speed, &samples, &pp_calibration, assistance);
+        PP_CHECK_NEAR(assistance[0], sign * fmin((2.0 * needs[n]) - PP_AYSMAX, cap), 1e-9);
+        PP_CHECK(fabs(assistance[0]) < needs[n]);
+    }
+    PP_CHECK(cap >= PP_AYSMAX - (double)pp_calibration.epsilon_ay);
+}
+
 int main(void)
 {
     test_support_leaves_room_to_recover(1.0);
     test_support_leaves_room_to_recover(-1.0);
+    test_support_floor_leaves_room_at_the_limit(1.0);
+    test_support_floor_leaves_room_at_the_limit(-1.0);
     test_camera_jump(1.0);
     test_camera_jump(-1.0);
     test_cubic_displacement(1.0);

@@ -533,6 +533,13 @@ static void test_follow_the_lead_when_both_lines_are_lost(void)
     PP_CHECK_NEAR(out.trajectory.points[0].pose.y, 0.0, 0.05);
     PP_CHECK(out.trajectory.points[30].pose.y > 0.0F);
 
+    follow_inputs(&in, k++, false);
+    in.lane_model.message.lines[1].status = PP_LINE_STATUS_PREDICTED;
+    in.lane_model.message.lines[1].view_range_end = 8.0F;
+    step(&in, ego_motion_slow, &out);
+    PP_CHECK(out.lcc_status.lcc_mode == PP_LCC_MODE_FOLLOW);
+    PP_CHECK_NEAR(out.trajectory.observed_horizon_s, 8.0 / FOLLOW_SPEED, 0.02);
+
     float last_distance = out.lcc_status.follow_distance;
     for (unsigned n = 0U; n < 20U; n++, k++) {
         follow_inputs(&in, k, false);

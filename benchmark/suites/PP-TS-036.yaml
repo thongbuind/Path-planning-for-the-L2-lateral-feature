@@ -1,0 +1,132 @@
+# Suite of PP-TS-036 (research/studies/PP-TS-036-t5-yaw-rate-curvature). Test part only: no
+# parameter is tuned. 64 runs, edge cases first; each group states why it is here.
+# Scope: the official scope (eval.runner.run_scope, SQTS 8.1) shared by every run of the key;
+# requirements of a single variant only (for example S41 f) are left to the regression suite.
+id: PP-TS-036
+title: T5 và yaw rate làm phép đo độ cong đường
+paired_evidence: true
+
+scope:
+  always: [PP-SWR-010, PP-SWR-014, PP-SWR-016, PP-SWR-018, PP-SWR-038, PP-SWR-048, PP-SWR-100,
+    PP-SWR-101, PP-SWR-102, PP-SWR-116, PP-SWR-117, PP-SWR-128, PP-SWR-131, PP-SWR-133,
+    PP-SWR-138, PP-SWR-139]
+  S44: [PP-SWR-001, PP-SWR-003, PP-SWR-039, PP-SWR-040, PP-SWR-050, PP-SWR-051, PP-SWR-056,
+    PP-SWR-067, PP-SWR-070, PP-SWR-124, PP-SWR-148, PP-SWR-171, PP-SWR-172, PP-SWR-173,
+    PP-SWR-174, PP-SWR-175, PP-SWR-177]
+  S1: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071]
+  S41: [PP-SWR-001, PP-SWR-003, PP-SWR-005, PP-SWR-006, PP-SWR-007, PP-SWR-050, PP-SWR-051,
+    PP-SWR-067, PP-SWR-070]
+  S43: [PP-SWR-001, PP-SWR-003, PP-SWR-050, PP-SWR-051, PP-SWR-067, PP-SWR-070]
+  S40: [PP-SWR-050, PP-SWR-051, PP-SWR-070, PP-SWR-147, PP-SWR-148]
+  S19: [PP-SWR-050, PP-SWR-062, PP-SWR-063]
+  S2: [PP-SWR-002, PP-SWR-052, PP-SWR-053, PP-SWR-067, PP-SWR-070, PP-SWR-071]
+  F01: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-120]
+  F03: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-122]
+  F04: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-092, PP-SWR-123]
+  F06: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-125]
+  F10: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-126]
+  F21: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-047, PP-SWR-050, PP-SWR-051,
+    PP-SWR-067, PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-124, PP-SWR-147,
+    PP-SWR-148]
+  F22: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-017, PP-SWR-042, PP-SWR-050,
+    PP-SWR-051, PP-SWR-067, PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-149]
+  F28: [PP-SWR-001, PP-SWR-003, PP-SWR-004, PP-SWR-008, PP-SWR-050, PP-SWR-051, PP-SWR-067,
+    PP-SWR-068, PP-SWR-069, PP-SWR-070, PP-SWR-071, PP-SWR-120, PP-SWR-123, PP-SWR-124,
+    PP-SWR-148, PP-SWR-149]
+  S3: [PP-SWR-002, PP-SWR-055, PP-SWR-056, PP-SWR-057, PP-SWR-058, PP-SWR-059, PP-SWR-066,
+    PP-SWR-070, PP-SWR-140]
+  S37: [PP-SWR-051, PP-SWR-056, PP-SWR-070]
+  S14: [PP-SWR-009, PP-SWR-051, PP-SWR-068, PP-SWR-069, PP-SWR-150, PP-SWR-151, PP-SWR-152,
+    PP-SWR-153, PP-SWR-154, PP-SWR-155]
+  S4: [PP-SWR-032, PP-SWR-049, PP-SWR-080, PP-SWR-081, PP-SWR-084, PP-SWR-085, PP-SWR-086,
+    PP-SWR-087, PP-SWR-090, PP-SWR-094, PP-SWR-110, PP-SWR-112, PP-SWR-114]
+  S5: [PP-SWR-032, PP-SWR-046, PP-SWR-049, PP-SWR-080, PP-SWR-082, PP-SWR-084, PP-SWR-085,
+    PP-SWR-086, PP-SWR-090, PP-SWR-094, PP-SWR-111, PP-SWR-113, PP-SWR-115, PP-SWR-141]
+  S20: [PP-SWR-032, PP-SWR-082, PP-SWR-084, PP-SWR-085, PP-SWR-086, PP-SWR-090, PP-SWR-094,
+    PP-SWR-111, PP-SWR-113, PP-SWR-115]
+  S22: [PP-SWR-171, PP-SWR-172, PP-SWR-173, PP-SWR-174, PP-SWR-175, PP-SWR-177]
+
+test:
+  seeds: [1, 2]
+  runs:
+    # Nguồn gốc PP-PR-117, 118: vạch gần xe không thấy, tầm nhìn 25 m, VP-0 rồi VP-1, VP-5
+    - [S44, a]
+    - [S44, b]
+    - [S44, c]
+    - [S44, d]
+    - [S44, e]
+    - [S44, f]
+    - [S44, g]
+    - [S44, h]
+    - [S44, e, {profile: VP-1}]
+    - [S44, e, {profile: VP-5}]
+    - [S44, f, {profile: VP-1}]
+    - [S44, f, {profile: VP-5}]
+    - [S44, h, {profile: VP-1}]
+    - [S44, h, {profile: VP-5}]
+    # Cua thật, nơi yaw rate có thể có ích: clothoid, sát aysmax, chữ S, R171
+    - [S1, a]
+    - [S1, c]
+    - [S1, d]
+    - [S1, f]
+    - [S1, g]
+    - [S1, d, {profile: VP-1}]
+    - [S1, d, {profile: VP-5}]
+    # Cua gắt, tầm nhìn 25 đến 40 m; S43 ở 20 km/h, sát ngưỡng 5 m/s của yaw
+    - [S41, a]
+    - [S41, b]
+    - [S41, f]
+    - [S41, g]
+    - [S43, a]
+    - [S43, d]
+    # Mép đường và làn hẹp, rộng, hẹp dần
+    - [S40, a]
+    - [S40, c]
+    - [S19, b]
+    - [S19, f]
+    # Bật LCC khi lệch tâm: thẳng và trong cua
+    - [S2, b]
+    - [S2, d]
+    # Vùng gần không thấy (6 m), trên đường thẳng, cua chữ S, cua đèo, tay áo
+    - [S2, b, {camera_view_start_m: 6}]
+    - [S1, d, {camera_view_start_m: 6}]
+    - [S41, a, {camera_view_start_m: 6}]
+    - [S43, a, {camera_view_start_m: 6}]
+    # Trễ của IMU và camera trong cua chữ S
+    - [S1, d, {yaw_filter_delay_ms: 200}]
+    - [S1, d, {camera_latency_ms: 200}]
+    # Lỗi nhận thức và thời gian: nhiễu, nhầm vạch, mất vạch, độ cong sai, mất chuỗi, tầm nhìn
+    - [S1, b, F01, c]
+    - [S1, c, F03, d]
+    - [S1, c, F04, a]
+    - [S1, b, F06, b]
+    - [S1, b, F06, d]
+    - [S1, b, F06, e]
+    - [S1, c, F10, c]
+    - [S1, b, F21, a]
+    - [S1, b, F21, d]
+    - [S1, b, F22, c]
+    - [S1, b, F22, e]
+    - [S1, b, F28, a]
+    - [S1, b, F28, e]
+    - [S1, b, F28, g]
+    # Dời tâm vì xe lớn và ràng buộc với khối dọc
+    - [S3, d]
+    - [S37, c]
+    - [S14, a]
+    - [S14, e]
+    # LKA và ELK dùng chung pp_core
+    - [S4, c]
+    - [S4, c, {camera_view_start_m: 6}]
+    - [S5, c]
+    - [S20, a]
+    - [S20, c]
+    # FOLLOW: vào từ lúc mất vạch
+    - [S22, b]
+    - [S44, i]

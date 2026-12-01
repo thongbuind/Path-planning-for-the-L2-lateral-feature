@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SAD` |
-| Phiên bản | 1.19 |
+| Phiên bản | 1.20 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-28 |
+| Cập nhật | 2026-12-01 |
 
 ## 1. Purpose and scope {#design-scope}
 
@@ -103,7 +103,7 @@ Tổng xấu nhất từ camera tới bánh xe (dòng 1 đến 8, chưa kể dò
 | Kiểm tính nhất quán của biên | Lane model không gửi cờ c0 jump (PP-ASM-009). Mỗi biên được kiểm ở hai thang. Từng frame: so với biên frame trước đã dời bằng ego-motion; lệch quá `k_jump`·σ là nhảy hoặc nhận nhầm vạch. Thang chậm: độ song song của hai biên (hiệu c1, c2) và bề rộng so với bề rộng nhớ được. Biên không nhất quán thì không dùng, neo tâm làn vào biên còn lại, không cập nhật bề rộng nhớ được. Thay đổi thật của làn được nhận khi cả hai biên cùng xác nhận qua `T_confirm` | PP-SWR-060, 121, 122; PP-ADR-006 |
 | Làn mở rộng (làn khẩn cấp, tách nhánh, thêm làn) | Thang chậm phát hiện biên mở rộng; tâm làn neo vào biên ổn định | PP-SWR-060 |
 | c0 jump | Nối với path cũ, dời tâm có giới hạn tốc độ | PP-SWR-121 |
-| c2 sai ở xa | Kết hợp có trọng số c2 của camera, độ cong r/v và lịch sử path | PP-SWR-125; T5 |
+| c2 sai ở xa | Ước lượng chung đường qua nhiều frame; ego-motion chỉ dùng để dự báo | PP-SWR-125; T5 |
 | Lane model đổi làn | Chuyển reference line sang làn mới, nối path | PP-SWR-061 |
 | Khoảng trống không đủ | Khoảng trống mỗi bên < `free_space_min` thì `lane_too_narrow = true` | PP-SWR-063 |
 
@@ -276,7 +276,7 @@ Hiện tượng mentor nêu ở mép đường: lane model báo biên nhảy ra 
 | Biên phía nguy hiểm nhảy ra xa lúc can thiệp | Hành lang can thiệp, cập nhật bất đối xứng (mục 7.2) | PP-SWR-093, 094 |
 | Mất một vạch | Vạch còn lại cộng bề rộng nhớ được | PP-SWR-123 |
 | Mất hai vạch làn mình | Còn biên khác đủ tin: suy tâm làn từ đó (LCC). Không còn: LCC planner bám xe trước nếu đủ điều kiện (mục 6.3), không thì bám path cũ tối đa `T_coast` | PP-SWR-124, 147, 148, 170 |
-| c2 sai ở xa | Kết hợp c2 với r/v và lịch sử path | PP-SWR-125 |
+| c2 sai ở xa | Ước lượng chung đường qua nhiều frame | PP-SWR-125 |
 | Trễ lane model | Bù theo stamp lúc chụp | PP-SWR-012, 131, 133 |
 
 ### 8.2 Input không hợp lệ {#design-invalid-input}
@@ -385,7 +385,7 @@ Một bộ calibration cho mọi xe. Giá trị khởi đầu là điểm xuất
 | `follow_vlat_max` | m/s | 0,6 | 0,3–0,8 | > 0 (mentor, tunable) | PP-SWR-170, 171 |
 | `t_budget` | ms | 5 | — | < 25 (chu kỳ) | Target 016 |
 
-Calibration parameter cấp thuật toán (bộ nhớ biên, trọng số của kỹ thuật lập path, lọc độ cong) ở Software Detailed Design mục 15.
+Calibration parameter cấp thuật toán (bộ nhớ biên, trọng số của kỹ thuật lập path, ước lượng đường) ở Software Detailed Design mục 15.
 
 ## Appendix A. Analysis {#design-appendix}
 
@@ -442,3 +442,4 @@ T = 2 s vượt jerk 5 m/s³; T = 4 s đưa xe ra gần vạch hơn (còn 0,10�
 | 1.14–1.17 | 2026-11-23–2026-11-26 | Điều chỉnh giới hạn a_y, đường về sau tránh xe và contract generator; quét `T_end_margin` (PP-TS-020, 030, 031). |
 | 1.18 | 2026-11-26 | Mục 11: `T_end_margin` 0,25 s, quét lại trên bộ chỉnh có ca ghép (PP-PR-095): không báo sớm như 0,3 s, báo muộn ít hơn |
 | 1.19 | 2026-11-28 | Mục 4 bổ sung hành lang LCC từ hai mép đường (PP-PR-100) |
+| 1.20 | 2026-12-01 | Chống c2 sai ở xa bằng ước lượng chung đường (PP-ADR-022) |

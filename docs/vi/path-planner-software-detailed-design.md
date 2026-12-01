@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SDD` |
-| Phiên bản | 1.38 |
+| Phiên bản | 1.40 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-28 |
+| Cập nhật | 2026-12-01 |
 
 ## 1. Purpose and scope {#dd-scope}
 
@@ -35,7 +35,7 @@ Ký hiệu: s là toạ độ dọc theo reference line, d là lệch ngang (dư
 | T2 Reference line | Reference line | `reference_line.c` |
 | T3 Reference shaping | Reference line (lớp chống nhiễu) | `reference_line.c` |
 | T4 Stitching và continuity | Stitching và continuity | `stitching.c` |
-| T5 Curvature fusion | Reference line | `curvature.c` |
+| T5 Road estimation | Reference line | `road_estimator.c` |
 | T6 Lateral state | Path generation (trạng thái đầu) | `lateral_state.c`, riêng của planner (PP-ADR-014) |
 | T7 Path generation | Path generation | LCC dùng contract `generators/pp_t7.h`. Bản bàn giao dùng `generators/quintic_duration.c`. Hai ứng viên nghiên cứu nằm trong `research/generator/`. LKA, ELK: `intervention.c` |
 | T8 Offset | Path generation (LCC) | `offset.c` |
@@ -62,7 +62,7 @@ Mọi unit chạy trong một lần gọi `pp_*_step`, mỗi chu kỳ 25 ms, the
 | T2 | Chọn biên đủ tin, dựng tâm và bề rộng, suy tâm từ biên khác, COAST | Lane model tại t0, ego-motion | Reference line, bề rộng, `lane_too_narrow`, cờ biên bị loại | Track từng vạch (đã nhận, chờ xác nhận, vị trí cũ), bề rộng nhớ, reference line cũ cho COAST | `conf_ego`, `conf_edge`, `conf_inferred`, `k_jump`, `T_confirm`, `T_coast`, `free_space_min`, `tau_mem`, `sigma_mem0`, `q_mem`, `parallel_max`, `width_dev_max` | Mỗi chu kỳ |
 | T3 | Làm mượt reference line, giới hạn tốc độ dời | Reference line thô, ego-motion | Reference line đã làm mượt | r(s) của chu kỳ trước | `ref_rate` | Mỗi chu kỳ |
 | T4 | Nối path mới với path cũ, giữ continuity | Path ứng viên, path cũ, ego-motion | Path đã nối, trạng thái đầu của path | Path đã gửi ở chu kỳ trước | `stitch_reset`, `stitch_soft_min`, `cont_margin` | Mỗi chu kỳ |
-| T5 | Ước lượng độ cong κ(s) của tâm làn | Reference line, yaw rate, tốc độ | c2, c3 của tâm làn | κ và phương sai trên lưới 2 m, stamp của frame cuối | `q_kappa`, `sigma_r`, `sigma_kappa_min`, `k_jump` | Dự báo mỗi chu kỳ; cập nhật camera khi có frame mới |
+| T5 | Ước lượng chung lệch ngang, hướng, bias yaw rate và độ cong κ(s) của tâm làn | Biên đã qua T2, lane model tại t0, ego-motion | Reference line (node và cubic); sai khác vạch so với đường dự báo cho T2 | Trạng thái và hiệp phương sai, stamp của frame cuối, trạng thái chọn vạch | `q_kappa`, `sigma_r`, `k_jump`, `sigma_mem0`, `T_confirm`, `T_coast` | Dự báo mỗi chu kỳ, trước T2; cập nhật sau T2 khi có frame mới |
 | T6 | Trạng thái ngang của xe so với làn | Reference line tại t0, v_y, r, v, VehicleConfig | d, ḋ, d̈, góc lệch, DLC | Không | — | Mỗi chu kỳ |
 | T7 | Path LCC (quintic hoặc QP) hoặc path can thiệp hai pha | Reference line, trạng thái đầu, LongitudinalPlan, độ dời tâm | Path ứng viên 31 điểm | Vùng làm việc của QP (khởi tạo nóng) | `T_hwa`, `T_max`, `T_recenter`, `ay_add_max_hwa`, `jerk_target_hwa`, `T_lka`, `T_elk`, `T_return`, `T_return_object`, nhóm `w_*`, nhóm `qp_*` | Mỗi chu kỳ |
 | T8 | Dời tâm LCC vì xe lớn | ObjectList, reference line | Độ dời tâm | Độ dời hiện tại, lúc bắt đầu giữ | `offset_max`, `offset_truck`, `gap_truck_min`, `dlc_offset_min`, `ttc_offset_start`, `t_offset_hold` | Mỗi chu kỳ, chỉ LCC planner |
@@ -75,7 +75,7 @@ Hai loại tham số:
 
 | Loại | Gồm | Ở đâu |
 |---|---|---|
-| Cố định | Giới hạn từ requirement (aysmax, jerk của từng chức năng, 31 điểm, chu kỳ 25 ms, giới hạn của FOLLOW) và hằng số của thuật toán (lưới 2 m của T5, bước 0,1 s của path) | Hằng số trong `planner/src/*.h`, trỏ về requirement |
+| Cố định | Giới hạn từ requirement (aysmax, jerk của từng chức năng, 31 điểm, chu kỳ 25 ms, giới hạn của FOLLOW) và hằng số của thuật toán (lưới 4 m của T5, bước 0,1 s của path) | Hằng số trong `planner/src/*.h`, trỏ về requirement |
 | Calibration parameter | Mọi con số người thiết kế chọn | `planner/calibration/calibration.yaml`, sinh struct hằng lúc build; chỉnh lúc chạy xét ở PP-TS-029 |
 
 ## 4. T1 Latency compensation {#dd-t1}
@@ -96,7 +96,7 @@ Hai loại tham số:
 |---|---|
 | 1 | Kiểm tính nhất quán từng biên (bảng dưới). Biên đủ tin = đạt điều kiện ở Software Requirements Specification mục 4 và nhất quán |
 | 2 | L1 và R1 cùng đủ tin: tâm làn = (y_L1 + y_R1) / 2. Cập nhật w_mem và mọi o_k bằng lọc thông thấp hằng số thời gian `tau_mem`, chỉ khi bề rộng đo trong 2,5–5,5 m; đặt lại σ_o,k = `sigma_mem0`. Bề rộng đo ngoài 2,5–5,5 m khi đã có w_mem và reference line của chu kỳ trước: chỉ dùng vạch cho tâm gần tâm cũ hơn, theo bước 3 (PP-SWR-060, 122). LCC planner giữ reference line này làm tâm làn gốc cho T12 |
-| 3 | Chỉ một trong L1, R1 đủ tin: tâm làn = biên đó ∓ w_mem/2. Không cập nhật bộ nhớ |
+| 3 | Chỉ một trong L1, R1 đủ tin: tâm làn = biên đó ∓ w_mem/2. Với LCC, nếu đoạn đo bắt đầu xa hơn hai wheelbase và hai cách ngoại suy từ cubic và tiếp tuyến ở giữa đoạn đo lệch nhau quá w_mem/2 tại gốc xe, dùng tiếp tuyến để dựng tâm làn. Bỏ cập nhật độ cong T5 trong chu kỳ dùng tiếp tuyến |
 | 4 | Không vạch làn mình nào đủ tin, còn biên khác đủ tin: mỗi biên cho một tâm ứng viên y_k − o_k; kết hợp hệ số theo trọng số 1 / (σ_c0,k² + σ_o,k²). Đặt cờ tâm làn suy ra (PP-SWR-047). σ_o,k² tăng `q_mem` mỗi giây. Nếu vạch làn mình chỉ bị loại ở kiểm nhất quán (không mất, vẫn đủ tin theo SRS 4), làm bước 5 trước; hết `T_coast` mới suy tâm |
 | 5 | Không còn biên nào đủ tin, kể cả khi lane model không hợp lệ: LCC planner dùng reference line ảo của T12 nếu đủ điều kiện bám xe. Không bám xe được, và với LKA/ELK planner: bám reference line cũ đã dời bằng ego-motion tối đa `T_coast`, path nối tiếp path cũ qua T4; rồi `path_valid = false`. Khi rời FOLLOW, `T_coast` tính từ lúc rời; nếu bộ nhớ reference line đã hết hạn trước đó thì coast trên đường vừa bám (PP-SWR-173) |
 | 6 | Biên làn của reference line = tâm làn ± w/2, dùng cho khoảng hở (T8) và corridor (T7). Khoảng trống mỗi bên = (w − `vehicle_width`) / 2; nhỏ hơn `free_space_min` thì `lane_too_narrow = true` |
@@ -132,7 +132,7 @@ Chỉ LCC planner. Điều kiện vào và duy trì ở Software Requirements Sp
 | 2 | Tâm làn gốc: reference line của T2 ở lần cuối L1, R1 đủ tin, dời bằng ego-motion mỗi chu kỳ; ngoài đoạn đã quan sát thì ngoại suy theo độ cong cuối. Chiếu xe mình và xe trước lên tâm làn gốc: d_ego, d_lead |
 | 3 | Đại lượng điều kiện: V3 = \|d_lead − d_ego\|. V4 = thành phần theo pháp tuyến tâm làn gốc của vận tốc xe trước, lấy từ `vx_rel`, `vy_rel` cộng vận tốc xe mình. M1 = lệch lớn nhất của path tới tâm làn gốc trên đoạn 0–1 s (định nghĩa Lệch ngang của path), so với min(0,8 m, s − `dlc_offset_min`), s = (w_mem − `vehicle_width`) / 2. M3, M4 từ `ESC_Speed`, `SAS_Steering`. M5 = quãng đường tích phân từ ego-motion kể từ lúc vào |
 | 4 | Reference line ảo: parabol y(x) khớp bình phương tối thiểu qua các điểm của bộ đệm và vị trí xe trước hiện tại, thêm điểm neo ở xe mình (đầu đường) và các điểm neo dọc `heading` của xe trước, phía sau nó, với trọng số bằng nửa số điểm của vết cộng 5: nhiễu của vết không thành hướng tại xe trước, nơi đường tiếp tục theo cung tròn. Không dùng bậc 3 vì hệ số c3 chỉ khuếch đại nhiễu thành độ cong tại xe trước. Sai số khớp RMS > `trail_fit_max` thì không có path bám (M2 sai); không dùng sai số lớn nhất vì một điểm nhiễu của vết tốt đã làm hỏng (nhiễu vị trí xe trước ở 30 m cỡ 0,25 m). Bề rộng làn = w_mem |
-| 5 | Path: quintic về d = 0 trên reference line ảo trong `T_hwa` (kỹ thuật A), qua T4, T10 với giới hạn của LCC. `view_end` = x của xe trước, nên `observed_horizon_s` là thời điểm path tới xe trước. T5 không chạy; độ cong lấy từ phép khớp |
+| 5 | Path: quintic về d = 0 trên reference line ảo trong `T_hwa` (kỹ thuật A), qua T4, T10 với giới hạn của LCC. Công bố `observed_horizon_s` tại mốc đến trước giữa x của xe dẫn và mép tầm nhìn lane model đã bù ego-motion. Nếu lane model không báo tầm nhìn, chỉ dùng x của xe dẫn. T5 không chạy; độ cong lấy từ phép khớp |
 | 6 | Một điều kiện M sai: rời mode, về LANE nếu L1, R1 đủ tin trở lại, không thì COAST (T2 bước 5). T4 nối path. Quãng của M5 cộng dồn qua mọi phiên FOLLOW và chỉ đặt lại khi L1, R1 đủ tin; không chạy FOLLOW ở chu kỳ mà quãng đã đi cộng quãng chu kỳ đó đạt 30 m trừ `follow_dist_margin`; `follow_distance` vẫn tính từ lúc vào phiên |
 | 7 | Báo `lcc_mode` và `follow_distance` trong LccStatus theo chế độ đã dựng path của chu kỳ đó (PP-SWR-177) |
 
@@ -158,14 +158,39 @@ Chỉ LCC planner. Điều kiện vào và duy trì ở Software Requirements Sp
 - Tổ hợp lồi của hai path đều nằm trong giới hạn a_y, jerk (ràng buộc tuyến tính theo d̈ và d⃛) thì vẫn nằm trong giới hạn.
 - c0 jump: T2 loại biên nhảy nên reference line không nhảy. Nếu là thay đổi thật, bước 4 đưa path tới vị trí mới qua nhiều chu kỳ (PP-SWR-121).
 
-## 8. T5 Curvature fusion {#dd-t5}
+## 8. T5 Road estimation {#dd-t5}
 
-- Biến cần ước lượng: độ cong của tâm làn κ(s) tại các điểm s mỗi 2 m trong tầm nhìn.
-- Mỗi điểm là một bộ lọc Kalman một chiều. Prior: κ(s) của chu kỳ trước, dời theo quãng xe đã đi, phương sai cộng `q_kappa`·Δs.
-- Đo từ camera: κ_cam = 2·c2 + 6·c3·x, phương sai 4·σ_c2² + 36·x²·σ_c3², không nhỏ hơn `sigma_kappa_min`² (lane model có thể báo phương sai c2, c3 bằng 0). Chỉ cập nhật khi có frame mới.
-- Đo tại s = 0 từ xe: κ_r = r / v, phương sai (`sigma_r` / v)²; chỉ dùng khi v > 5 m/s.
-- Đo nào lệch prior quá `k_jump`·σ thì giảm trọng số đi 10 lần thay vì bỏ hẳn, để vẫn theo được cua thật (PP-SWR-125).
-- Output: κ(s) trong đoạn đã quan sát khớp thành κ = a + b·x, trọng số 1/phương sai; thay c2 = a/2, c3 = b/6 của reference line. Lấy s ≈ x.
+Một bộ lọc Kalman ước lượng chung vị trí, hướng và hình dạng của tâm làn (PP-ADR-022).
+
+| Phần | Cách làm |
+|---|---|
+| Trạng thái | Lệch ngang e của tâm làn so với xe, hướng, bias yaw rate, 34 độ cong κ cách nhau 4 m cố định theo đường (tuyến tính từng đoạn); hiệp phương sai đầy đủ |
+| Dự báo | Mỗi chu kỳ dời theo ego-motion. κ mới theo AR(2); mỗi ô cộng `q_kappa`·Δs. Nhiễu hướng `sigma_r`·Δt |
+| So vạch cho T2 | Trước T2, tính sai khác hình dạng giữa mỗi vạch camera và đường dự báo trên cùng đoạn |
+| Phép đo | Chiếu vạch camera và đường dự báo lên cùng đa thức Legendre trong tầm nhìn của vạch; 2 đến 4 hệ số theo bậc camera khớp (xét trước khi T1 xoay vạch) |
+| Nhiễu đo | Theo phương sai c3 hoặc c2 của vạch và độ dài đoạn; phần phương sai c0, c1 còn lại là sai số chung của vạch |
+| Giới hạn NIS | Wilson–Hilferty từ `k_jump`; vượt giới hạn thì giảm gain theo tỉ lệ |
+| Hai vạch | Lấy trung bình. T2 đánh dấu đúng một vạch loe thì dùng vạch kia |
+| Khe hai vạch mở ra | Ngừng cập nhật tối đa 0,5 s, bỏ vạch có NIS lớn hơn rõ rệt. Không phân định được thì bỏ vạch có cờ loe giữ đủ 0,5 s ở một bên và giảm độ chắc chắn của hình dạng |
+| Một vạch hoặc tâm suy ra | Một vạch: dời nửa bề rộng nhớ. Không có vạch làn mình: dùng tâm T2 suy từ biên ngoài |
+| Không cập nhật | Khi T2 COAST hoặc giữ đường vì vạch loe |
+| Đổi làn | Dời tâm một bề rộng làn khi làn mới chứa xe; chưa chứa thì chờ |
+| Bắt đầu lại | NIS vượt giới hạn quá `T_confirm`, hoặc không nhận phép đo quá `T_coast`. Giữ giá trị bias, đặt lại phương sai |
+| Điều kiện bắt đầu lại | Một trong: hai vạch làn mình song song, cách 2,5–5,5 m ở hai đầu đoạn chung; tầm nhìn bắt đầu trong một wheelbase; tâm làn T2 và dự báo khớp tại xe trong `k_jump`·σ. Không đạt thì path không hợp lệ |
+| Reset | Xe không chạy tiến thì xóa trạng thái; ego-motion không hợp lệ thì bỏ ước lượng |
+| Output | Node và cubic khớp node ghi vào reference line và bộ nhớ T2; không vượt đoạn đã quan sát; phần sau xe dừng khi x không còn tăng |
+
+Hằng số (`planner/src/road_estimator.c`):
+
+| Hằng số | Giá trị | Nguồn |
+|---|---|---|
+| Tương quan giữa hai ô; phương sai prior của κ | 0,8; 1·10⁻⁴ 1/m² | nhóm tự thống nhất |
+| Sàn nhiễu khớp vạch; sàn sai số c0, c1 | 0,01 m; 0,02 m, 0,001 rad | nhóm tự thống nhất |
+| Độ lệch chuẩn v_y; thời gian tương quan | 0,05 m/s; 1 s | Software Architectural Design A.4 |
+| Độ lệch chuẩn bias yaw rate; thời gian để bias đổi | 0,3 °/s; 600 s | PP-SWR-136; nhóm tự thống nhất |
+| Độ lệch chuẩn ban đầu của e, hướng; hướng khi giảm chắc chắn | 0,5 m; 0,05 rad; 0,02 rad | nhóm tự thống nhất |
+| Thời gian chờ phân định; tỉ lệ NIS chốt sớm, khi hết giờ | 0,5 s; 0,5; 0,75 | nhóm tự thống nhất |
+| Khoảng frame tối đa được tính | 0,25 s | PP-SWR-131 |
 
 ## 9. T6 Lateral state {#dd-t6}
 
@@ -276,15 +301,15 @@ Bổ sung cho Software Architectural Design mục 11; cùng cách quét (Softwar
 |---|---|---|---|---|
 | `imu_filter_delay` | ms | 0 | Đo trên xe | T1 |
 | `tau_mem` | s | 2,0 | 0,5–5,0 | T2 |
-| `sigma_mem0` | m | 0,05 | 0,03–0,1 | T2 |
+| `sigma_mem0` | m | 0,05 | 0,03–0,1 | T2, T5 |
 | `q_mem` | m²/s | 0,001 | 0,0002–0,005 | T2 |
 | `parallel_max` | rad | 0,008 | 0,005–0,015 | T2 |
 | `width_dev_max` | m | 0,3 | 0,2–0,5 | T2 |
 | `cont_margin` | — | 0,9 | 0,7–1,0 | T4 |
 | `stitch_soft_min` | m | 0,02 | 0–0,05 | T4 |
 | `q_kappa` | 1/m³ | 1·10⁻⁹ | 1·10⁻¹⁰–1·10⁻⁸ | T5 |
-| `sigma_r` | rad/s | 0,002 | 0,001–0,005 | T5 |
-| `sigma_kappa_min` | 1/m | 1·10⁻⁴ | 5·10⁻⁵–5·10⁻⁴ | T5 |
+| `sigma_r` | rad/s | 0,002 | 0,001–0,005 | T5, lane history |
+| `sigma_kappa_min` | 1/m | 1·10⁻⁴ | 5·10⁻⁵–5·10⁻⁴ | T2, curve preview, lane history |
 | `T_hwa` | s | 3,0 | 2,0–4,0 | T7 |
 | `T_max` | s | 5,0 | 4,0–8,0 | T7 |
 | `intervention_T_step` | s | 0,25 | 0,1–0,5 | T7 A |
@@ -321,3 +346,5 @@ Giới hạn của T12: `trail_n`·`trail_spacing` ≥ 50 m, bằng khoảng cá
 | 1.26–1.36 | 2026-11-18–2026-11-26 | Tách hai planner; bổ sung bám xe, hành lang và path hai pha; hoàn thiện interface unit, generator và calibration (PP-ADR-016–021; PP-TS-020, 026, 030–033; PP-PR-070–074, 084, 087). |
 | 1.37 | 2026-11-26 | T12 bước 6 và mục 15: `follow_dist_margin` (PP-PR-091) |
 | 1.38 | 2026-11-28 | T2 dựng tâm suy ra từ cặp mép đường đủ điều kiện (PP-PR-100) |
+| 1.39 | 2026-11-30 | T2 dùng tiếp tuyến khi một vạch xa có ngoại suy không ổn định. T12 giới hạn tầm quan sát theo camera và xe dẫn (PP-PR-113, 114) |
+| 1.40 | 2026-12-01 | T5 ước lượng chung vị trí, hướng, bias yaw rate và độ cong của tâm làn (PP-ADR-022) |

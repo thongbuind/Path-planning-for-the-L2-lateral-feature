@@ -63,7 +63,8 @@ static void finish_path(pp_lkaelk_state_t *s, const pp_frame_t *f, const pp_func
 {
     if (blend) {
         (void)pp_stitch_blend(&f->old, s->core.cal, (double)s->core.vehicle.wheelbase,
-                              pp_core_continuity_limit(&out->ref), out->points);
+                              pp_core_continuity_limit(&out->ref, f->lane_view_end),
+                              out->points);
     }
     out->intervention_limited = pp_feasibility_limit(out->points, &out->samples, limits, &s->core.vehicle);
 }

@@ -74,6 +74,41 @@ static void test_yaw_rate_only_above_5_mps(void)
     PP_CHECK_NEAR(c.kappa[0], 0.001, 1e-12);
 }
 
+static void test_yaw_use_follows_the_build_choice(void)
+{
+    PP_CHECK(pp_curvature_uses_yaw(0.0) == (PP_T5_YAW_MODE != PP_T5_YAW_OFF));
+    PP_CHECK(pp_curvature_uses_yaw(-0.2) == (PP_T5_YAW_MODE != PP_T5_YAW_OFF));
+    PP_CHECK(pp_curvature_uses_yaw(0.1) == (PP_T5_YAW_MODE == PP_T5_YAW_ALWAYS));
+}
+
+/* Đường thẳng thấy từ 6 m tới 25 m, σ(c3) lớn, xe đang xoay về tâm làn. r / v chỉ kéo độ cong của
+ * đường khi bản build dùng nó mà camera không đo được s = 0 (PP-PR-118). */
+static void test_vehicle_turn_on_a_straight_road_without_near_view(void)
+{
+    const pp_cubic_t straight = centre_with_kappa(0.0, 0.0);
+    const double sigma_c3 = 5.0e-5;
+    const double x_start = 6.0;
+    const double v = 8.33;
+    const double yaw_rate = 0.03;
+    pp_curvature_t c;
+    double c2 = 0.0;
+    double c3 = 0.0;
+    pp_curvature_reset(&c);
+    for (uint32_t i = 0U; i < 20U; i++) {
+        pp_curvature_update_camera(&c, &straight, 0.0, sigma_c3 * sigma_c3, x_start, 25.0, &pp_calibration);
+        if (pp_curvature_uses_yaw(x_start)) {
+            pp_curvature_update_yaw(&c, yaw_rate, v, &pp_calibration);
+        }
+    }
+    PP_CHECK(pp_curvature_fit(&c, 25.0, &c2, &c3));
+    if (PP_T5_YAW_MODE == PP_T5_YAW_ALWAYS) {
+        PP_CHECK(2.0 * c2 > 0.5 * yaw_rate / v);
+    } else {
+        PP_CHECK_NEAR(c2, 0.0, 1e-12);
+        PP_CHECK_NEAR(c3, 0.0, 1e-12);
+    }
+}
+
 int main(void)
 {
     test_first_measurement_initialises();
@@ -81,5 +116,7 @@ int main(void)
     test_predict_shifts_by_distance();
     test_fit_recovers_line();
     test_yaw_rate_only_above_5_mps();
+    test_yaw_use_follows_the_build_choice();
+    test_vehicle_turn_on_a_straight_road_without_near_view();
     return PP_TEST_RESULT();
 }

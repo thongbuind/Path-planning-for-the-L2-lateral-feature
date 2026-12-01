@@ -30,6 +30,10 @@ typedef struct {
     double view_end;
     double confidence;
     pp_line_status_t status;
+    uint32_t terms;  /* Số hệ số của phép khớp camera (2 đến 4), xét trước khi T1 xoay vạch. */
+    /* Vạch trừ vạch song song với đường dự báo, sau khi chiếu lên cùng phép khớp (PP-TS-036 V6). */
+    bool road_diff_valid;
+    pp_cubic_t road_diff;
 } pp_boundary_t;
 
 typedef struct {

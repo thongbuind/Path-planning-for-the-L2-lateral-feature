@@ -105,6 +105,7 @@ Tổng theo requirement (PP-SWR): 032 176; 090 87; 094 87; 170 76; 147 65; 051 3
 | PP-TS-033 | Giới hạn 30 m của FOLLOW tính cho một phiên hay một lần mất vạch | Đã quyết 2026-11-26; hồi quy d5d960a | A: cả một lần mất vạch | [study](studies/PP-TS-033-follow-distance-scope/study.md) |
 | PP-TS-034 | Khối dọc chạy thử giới hạn tốc độ theo tầm nhìn thế nào; `t_view_hwa` | Đã quyết 2026-11-26; hồi quy d5d960a | A khớp R157, tầm nhỏ hơn của vạch và vật thể, ca ACC tắt gắn nhãn, `t_view_hwa` 1,5 s | [study](studies/PP-TS-034-acc-sight-speed/study.md) |
 | PP-TS-035 | Phối hợp dọc và ngang khi làn kết thúc | Mở; kế hoạch chưa khóa, chưa chạy | PP-PR-099; ADAS-LE-001 đến 005 | [study](studies/PP-TS-035-lane-end-coordination/study.md) |
+| PP-TS-036 | T5 và yaw rate làm phép đo độ cong đường: giữ, bỏ, chỉ khi camera thấy gần xe, giảm trọng số, điểm neo | Đã chốt V6 (PP-ADR-022) trước khi chạy chính thức; kế hoạch chưa khóa | PP-PR-118; PP-SWR-050, 051, 125 | [study](studies/PP-TS-036-t5-yaw-rate-curvature/study.md) |
 
 ## Problem reports
 
@@ -222,3 +223,20 @@ Tổng theo requirement (PP-SWR): 032 176; 090 87; 094 87; 170 76; 147 65; 051 3
 | PP-PR-110 | S1 a lấy mẫu: PP-SWR-071 vượt 0,10 m ở 1 s cuối (4 lượt, một ca a_y cần 5,2 m/s²) | Mở; chưa phân loại | PP-SWR-071 | [report](problems/PP-PR-110-s1a-sampled-curve-071-last-second.md) |
 | PP-PR-111 | F20 a lúc ELK: ELK bị ngắt không tiếp tục, 4 va chạm ở S8 b, S21 a không có tiêu chí, S6 a DLC đối diện −0,999 m | Mở; khoảng trống đánh giá | PP-SWR-085, 143, 088 | [report](problems/PP-PR-111-f20a-elk-cut-collision-without-criterion.md) |
 | PP-PR-112 | F21 b trên S5 a: mất path 10 chu kỳ cuối ca khi chỉ còn L2 (1 lượt) | Mở; chưa phân loại | PP-SWR-147 | [report](problems/PP-PR-112-f21b-s5a-path-lost-at-end.md) |
+| PP-PR-113 | S44f, g, h: đường tham chiếu và thời điểm COAST khi mất biên ở giao lộ | Mở, chờ xác nhận chính thức | PP-SWR-051, 124, 147, 148, 177 | [report](problems/PP-PR-113-s44-lcc-reference-at-lane-loss.md) |
+| PP-PR-114 | S44i: tầm quan sát và thời điểm chuyển FOLLOW | Mở, chờ xác nhận chính thức | PP-SWR-018, 170 đến 176 | [report](problems/PP-PR-114-s44i-follow-observed-horizon.md) |
+| PP-PR-115 | S44s: gốc đo DLC có thể đổi theo chỉ số làn của camera | Mở, chờ xác nhận chính thức | PP-SWR-051, 070; liên quan 039, 040 | [report](problems/PP-PR-115-s44-route-ground-truth-offset.md) |
+| PP-PR-116 | S44p: hướng và biên độ lệch path khi xe tải và xe máy đi cạnh ego | Mở, chưa phân loại | PP-SWR-055, 056, 058, 065, 066 | [report](problems/PP-PR-116-s44p-truck-offset-near-intersection.md) |
+| PP-PR-117 | S44h: camera giao lộ gán vạch ngoài làm R1 và giảm độ tin cậy vạch thẳng theo hướng xe | Mở, chờ xác nhận chính thức | PP-SWR-051 | [report](problems/PP-PR-117-s44-camera-ego-line-association.md) |
+| PP-PR-118 | Xe lắc quanh tâm làn khi camera không thấy gần xe và phương sai c3 lớn (S44h, S2b đổi đầu vào) | Mở, chờ xác nhận chính thức | PP-SWR-051 | [report](problems/PP-PR-118-t5-yaw-rate-feedback-short-view.md) |
+| PP-PR-119 | S44h với tầm nhìn 40 m và 80 m (ngoài suite): xe ra khỏi làn | Mở, chưa phân loại | PP-SWR-051 | [report](problems/PP-PR-119-s44h-longer-view-lane-departure.md) |
+| PP-PR-120 | Benchmark không có ca camera không thấy phần gần xe với sai số hệ số đúng theo phép fit | Đã sửa benchmark (S45), chờ xác nhận chính thức | PP-SWR-051, 071 | [report](problems/PP-PR-120-benchmark-correlated-fit-error.md) |
+| PP-PR-121 | T2 dùng khoảng cách đã nhớ của một biên ngoài cho biên khác (sau giao lộ ở S44h) | Mở; bản sửa đã vào repo, chờ lần chạy chính thức; cần làm rõ PP-SWR-147 | PP-SWR-051, 148; liên quan 147 | [report](problems/PP-PR-121-t2-outer-offset-reused.md) |
+| PP-PR-122 | Cờ vạch loe của T2 bật sai (nhiễu, vùng gần bị khuất, cua phía trước), `flare_hold` không giới hạn thời gian | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-124; liên quan 051, 060, 067, 123, 147 | [report](problems/PP-PR-122-t2-flare-flag-noise.md) |
+| PP-PR-123 | Software Detailed Design và code khác nhau ở T1, T2, T3 | Mở; chọn cách sửa sau quyết định PP-TS-036 | PP-SWR-060, 093, 120, 138 | [report](problems/PP-PR-123-sdd-code-mismatch-t1-t2-t3.md) |
+| PP-PR-124 | Mức sàn của curve preview bằng aysmax: xe lệch vào trong cua không về được tâm | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-071; liên quan 006, 051 | [report](problems/PP-PR-124-curve-support-floor-at-aysmax.md) |
+| PP-PR-125 | T_coast tính từ lần đo cuối T2 dùng, không phải từ lúc mất biên đủ tin | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-124 | [report](problems/PP-PR-125-t-coast-counted-from-last-used-measurement.md) |
+| PP-PR-126 | Camera mô phỏng khớp cubic y(x) cho vạch quay ngược trong cua tay áo | Mở; chưa sửa simulator, chờ quyết định | Liên quan các ca S43 (PP-SWR-001, 003, 050, 051, 067, 070) | [report](problems/PP-PR-126-camera-fit-in-hairpin.md) |
+| PP-PR-127 | T4 chỉ giữ liên tục path tới tầm nhìn của reference line, ngắn hơn tầm nhìn lane model báo | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-102; liên quan 100, 101 | [report](problems/PP-PR-127-t4-window-shorter-than-lane-view.md) |
+| PP-PR-128 | V6 giữ hình dạng đường đã học từ vạch loe, path COAST cong sai | Mở; chưa sửa | PP-SWR-051 | [report](problems/PP-PR-128-v6-keeps-shape-learned-from-flaring-line.md) |
+| PP-PR-129 | V6 dùng vạch loe mà T2 đã bỏ để suy tâm từ biên ngoài | Mở; chưa sửa | PP-SWR-051 | [report](problems/PP-PR-129-v6-uses-line-dropped-by-t2.md) |

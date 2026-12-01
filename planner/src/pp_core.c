@@ -7,6 +7,11 @@
 #include "output.h"
 #include "pp_math.h"
 
+#define PP_FUSE_ANCHOR_SPAN_M (15.0)  /* Điểm neo y, y' nằm giữa 15 m đầu của vùng quan sát. */
+#ifndef PP_AB_ANCHOR
+#define PP_AB_ANCHOR (0)
+#endif
+
 static bool positive_finite(float value)
 {
     return isfinite(value) && (value > 0.0F);
@@ -268,6 +273,7 @@ static bool cycle_motion(pp_core_state_t *s, uint64_t t0_us, pp_ego_motion_fn eg
     return ok;
 }
 
+#if !PP_USE_ROAD_ESTIMATOR
 /* T5 thay c2, c3 của đường T2 khi chưa vào COAST. */
 static void fuse_curvature(pp_core_state_t *s, const pp_usable_inputs_t *in, double ds, double v,
                            pp_reference_line_t *ref)
@@ -281,14 +287,30 @@ static void fuse_curvature(pp_core_state_t *s, const pp_usable_inputs_t *in, dou
         s->t5_stamp_us = stamp;
         s->t5_has_stamp = true;
     }
-    if (in->imu != NULL) {
+    if ((in->imu != NULL) && pp_curvature_uses_yaw(ref->view_start)) {
         pp_curvature_update_yaw(&s->curv, (double)in->imu->yaw_rate_rps, v, cal);
     }
     double c2 = 0.0;
     double c3 = 0.0;
     if (pp_curvature_fit(&s->curv, ref->view_end, &c2, &c3)) {
+        /* Khi vùng quan sát bắt đầu xa xe, c0, c1 của camera chỉ đúng trong đoạn đã thấy. Đổi c2, c3
+         * mà giữ nguyên c0, c1 làm lệch vị trí và hướng ở đoạn đó; bù để giữ y, y' tại điểm neo. */
+        double dc0 = 0.0;
+        double dc1 = 0.0;
+        if (PP_AB_ANCHOR && (ref->view_start > 0.0) && (ref->view_end > ref->view_start)) {
+            const double x = 0.5 * (ref->view_start
+                                    + fmin(ref->view_end, ref->view_start + PP_FUSE_ANCHOR_SPAN_M));
+            const double d2 = c2 - ref->centre.c[2];
+            const double d3 = c3 - ref->centre.c[3];
+            dc1 = -((2.0 * d2 * x) + (3.0 * d3 * x * x));
+            dc0 = (d2 * x * x) + (2.0 * d3 * x * x * x);
+        }
+        ref->centre.c[0] += dc0;
+        ref->centre.c[1] += dc1;
         ref->centre.c[2] = c2;
         ref->centre.c[3] = c3;
+        s->ref_mem.ref_centre.c[0] += dc0;
+        s->ref_mem.ref_centre.c[1] += dc1;
         s->ref_mem.ref_centre.c[2] = c2;  /* Giữ đường đã fusion để COAST tiếp tục với cùng hình học. */
         s->ref_mem.ref_centre.c[3] = c3;
 #ifdef PP_REF_SAMPLED
@@ -297,11 +319,155 @@ static void fuse_curvature(pp_core_state_t *s, const pp_usable_inputs_t *in, dou
     }
 }
 
+#else
+/* PP-TS-036 V6: T2 quyết định vạch nào tin được và mode; hình học đường lấy từ bộ ước lượng. */
+static void predict_road(pp_core_state_t *s, double elapsed, pp_frame_t *f)
+{
+    s->road.valid = s->road.valid && f->moved;
+    pp_road_predict(&s->road, &f->since_last, elapsed, s->cal);
+    pp_road_compare(&s->road, &f->lane.boundary[PP_LINE_L1]);
+    pp_road_compare(&s->road, &f->lane.boundary[PP_LINE_R1]);
+}
+
+/* Bắt đầu lại có thể dời cả tâm làn tại xe. Một vạch chỉ thấy ở xa, ngoại suy về xe, không đủ căn cứ
+ * cho việc đó: một gờ cong trông giống làn dịch sang bên. */
+static bool can_restart(const pp_core_state_t *s, const pp_lane_at_t0_t *lane, const pp_reference_line_t *ref)
+{
+    bool both = ref->line_ok[0] && ref->line_ok[1] && !ref->line_flaring[0] && !ref->line_flaring[1];
+    if (both) {
+        /* Hai gờ loe về hai phía cũng là hai vạch, nhưng không phải hai bên của một làn. Cờ loe không
+         * đủ: khi đường bị bỏ, T2 nhớ tâm của chính hai gờ đó nên cờ tắt ngay. */
+        const pp_boundary_t *left = &lane->boundary[PP_LINE_L1];
+        const pp_boundary_t *right = &lane->boundary[PP_LINE_R1];
+        const double ends[] = {fmax(0.0, fmax(left->view_start, right->view_start)),
+                               fmin(left->view_end, right->view_end)};
+        for (size_t i = 0U; i < (sizeof(ends) / sizeof(ends[0])); i++) {
+            const double width = pp_line_gap(left, right, ends[i]);
+            both = both && pp_lines_parallel(left, right, ends[i])
+                   && (width >= PP_LANE_WIDTH_MIN_M) && (width <= PP_LANE_WIDTH_MAX_M);
+        }
+    }
+    return both || (ref->view_start <= (double)s->vehicle.wheelbase)
+           || pp_road_agrees(&s->road, ref, s->cal);
+}
+
+static void estimate_road(pp_core_state_t *s, const pp_usable_inputs_t *in, pp_frame_t *f)
+{
+    pp_road_t *road = &s->road;
+    pp_reference_line_t *ref = &f->ref;
+    const pp_calibration_t *cal = s->cal;
+    if (!ref->valid || !f->moved) {
+        road->valid = false;
+        s->road_line_changed = false;
+    }
+    if (!ref->valid) {
+        s->road_lost = false;
+        return;
+    }
+    if ((f->lane.lane_change != PP_SIDE_NONE) && (in->lane_model->header.stamp_us != s->road_change_us)) {
+        s->road_change = f->lane.lane_change;
+        s->road_change_us = in->lane_model->header.stamp_us;
+    }
+    if ((s->road_change != PP_SIDE_NONE)
+        && (!road->valid || pp_road_change_lane(road, s->road_change == PP_SIDE_LEFT, cal))) {
+        s->road_change = PP_SIDE_NONE;
+    }
+    s->road_line_changed = s->road_line_changed || ref->line_changed;
+
+    const bool measured = f->lane_ok && !ref->coasting && !ref->flare_hold;
+    if (measured) {
+        const bool fresh = !s->t5_has_stamp || (in->lane_model->header.stamp_us != s->t5_stamp_us);
+        /* Vạch đổi thật (T2 đã chờ T_confirm), hoặc đường và camera lệch nhau quá lâu, thì bắt đầu
+         * lại từ T2 thay vì kéo dần. */
+        const bool lost = road->valid && ((road->conflict_s > (double)cal->T_confirm)
+                                          || (road->blind_s > (double)cal->T_coast));
+        const bool started = !road->valid || lost;
+        s->road_lost = (lost || s->road_lost) && !can_restart(s, &f->lane, ref);
+        if (started && !s->road_lost) {
+            pp_road_start(road, ref);
+            s->road_inferred = true;
+        }
+        if ((fresh || started) && !s->road_lost) {
+            pp_boundary_t centre;
+            pp_road_frame_t frame;
+            (void)memset(&frame, 0, sizeof(frame));
+            frame.side[0] = ref->line_ok[0] ? &f->lane.boundary[PP_LINE_L1] : NULL;
+            frame.side[1] = ref->line_ok[1] ? &f->lane.boundary[PP_LINE_R1] : NULL;
+            frame.flaring[0] = ref->line_flaring[0];
+            frame.flaring[1] = ref->line_flaring[1];
+            frame.width = s->ref_mem.width_valid ? s->ref_mem.width : ref->width;
+            if (ref->inferred) {
+                (void)memset(&centre, 0, sizeof(centre));
+                centre.present = true;
+                centre.poly = ref->centre;
+                centre.variance[0] = ref->var_c0;
+                centre.variance[1] = ref->var_c1;
+                centre.variance[2] = ref->var_c2;
+                centre.variance[3] = ref->var_c3;
+                centre.view_start = ref->view_start;
+                centre.view_end = ref->view_end;
+                centre.terms = 3U;  /* Trung bình nhiều biên có thể khác bậc khớp. */
+                frame.centre = &centre;
+            }
+            pp_road_update(road, &frame, cal);
+            /* Vạch làn mình đáng tin hơn tâm suy, nên không chờ khi đường mới chỉ dựa vào tâm suy. */
+            const bool replace = s->road_line_changed || (s->road_inferred && !ref->inferred);
+            if (road->valid && replace && (road->conflict_s > 0.0)
+                && can_restart(s, &f->lane, ref)) {
+                pp_road_start(road, ref);
+                pp_road_update(road, &frame, cal);
+            }
+            if (started || !(road->conflict_s > 0.0)) {
+                s->road_change = PP_SIDE_NONE;  /* Vạch khớp với làn đang theo, nên không đổi làn. */
+            }
+            s->road_inferred = s->road_inferred && ref->inferred;
+            s->road_line_changed = false;
+            s->t5_stamp_us = in->lane_model->header.stamp_us;
+            s->t5_has_stamp = true;
+        }
+    }
+    if (s->road_lost) {
+        /* Kể cả khi T2 COAST theo vạch đã bị loại. */
+        road->valid = false;
+        ref->valid = false;
+    }
+    if (road->valid) {
+        pp_road_write(road, ref);
+        s->ref_mem.ref_centre = ref->centre;
+    }
+}
+#endif
+
+static double reported_lane_view_end(const pp_lane_at_t0_t *lane)
+{
+    double end = INFINITY;
+    bool ego_seen = false;
+    for (size_t i = PP_LINE_L1; i <= PP_LINE_R1; i++) {
+        const pp_boundary_t *line = &lane->boundary[i];
+        if (line->status != PP_LINE_STATUS_LOST) {
+            ego_seen = true;
+            end = fmin(end, line->present ? line->view_end : 0.0);
+        }
+    }
+    if (ego_seen) {
+        return end;
+    }
+    for (size_t i = 0U; i < PP_BOUNDARIES; i++) {
+        const pp_boundary_t *line = &lane->boundary[i];
+        if (line->status == PP_LINE_STATUS_MEASURED) {
+            end = fmin(end, line->present ? line->view_end : 0.0);
+        }
+    }
+    return end;
+}
+
 void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t t0_us, bool use_edge_pair,
                    pp_ego_motion_fn ego_motion, void *context, pp_frame_t *f)
 {
     pp_motion_t to_t0;
     (void)memset(f, 0, sizeof(*f));
+    f->lane_view_end = INFINITY;
+    const uint64_t last_t0_us = core->has_prev_t0 ? core->prev_t0_us : t0_us;
     f->moved = cycle_motion(core, t0_us, ego_motion, context, &f->since_last);
     pp_stitch_move_old(&core->prev_path, t0_us, ego_motion, context, &f->old);
 
@@ -311,6 +477,9 @@ void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t
     if (!f->forward) {
         pp_reference_memory_reset(&core->ref_mem);
         pp_curvature_reset(&core->curv);
+#if PP_USE_ROAD_ESTIMATOR
+        pp_road_reset(&core->road);
+#endif
         return;
     }
     f->dt = (double)PP_PLANNER_PERIOD_US / PP_US_PER_S;
@@ -322,21 +491,31 @@ void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t
         && pp_core_motion_to_t0(in->lane_model->header.stamp_us, t0_us, ego_motion, context, &to_t0);
     if (f->lane_ok) {
         pp_latency_compensate(in->lane_model, &to_t0, &f->lane);
+        f->lane_view_end = reported_lane_view_end(&f->lane);
     } else {
         pp_lane_empty(&f->lane);
     }
+#if PP_USE_ROAD_ESTIMATOR
+    predict_road(core, (t0_us > last_t0_us) ? ((double)(t0_us - last_t0_us) / PP_US_PER_S) : f->dt, f);
+#endif
     const double edge_view_min = use_edge_pair ? (double)core->vehicle.wheelbase : 0.0;
     pp_reference_line_update(&core->ref_mem, &f->lane, f->moved ? &f->since_last : NULL, core->cal,
                              (double)core->vehicle.vehicle_width, edge_view_min, f->dt, &f->ref);
     f->camera_ref = f->ref;
+#if PP_USE_ROAD_ESTIMATOR
+    estimate_road(core, in, f);
+#else
+    (void)last_t0_us;
     const double ds = f->moved ? f->since_last.dx : (f->v * f->dt);
-    if (f->ref.valid && !f->ref.coasting && f->lane_ok) {
+    if (f->ref.valid && !f->ref.coasting && !f->ref.flare_hold
+        && !f->ref.tangent_extension && f->lane_ok) {
         fuse_curvature(core, in, ds, f->v, &f->ref);
     } else if (!f->ref.valid) {
         pp_curvature_reset(&core->curv);
     } else {
         pp_curvature_predict(&core->curv, ds, core->cal);
     }
+#endif
 }
 
 pp_lateral_state_t pp_core_measure_lateral(const pp_reference_line_t *ref, double v, double v_y,
@@ -350,9 +529,10 @@ pp_lateral_state_t pp_core_measure_lateral(const pp_reference_line_t *ref, doubl
     return state;
 }
 
-double pp_core_continuity_limit(const pp_reference_line_t *ref)
+/* PP-SWR-100 đến 102 so path trong tầm nhìn lane model báo, kể cả phần reference line không tới. */
+double pp_core_continuity_limit(const pp_reference_line_t *ref, double lane_view_end)
 {
-    return (ref->valid && !ref->coasting) ? ref->view_end : INFINITY;
+    return (ref->valid && !ref->coasting) ? fmax(ref->view_end, lane_view_end) : INFINITY;
 }
 
 float pp_core_observed_horizon(const pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],

@@ -207,7 +207,7 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
         if (s->preview.ready && s->preview.distance_m >= f->camera_ref.view_end && goal->requested
             && !goal->start_from_car && !follow && !ref->coasting && !ref->inferred) {
             if (pp_curve_preview_may_support(measured.d - d_target, foot.kappa, speed.v[0], cal)) {
-                pp_curve_preview_support(&s->preview, &speed, &out->samples, assistance);
+                pp_curve_preview_support(&s->preview, &speed, &out->samples, cal, assistance);
             }
         }
         const double cruise_speed = (core->limit_flag.reached && goal->requested
@@ -231,7 +231,8 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
         }
 #endif
         /* FOLLOW chỉ quan sát đến lead. Cửa sổ continuity vẫn lấy từ LaneModel. */
-        const double x_limit = pp_core_continuity_limit(follow ? &f->camera_ref : ref);
+        const double x_limit = pp_core_continuity_limit(follow ? &f->camera_ref : ref,
+                                                        f->lane_view_end);
         if (!goal->hold_now) {
             (void)pp_stitch_blend(&f->old, cal, wheelbase, x_limit,
                                   out->points);
@@ -255,29 +256,6 @@ static bool build_path(pp_lcc_state_t *s, const pp_usable_inputs_t *in, const pp
         }
     }
     return ok;
-}
-
-static double current_lane_view_end(const pp_lane_at_t0_t *lane)
-{
-    double end = INFINITY;
-    bool ego_seen = false;
-    for (size_t k = PP_LINE_L1; k <= PP_LINE_R1; k++) {
-        const pp_boundary_t *line = &lane->boundary[k];
-        if (line->status != PP_LINE_STATUS_LOST) {
-            ego_seen = true;
-            end = fmin(end, line->present ? line->view_end : 0.0);
-        }
-    }
-    if (ego_seen) {
-        return end;
-    }
-    for (size_t k = 0U; k < PP_BOUNDARIES; k++) {
-        const pp_boundary_t *line = &lane->boundary[k];
-        if (line->status == PP_LINE_STATUS_MEASURED) {
-            end = fmin(end, line->present ? line->view_end : 0.0);
-        }
-    }
-    return end;
 }
 
 static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t *in,
@@ -414,9 +392,12 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
     out->lane_too_narrow = !follow && narrow;
 #endif
     out->lane_too_narrow = out->lane_too_narrow || (ok && out->ref.valid && out->ref.lane_too_narrow);
-    if (ok && !follow && f.lane_ok) {
-        /* Path có thể dùng biên dài hơn. PP-SWR-018 chỉ công bố phần quan sát được từ frame hiện tại. */
-        out->ref.view_end = fmin(out->ref.view_end, current_lane_view_end(&f.lane));
+    if (ok) {
+        /* PP-SWR-018 dùng tầm nhìn trước khi T2 đổi slot. FOLLOW còn bị chặn tại xe dẫn. */
+        out->ref.view_end = fmin(out->ref.view_end, f.lane_view_end);
+        if (out->ref.flare_hold) {
+            out->ref.view_end = fmin(out->ref.view_end, s->core.ref_mem.ref_view_end);
+        }
     }
     pp_follow_commit(&s->follow, follow, in->lead_target, fin.ds);
     out->path_valid = ok;
@@ -435,6 +416,7 @@ static void plan_lcc(pp_lcc_state_t *s, uint64_t t0_us, const pp_usable_inputs_t
                 mem->ref_view_end = virtual_ref.view_end;
             }
             mem->coast_s = 0.0;
+            mem->lost_s = 0.0;
         }
         out->mode = !goal.requested ? PP_LCC_MODE_NONE
                     : follow ? PP_LCC_MODE_FOLLOW

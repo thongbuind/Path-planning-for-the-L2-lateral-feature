@@ -77,6 +77,7 @@ static void shift_boundary(const pp_raw_boundary_t *raw, const pp_motion_t *moti
     (void)memset(out, 0, sizeof(*out));
     out->status = raw->status;
     out->confidence = raw->confidence;
+    out->terms = (fabs(raw->c[3]) > 0.0) ? 4U : ((fabs(raw->c[2]) > 0.0) ? 3U : 2U);
     for (uint32_t k = 0U; k < PP_CUBIC_TERMS; k++) {
         out->variance[k] = (double)raw->variance[k];
     }

@@ -205,7 +205,8 @@ bool pp_measured_lane_narrow(pp_width_history_t *history, const pp_lane_model_t 
             const double expected = history->width + previous_rate * interval;
             const double jump = (double)cal->k_jump * (double)cal->sigma_mem0;
             if (previous_rate < 0.0 && history->rate < 0.0 && fabs(width - expected) <= jump) {
-                history->projected_rate = history->rate;
+                /* Dùng tốc độ thu hẹp chậm hơn đã xác nhận ở cả hai khung để một khung nhiễu không bị ngoại suy. */
+                history->projected_rate = fmax(previous_rate, history->rate);
             }
         }
         history->stamp_us = stamp;

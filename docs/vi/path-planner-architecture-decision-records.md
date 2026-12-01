@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-ADR` |
-| Phiên bản | 1.8 |
+| Phiên bản | 1.9 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-18 |
+| Cập nhật | 2026-12-01 |
 
 ## 1. Purpose and scope {#adr-scope}
 
@@ -57,6 +57,7 @@
 | PP-ADR-019 | Hành lang can thiệp cập nhật bất đối xứng khi biên nhảy |
 | PP-ADR-020 | Dời 10 cm khi một xe lớn, hai xe lớn giữ cân bằng khoảng hở |
 | PP-ADR-021 | LKA, ELK chặn đà trôi rồi về tâm chậm |
+| PP-ADR-022 | Ước lượng chung vị trí, hướng và độ cong của đường |
 
 ## 5. Các quyết định {#adr-decisions}
 
@@ -270,6 +271,16 @@
 | Hệ quả | Được: xe không vượt tâm, chặn đà vẫn nhanh. Mất: thời gian tới COMPLETED dài hơn khoảng 1–2 s, target 081, 082 xấu đi; thêm `T_return` |
 | Liên quan | PP-SWR-085, 086, 088, 094; target 081, 082; PP-TS-026; Software Detailed Design mục 10 |
 
+### PP-ADR-022 Ước lượng chung vị trí, hướng và độ cong của đường {#adr-022}
+
+| Mục | Nội dung |
+|---|---|
+| Bối cảnh | Camera không thấy phần gần xe và phương sai c3 lớn: độ cong suy từ chuyển động của xe không phải độ cong của đường, xe lắc quanh tâm làn (PP-PR-118) |
+| Phương án | A) Lọc riêng κ(s), thêm r/v làm phép đo tại xe. B) Như A nhưng bỏ hoặc giảm trọng số r/v, hoặc thêm điểm neo. C) Ước lượng chung e, hướng, bias yaw rate và κ(s) |
+| Quyết định | C. Ego-motion chỉ dùng để dự báo |
+| Hệ quả | Được: chuyển động của xe không thành phép đo của đường. Mất: trạng thái 37 phần tử với hiệp phương sai đầy đủ; phải chọn vạch khi hai vạch tách nhau |
+| Liên quan | PP-TS-005, 028, 036; PP-SWR-050, 051, 100 đến 102, 123 đến 125; Software Detailed Design mục 8 |
+
 ## Revision history {#revision-history}
 
 | Phiên bản | Ngày | Nội dung |
@@ -277,3 +288,4 @@
 | 1.0–1.4 | 2026-11-10–2026-11-12 | Baseline BL1; bổ sung quyết định về C11, trạng thái ngang và pha LKA/ELK; điều chỉnh cách dời tâm (PP-ADR-008, 013–015). |
 | 1.5–1.7 | 2026-11-16–2026-11-18 | Điều chỉnh stitching và bắt đầu can thiệp (PP-TS-021, PP-PR-056, 062); quyết định tách hai planner, bám xe và hành lang can thiệp theo mentor (PP-ADR-016–020). |
 | 1.8 | 2026-11-18 | Thêm PP-ADR-021; PP-ADR-019: hành lang lọc nhiễu, biên dịch vào cần giữ `corridor_toward`. Lý do: PP-TS-026, PP-PR-071, 072 |
+| 1.9 | 2026-12-01 | Thêm PP-ADR-022 |

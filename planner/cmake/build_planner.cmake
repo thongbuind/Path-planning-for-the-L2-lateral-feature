@@ -42,6 +42,30 @@ add_custom_target(pp_build_info ALL
     VERBATIM)
 add_dependencies(pp_build_info pp_generate_calibration)
 
+# PP-TS-036: lựa chọn của T5, bỏ khi study được quyết định. Mặc định là bản hiện tại.
+set(PP_T5_YAW "always" CACHE STRING "When T5 measures road curvature with r/v: always, near_view or off")
+set_property(CACHE PP_T5_YAW PROPERTY STRINGS always near_view off)
+if(PP_T5_YAW STREQUAL "always")
+    add_compile_definitions(PP_T5_YAW_MODE=1)
+elseif(PP_T5_YAW STREQUAL "near_view")
+    add_compile_definitions(PP_T5_YAW_MODE=2)
+elseif(PP_T5_YAW STREQUAL "off")
+    add_compile_definitions(PP_T5_YAW_MODE=0)
+else()
+    message(FATAL_ERROR "PP_T5_YAW must be always, near_view or off, got '${PP_T5_YAW}'")
+endif()
+option(PP_T5_ANCHOR "T5 keeps y and y' at an anchor when the view starts ahead of the car" OFF)
+if(PP_T5_ANCHOR)
+    add_compile_definitions(PP_AB_ANCHOR=1)
+endif()
+
+option(PP_ROAD_ESTIMATOR "Joint road state estimator in place of T5 (PP-TS-036 V6)" ON)
+if(PP_ROAD_ESTIMATOR)
+    add_compile_definitions(PP_USE_ROAD_ESTIMATOR=1)
+else()
+    add_compile_definitions(PP_USE_ROAD_ESTIMATOR=0)
+endif()
+
 set(PP_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
                 -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef)
 
@@ -51,6 +75,7 @@ set(PP_CORE_SOURCES
     ${PP_PLANNER_DIR}/src/latency.c
     ${PP_PLANNER_DIR}/src/reference_line.c
     ${PP_PLANNER_DIR}/src/curvature.c
+    ${PP_PLANNER_DIR}/src/road_estimator.c
     ${PP_PLANNER_DIR}/src/stitching.c
     ${PP_PLANNER_DIR}/src/feasibility.c
     ${PP_PLANNER_DIR}/src/lateral_state.c
@@ -103,7 +128,8 @@ if(PP_BUILD_TESTS)
     enable_testing()
     set(PP_ALL_UNITS ${PP_LCC_UNITS} ${PP_LKAELK_UNITS} ${PP_CORE_SOURCES})
     list(REMOVE_DUPLICATES PP_ALL_UNITS)
-    foreach(name test_math test_latency test_reference_line test_curvature test_quintic test_output
+    foreach(name test_math test_latency test_reference_line test_road_estimator test_core_road test_curvature
+                 test_quintic test_output
                  test_stitching test_feasibility test_offset test_follow test_selection
                  test_intervention test_input_check test_version test_lcc_step test_lkaelk_step
                  test_t7_contract ${PP_PREVIEW_TEST})

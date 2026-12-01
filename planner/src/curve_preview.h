@@ -26,8 +26,10 @@ double pp_curve_preview_at(const pp_curve_preview_t *state, double distance_m);
 bool pp_curve_preview_may_support(double lateral_error, double kappa, double speed_mps,
                                   const pp_calibration_t *cal);
 
-/* Caller supplies a zero-filled array. Signed support is in m/s². */
+/* Caller supplies a zero-filled array. Signed support is in m/s². The floor stops at
+ * aysmax - epsilon_ay/2, as in pp_lcc, so the path can still stop an inward drift. */
 void pp_curve_preview_support(const pp_curve_preview_t *state, const pp_speed_profile_t *speed,
-                              const pp_ref_samples_t *samples, double assistance[PP_TRAJECTORY_POINTS]);
+                              const pp_ref_samples_t *samples, const pp_calibration_t *cal,
+                              double assistance[PP_TRAJECTORY_POINTS]);
 
 #endif

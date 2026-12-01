@@ -401,6 +401,327 @@ static void test_inferred_centre_uses_remembered_offsets(void)
     PP_CHECK(!ref.valid);
 }
 
+/* Khoảng cách đã nhớ chỉ dùng cho đúng biên đã đo. */
+static void test_inference_forgets_another_boundary(void)
+{
+    const int confirm = (int)lround((double)pp_calibration.T_confirm / DT);
+    /* Biên mất quá T_confirm, rồi một biên khác hiện ra ở cùng vị trí trong message. */
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_reference_memory_reset(&mem);
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    lane.boundary[PP_EDGE_LEFT] = line_at(1.9, 0.0, 0.0);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    pp_lane_empty(&lane);
+    for (int i = 0; i < (confirm + 2); i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    lane.boundary[PP_EDGE_LEFT] = line_at(9.9, 0.0, 0.0);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    PP_CHECK(!ref.valid);
+
+    /* Biên nhảy sang chỗ khác và được xác nhận sau T_confirm, trong lúc không có vạch làn mình. */
+    pp_reference_memory_reset(&mem);
+    lane = two_lines(3.5, 0.0);
+    lane.boundary[PP_EDGE_LEFT] = line_at(1.9, 0.0, 0.0);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    pp_lane_empty(&lane);
+    lane.boundary[PP_EDGE_LEFT] = line_at(9.9, 0.0, 0.0);
+    for (int i = 0; i < (3 * confirm); i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(!ref.valid || (fabs(ref.centre.c[0]) < 1e-9));
+    }
+    PP_CHECK(!ref.valid);
+
+    /* Có lại vạch làn mình thì học lại khoảng cách của biên mới. */
+    lane = two_lines(3.5, 0.0);
+    lane.boundary[PP_EDGE_LEFT] = line_at(9.9, 0.0, 0.0);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    lane.boundary[PP_LINE_L1].present = false;
+    lane.boundary[PP_LINE_R1].present = false;
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    PP_CHECK(ref.valid && ref.inferred && !ref.coasting);
+    PP_CHECK_NEAR(ref.centre.c[0], 0.0, 1e-9);
+}
+
+static void set_flare(pp_boundary_t *b, size_t side, double c1, double c2, double sigma_c2)
+{
+    const double sign = (side == 0U) ? 1.0 : -1.0;
+    b->poly.c[1] = sign * c1;
+    b->poly.c[2] = sign * c2;
+    b->variance[1] = 0.02 * 0.02;
+    b->variance[2] = sigma_c2 * sigma_c2;
+}
+
+#if PP_USE_ROAD_ESTIMATOR
+/* Cờ loe chỉ tắt khi có đủ bằng chứng, và luôn tắt được (PP-PR-122). */
+static void test_flare_flag_needs_evidence_to_clear(size_t side)
+{
+    const size_t own = (side == 0U) ? PP_LINE_L1 : PP_LINE_R1;
+    const size_t other = (side == 0U) ? PP_LINE_R1 : PP_LINE_L1;
+    const int confirm = (int)lround((double)pp_calibration.T_confirm / DT);
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_reference_memory_reset(&mem);
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    for (int i = 0; i < 4; i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    /* Hai vạch cùng thấy: vạch này loe, đường theo vạch kia. */
+    set_flare(&lane.boundary[own], side, -0.03, 0.0025, 0.0003);
+    for (int i = 0; i < confirm; i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    PP_CHECK(ref.line_flaring[side] && !ref.line_flaring[1U - side]);
+    PP_CHECK_NEAR(ref.centre.c[2], 0.0, 1e-9);
+
+    /* Chỉ còn vạch loe: vài frame tầm ngắn nhiễu to không phải bằng chứng là hết loe. */
+    lane.boundary[other].present = false;
+    for (int i = 0; i < 4; i++) {
+        set_flare(&lane.boundary[own], side, -0.01, 0.0, 0.0013);
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.flare_hold && ref.line_flaring[side]);
+        PP_CHECK_NEAR(ref.centre.c[2], 0.0, 1e-9);
+    }
+    /* Vạch thật sự thẳng lại thì cờ tắt. */
+    set_flare(&lane.boundary[own], side, 0.0, 0.0, 0.0003);
+    for (int i = 0; i < (3 * confirm); i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    PP_CHECK(ref.valid && !ref.flare_hold && !ref.line_flaring[side]);
+
+    /* Một frame nhiễu vượt ngưỡng bật cờ: các frame sau cùng mức nhiễu tắt cờ trong 0,5 s. */
+    set_flare(&lane.boundary[own], side, -0.04, 0.0042, 0.001);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    PP_CHECK(ref.line_flaring[side]);
+    set_flare(&lane.boundary[own], side, 0.0, 0.0, 0.001);
+    for (int i = 0; i < 20; i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    PP_CHECK(ref.valid && !ref.flare_hold && !ref.line_flaring[side]);
+}
+#endif
+
+#define HIDDEN_M (6.0)   /* Camera chỉ thấy từ đây tới SEEN_END_M. */
+#define SEEN_END_M (25.0)
+
+static void hide_near_view(pp_lane_at_t0_t *lane, double start)
+{
+    for (size_t i = PP_LINE_L1; i <= PP_LINE_R1; i++) {
+        lane->boundary[i].view_start = start;
+        lane->boundary[i].view_end = SEEN_END_M;
+    }
+}
+
+/* Cộng a P3(u) của đoạn [HIDDEN_M, SEEN_END_M]: nhỏ ở phần nhìn thấy, gấp 8 lần tại x = 0. */
+static void bend_unseen_part(pp_boundary_t *b, double a)
+{
+    const double m = 0.5 * (HIDDEN_M + SEEN_END_M);
+    const double h = 0.5 * (SEEN_END_M - HIDDEN_M);
+    const double c3 = 2.5 * a / (h * h * h);
+    const double c1 = -1.5 * a / h;
+    b->poly.c[0] += (-c3 * m * m * m) - (c1 * m);
+    b->poly.c[1] += (3.0 * c3 * m * m) + c1;
+    b->poly.c[2] += -3.0 * c3 * m;
+    b->poly.c[3] += c3;
+}
+
+/* Hai frame khớp nhau ở chỗ camera thấy thì phần ngoại suy tới xe không làm vạch bị loại. Phần này
+ * cong vào trong nên không liên quan tới cờ loe. */
+static void test_lines_are_compared_where_they_are_seen(size_t side)
+{
+    const size_t own = (side == 0U) ? PP_LINE_L1 : PP_LINE_R1;
+    const double bend = (side == 0U) ? 0.05 : -0.05;
+    for (uint32_t i = 0U; i < 2U; i++) {
+        const bool hidden = i == 0U;
+        pp_reference_memory_t mem;
+        pp_reference_line_t ref;
+        pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+        hide_near_view(&lane, hidden ? HIDDEN_M : 0.0);
+        pp_reference_memory_reset(&mem);
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        bend_unseen_part(&lane.boundary[own], bend);
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && !ref.coasting && !ref.flare_hold);
+        PP_CHECK(ref.line_rejected[side] == !hidden);
+        PP_CHECK(!ref.line_rejected[1U - side]);
+
+        /* Vạch thật sự nhảy ở phần nhìn thấy thì vẫn bị loại. */
+        lane.boundary[own].poly.c[0] -= 12.0 * bend;
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.line_rejected[side] && !ref.line_rejected[1U - side]);
+    }
+}
+
+/* Dạng loe chỉ có ở phần ngoại suy không phải vạch loe. */
+static void test_flare_is_judged_where_the_line_is_seen(size_t side)
+{
+    const size_t own = (side == 0U) ? PP_LINE_L1 : PP_LINE_R1;
+    const double sign = (side == 0U) ? 1.0 : -1.0;
+    for (uint32_t i = 0U; i < 3U; i++) {
+        const bool hidden = i != 1U;
+        const bool real = i == 2U;
+        pp_reference_memory_t mem;
+        pp_reference_line_t ref;
+        pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+        hide_near_view(&lane, hidden ? HIDDEN_M : 0.0);
+        pp_reference_memory_reset(&mem);
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        if (real) {
+            set_flare(&lane.boundary[own], side, -0.05, 0.0025, 0.0001);
+        } else {
+            /* c2 = 0,003 tại x = 0 nhưng chỉ còn 0,001 tại HIDDEN_M. Vạch tách ra ngoài 0,06 m tại
+             * 13,5 m. */
+            set_flare(&lane.boundary[own], side, -0.016, 0.003, 0.0001);
+            lane.boundary[own].poly.c[3] = -sign * 0.000111;
+            lane.boundary[own].view_end = 13.5;
+        }
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.line_flaring[side] == (real || !hidden));
+        PP_CHECK(!ref.line_flaring[1U - side]);
+    }
+}
+
+/* Đường bắt đầu cong ở cuối tầm nhìn. Cubic khớp cho đầu gần của vạch ngoài cua độ cong hướng ra
+ * ngoài, dù cả vạch đi vào trong. */
+static void test_bend_ahead_is_not_a_flare(size_t side)
+{
+    /* Khớp cubic trên 6-25 m của đường thẳng tới 16 m rồi vào clothoid dài 15 m tới R = 25 m. */
+    static const double BEND[PP_CUBIC_TERMS] = {-0.330134, 0.0891986, -0.00748071, 0.000196833};
+    const size_t own = (side == 0U) ? PP_LINE_L1 : PP_LINE_R1;
+    const size_t other = (side == 0U) ? PP_LINE_R1 : PP_LINE_L1;
+    const double inward = (side == 0U) ? -1.0 : 1.0;
+    pp_lane_at_t0_t straight = two_lines(3.5, 0.0);
+    hide_near_view(&straight, HIDDEN_M);
+    pp_lane_at_t0_t lane = straight;
+    lane.boundary[other].present = false;
+    for (size_t k = 0U; k < PP_CUBIC_TERMS; k++) {
+        lane.boundary[own].poly.c[k] += inward * BEND[k];
+    }
+    for (int predicted = 0; predicted <= PP_USE_ROAD_ESTIMATOR; predicted++) {
+        pp_reference_memory_t mem;
+        pp_reference_line_t ref;
+        pp_reference_memory_reset(&mem);
+        pp_reference_line_update(&mem, &straight, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+#if PP_USE_ROAD_ESTIMATOR
+        pp_boundary_t *b = &lane.boundary[own];
+        b->road_diff_valid = predicted == 1;
+        for (size_t k = 0U; k < PP_CUBIC_TERMS; k++) {
+            b->road_diff.c[k] = inward * BEND[k];
+        }
+#endif
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(!ref.line_flaring[side]);
+        PP_CHECK(!mem.flaring[side]);
+    }
+}
+
+/* Chỉ còn vạch loe thì giữ đường cũ tới khi đi hết đoạn đã quan sát, rồi COAST. Sau đó vạch loe đứng
+ * một mình không được dùng để dựng lại làn. */
+static void test_flare_hold_ends_with_the_seen_road(size_t side)
+{
+    const size_t own = (side == 0U) ? PP_LINE_L1 : PP_LINE_R1;
+    const size_t other = (side == 0U) ? PP_LINE_R1 : PP_LINE_L1;
+    const int coast = (int)lround((double)pp_calibration.T_coast / DT);
+    const pp_motion_t forward = {0.25, 0.0, 0.0};
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    lane.boundary[PP_LINE_L1].view_end = SEEN_END_M;
+    lane.boundary[PP_LINE_R1].view_end = SEEN_END_M;
+    pp_reference_memory_reset(&mem);
+    pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+    const pp_boundary_t straight = lane.boundary[own];
+    const pp_boundary_t opposite = lane.boundary[other];
+    set_flare(&lane.boundary[own], side, -0.03, 0.0025, 0.0003);
+    lane.boundary[other].present = false;
+
+    const int seen = (int)lround(SEEN_END_M / forward.dx);
+    for (int i = 1; i < seen; i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.flare_hold && !ref.coasting);
+    }
+    const pp_reference_memory_t held = mem;
+    const pp_lane_at_t0_t flared = lane;
+    for (int i = 0; i < (coast / 2); i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    pp_lane_empty(&lane);
+    for (int i = 0; i < coast; i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.coasting);
+    }
+    pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+    PP_CHECK(!ref.valid);
+    mem = held;
+    lane = flared;
+
+    for (int i = 0; i < coast; i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.coasting && !ref.flare_hold);
+        PP_CHECK_NEAR(ref.centre.c[2], 0.0, 1e-9);
+    }
+    for (int i = 0; i < (2 * coast); i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(!ref.valid);
+    }
+
+    /* Thấy lại cả hai vạch song song thì có làn lại ngay. */
+    const pp_reference_memory_t lost = mem;
+    lane.boundary[own] = straight;
+    lane.boundary[other] = opposite;
+    for (int i = 0; i <= coast; i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    PP_CHECK(ref.valid && !ref.coasting && !ref.flare_hold);
+
+    /* Vạch loe mất hẳn rồi hiện lại thì là vạch mới. */
+    mem = lost;
+    lane.boundary[own].present = false;
+    lane.boundary[other].present = false;
+    for (int i = 0; i <= (coast + 1); i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    PP_CHECK(!ref.valid);
+    lane.boundary[own] = straight;
+    pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+    PP_CHECK(ref.valid && !ref.coasting && !ref.flare_hold);
+}
+
+/* Vạch loe đứng một mình nhưng biên ngoài bên kia vẫn đủ tin: hết đoạn đã quan sát thì theo biên đó,
+ * và đo lại từng chu kỳ chứ không giữ tâm suy cũ. */
+static void test_outer_boundary_replaces_an_expired_hold(size_t side)
+{
+    const size_t own = (side == 0U) ? PP_LINE_L1 : PP_LINE_R1;
+    const size_t other = (side == 0U) ? PP_LINE_R1 : PP_LINE_L1;
+    const size_t edge = (side == 0U) ? PP_EDGE_RIGHT : PP_EDGE_LEFT;
+    const double sign = (side == 0U) ? 1.0 : -1.0;
+    const pp_motion_t forward = {0.25, 0.0, 0.0};
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    lane.boundary[PP_LINE_L1].view_end = SEEN_END_M;
+    lane.boundary[PP_LINE_R1].view_end = SEEN_END_M;
+    lane.boundary[edge] = line_at(-sign * 5.0, 0.0, 0.0);
+    pp_reference_memory_reset(&mem);
+    for (int i = 0; i < 4; i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    }
+    set_flare(&lane.boundary[own], side, -0.03, 0.0025, 0.0003);
+    lane.boundary[other].present = false;
+    const int seen = (int)lround(SEEN_END_M / forward.dx);
+    for (int i = 1; i < seen; i++) {
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.flare_hold);
+    }
+    for (int i = 0; i < 20; i++) {
+        lane.boundary[edge].poly.c[0] = -sign * (5.0 + (0.002 * (double)i));
+        pp_reference_line_update(&mem, &lane, &forward, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.inferred && !ref.flare_hold && !ref.coasting);
+        PP_CHECK_NEAR(ref.centre.c[0], -sign * 0.002 * (double)i, 1e-6);
+    }
+}
+
 static void test_rejected_ego_line_coasts_before_inference(void)
 {
     /* PP-PR-052 phân biệt vạch bị loại tạm vì nhiễu với vạch đã LOST. */
@@ -609,6 +930,61 @@ static void test_coast_ends_after_t_coast(void)
     PP_CHECK(!ref.valid);
 }
 
+/* Vạch phải đủ tin nhưng mỗi frame một chỗ, nên không bao giờ được nhận. */
+static void one_unusable_line(pp_lane_at_t0_t *lane, int i)
+{
+    *lane = two_lines(3.5, 0.0);
+    lane->boundary[PP_LINE_L1].present = false;
+    lane->boundary[PP_LINE_R1].poly.c[0] = -1.75 - 0.6 - (0.6 * (double)(i % 2));
+}
+
+/* Biên đủ tin nhưng không dùng được rồi mất hẳn: T_coast tính từ lúc mất biên cuối (PP-SWR-124). */
+static void test_coast_is_counted_from_the_last_boundary(int unusable)
+{
+    const int coast = (int)lround((double)pp_calibration.T_coast / DT);
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    pp_reference_memory_reset(&mem);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    for (int i = 0; i < unusable; i++) {
+        one_unusable_line(&lane, i);
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.coasting);
+    }
+    pp_lane_empty(&lane);
+    for (int i = 0; i < coast; i++) {
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(ref.valid && ref.coasting);
+    }
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    PP_CHECK(!ref.valid);
+}
+
+/* Biên không dùng được mà chập chờn không kéo dài đường cũ quá 2 T_coast. */
+static void test_flickering_boundary_does_not_extend_coast(int gap)
+{
+    const int coast = (int)lround((double)pp_calibration.T_coast / DT);
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    int held = 0;
+    pp_reference_memory_reset(&mem);
+    pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+    for (int i = 0; i < (4 * coast); i++) {
+        if ((i % (gap + 1)) == 0) {
+            one_unusable_line(&lane, i / (gap + 1));
+        } else {
+            pp_lane_empty(&lane);
+        }
+        pp_reference_line_update(&mem, &lane, &STILL, &pp_calibration, 1.9, 0.0, DT, &ref);
+        PP_CHECK(!ref.valid || ref.coasting);
+        held += ref.valid ? 1 : 0;
+    }
+    PP_CHECK(!ref.valid);
+    PP_CHECK((held >= coast) && (held <= (2 * coast)));
+}
+
 static void test_return_after_a_long_fault_is_taken_at_once(void)
 {
     const pp_motion_t forward = {0.625, 0.0, 0.0};
@@ -678,8 +1054,30 @@ static void test_width_outside_the_odd_keeps_the_stable_line(void)
     PP_CHECK_NEAR(ref.centre.c[0], 0.0, 1e-9);
 }
 
+static void test_distant_single_marking_does_not_extrapolate_cubic_to_ego(void)
+{
+    pp_reference_memory_t mem;
+    pp_reference_line_t ref;
+    pp_reference_memory_reset(&mem);
+    pp_lane_at_t0_t lane = two_lines(3.5, 0.0);
+    pp_reference_line_update(&mem, &lane, NULL, &pp_calibration, 1.9, 2.9, DT, &ref);
+    PP_CHECK(ref.valid);
+
+    lane.boundary[PP_LINE_R1] = (pp_boundary_t){0};
+    lane.boundary[PP_LINE_L1] = line_at(5.75, -0.4, 0.01);
+    lane.boundary[PP_LINE_L1].view_start = 15.0;
+    lane.boundary[PP_LINE_L1].view_end = 25.0;
+    pp_reference_line_update(&mem, &lane, NULL, &pp_calibration, 1.9, 2.9, DT, &ref);
+    PP_CHECK(ref.valid && ref.tangent_extension);
+    PP_CHECK_NEAR(ref.centre.c[0], 0.0, 1e-12);
+    PP_CHECK_NEAR(ref.centre.c[1], 0.0, 1e-12);
+    PP_CHECK_NEAR(ref.centre.c[2], 0.0, 1e-12);
+    PP_CHECK_NEAR(ref.view_end, 25.0, 1e-12);
+}
+
 int main(void)
 {
+    test_distant_single_marking_does_not_extrapolate_cubic_to_ego();
     test_wrong_slots_need_two_matching_markings(3.5);
     test_wrong_slots_need_two_matching_markings(-3.5);
     test_crossed_marking_changes_slot(PP_SIDE_LEFT);
@@ -703,6 +1101,28 @@ int main(void)
     test_persistent_outer_alias_keeps_ego_lane(1U);
     test_inferred_centre_uses_remembered_offsets();
     test_inference_needs_a_known_boundary();
+    test_inference_forgets_another_boundary();
+#if PP_USE_ROAD_ESTIMATOR
+    test_flare_flag_needs_evidence_to_clear(0U);
+    test_flare_flag_needs_evidence_to_clear(1U);
+#endif
+    test_lines_are_compared_where_they_are_seen(0U);
+    test_lines_are_compared_where_they_are_seen(1U);
+    test_flare_is_judged_where_the_line_is_seen(0U);
+    test_flare_is_judged_where_the_line_is_seen(1U);
+    test_bend_ahead_is_not_a_flare(0U);
+    test_bend_ahead_is_not_a_flare(1U);
+    test_flare_hold_ends_with_the_seen_road(0U);
+    test_flare_hold_ends_with_the_seen_road(1U);
+    test_outer_boundary_replaces_an_expired_hold(0U);
+    test_outer_boundary_replaces_an_expired_hold(1U);
+    for (int unusable = 0; unusable < (int)lround((double)pp_calibration.T_coast / DT);
+         unusable += 13) {
+        test_coast_is_counted_from_the_last_boundary(unusable);
+    }
+    for (int gap = 1; gap < (int)lround((double)pp_calibration.T_coast / DT); gap += 6) {
+        test_flickering_boundary_does_not_extend_coast(gap);
+    }
     test_rejected_ego_line_coasts_before_inference();
     test_width_memory_filters_and_rejects();
     test_width_outside_the_odd_keeps_the_stable_line();

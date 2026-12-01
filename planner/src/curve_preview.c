@@ -152,11 +152,13 @@ bool pp_curve_preview_may_support(double lateral_error, double kappa, double spe
 }
 
 void pp_curve_preview_support(const pp_curve_preview_t *state, const pp_speed_profile_t *speed,
-                              const pp_ref_samples_t *samples, double assistance[PP_TRAJECTORY_POINTS])
+                              const pp_ref_samples_t *samples, const pp_calibration_t *cal,
+                              double assistance[PP_TRAJECTORY_POINTS])
 {
+    const double cap = PP_AYSMAX - (0.5 * (double)cal->epsilon_ay);
     for (unsigned k = 0U; k < PP_TRAJECTORY_POINTS && samples->in_view[k]; ++k) {
         const double need = pp_curve_preview_at(state, speed->s[k]) * speed->v[k] * speed->v[k];
-        assistance[k] = copysign(pp_clamp(2.0 * fabs(need) - PP_AYSMAX, 0.0, PP_AYSMAX), need);
+        assistance[k] = copysign(pp_clamp(2.0 * fabs(need) - PP_AYSMAX, 0.0, cap), need);
     }
     /* Work backwards to allow enough time to reach the requested assistance under the jerk limit. */
     for (unsigned k = PP_TRAJECTORY_POINTS - 1U; k > 0U; --k) {

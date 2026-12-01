@@ -43,6 +43,12 @@ typedef struct {
     double width;
     pp_boundary_memory_t line[2];
     bool outer_alias[2];
+    bool flaring[2];
+    bool flare_seen[2];      /* Kết quả so gần nhất, giữ khi không còn đường để so. */
+#if PP_USE_ROAD_ESTIMATOR
+    double flare_sum[2];     /* Tổng độ lệch c2 theo trọng số 1/variance, quên dần theo T_confirm. */
+    double flare_weight[2];
+#endif
     pp_outer_boundary_memory_t outer[PP_OUTER_BOUNDARIES];
     bool ref_valid;
     bool ref_inferred;  /* COAST giữ nguồn và điều kiện hợp lệ của tâm làn cuối. */
@@ -50,10 +56,11 @@ typedef struct {
     double ref_width;
     double ref_view_start;
     double ref_view_end;
-    double coast_s;
+    double coast_s;  /* Từ lần cuối có đường không phải COAST. */
+    double lost_s;   /* Từ lúc lane model không còn biên đủ tin nào. */
 } pp_reference_memory_t;
 
-/* Node origin ở chân đường vuông góc từ base_link, ứng với s = 0. */
+/* Node origin ở chân đường vuông góc từ base_link, ứng với s = 0. x phải tăng theo s. */
 #define PP_REF_STEP_M (2.0)
 #define PP_REF_BACK_M (80.0)
 #define PP_REF_NODES (120U)
@@ -82,10 +89,25 @@ typedef struct {
     bool inferred;
     bool lane_too_narrow;
     bool coasting;
+    bool flare_hold;
+    bool tangent_extension;
     bool line_rejected[2];
     double var_c2;
     double var_c3;
+    /* Cho bộ ước lượng đường (PP-TS-036): vạch T2 tin, kể cả vạch bị bỏ vì loe; cờ loe; vạch vừa
+     * được nhận ở vị trí mới; phương sai của tâm suy từ biên ngoài. */
+    bool line_ok[2];
+    bool line_flaring[2];
+    bool line_changed;
+    double var_c0;
+    double var_c1;
 } pp_reference_line_t;
+
+/* Khoảng cách giữa hai vạch tại x, đo vuông góc với hướng trung bình của chúng. */
+double pp_line_gap(const pp_boundary_t *left, const pp_boundary_t *right, double x);
+
+/* Hai vạch cong như nhau tại x. */
+bool pp_lines_parallel(const pp_boundary_t *left, const pp_boundary_t *right, double x);
 
 void pp_reference_memory_reset(pp_reference_memory_t *mem);
 
