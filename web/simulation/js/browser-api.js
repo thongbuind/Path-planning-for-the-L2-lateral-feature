@@ -16,6 +16,7 @@
   let worker = null;
   let workerState = { phase: 'idle', text: 'Đang chuẩn bị WASM runtime…', ready: false, error: null };
   let workerCatalog = null;
+  let catalogWaiters = [];
   let readyResolve = null;
   let readyReject = null;
   const readyPromise = new Promise((res, rej) => {
@@ -36,10 +37,18 @@
       if (msg.kind === 'status') {
         notifyStatus(msg.phase, msg.text);
       } else if (msg.kind === 'ready') {
-        workerCatalog = msg.catalog;
+        if (msg.catalog) workerCatalog = msg.catalog;
         workerState.ready = true;
+        workerState.ppVersion = msg.ppVersion || null;
         notifyStatus('ready', 'WASM planner sẵn sàng');
         readyResolve(msg);
+      } else if (msg.kind === 'catalog_result') {
+        workerCatalog = msg.catalog;
+        const waiters = catalogWaiters.splice(0);
+        waiters.forEach((w) => w.resolve(msg.catalog));
+      } else if (msg.kind === 'catalog_error') {
+        const waiters = catalogWaiters.splice(0);
+        waiters.forEach((w) => w.reject(new Error(msg.message)));
       } else if (msg.kind === 'init_error') {
         workerState.error = msg.message;
         notifyStatus('error', 'Lỗi nạp WASM: ' + msg.message);
@@ -276,11 +285,17 @@
       const resp = await fetch(withTag('wasm/catalog.json'));
       if (resp.ok) {
         const cat = await resp.json();
+        workerCatalog = cat;
         return jsonResponse(200, cat);
       }
     } catch (_e) { /* fallback to worker */ }
-    const info = await readyPromise;
-    return jsonResponse(200, info.catalog);
+    await readyPromise;
+    if (workerCatalog) return jsonResponse(200, workerCatalog);
+    const cat = await new Promise((resolve, reject) => {
+      catalogWaiters.push({ resolve, reject });
+      ensureWorker().postMessage({ cmd: 'catalog' });
+    });
+    return jsonResponse(200, cat);
   }
 
   function streamEvents(rec, afterSeq, signal) {
@@ -397,4 +412,7 @@
     if (path === 'campaigns' && method === 'GET') return jsonResponse(200, { campaigns: [], max_runs: 0 });
     return jsonResponse(501, { error: 'Tính năng này cần Workbench cục bộ (python3 -m workbench.server).' });
   };
+
+  // Bắt đầu nạp Pyodide + WASM ngay khi mở trang, trước cả khi người dùng chọn kịch bản.
+  ensureWorker();
 })();

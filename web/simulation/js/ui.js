@@ -387,8 +387,14 @@
     $('screen').classList.toggle('idle', p === 'idle' || p === 'connecting' || p === 'error' || !d || !d.n);
     const staticSt = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
     const waitMsg = staticSt && !staticSt.ready ? staticSt.text : 'Đang khởi động simulator và nạp planner…';
-    $('screen-msg').textContent = p === 'connecting' ? waitMsg : p === 'error' ? S.err :
-      'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. ' + (staticSt ? 'Planner C thật chạy trong trình duyệt (WASM).' : 'Planner thật chạy theo thời gian thực trên máy này.');
+    const idleMsg = !staticSt
+      ? 'Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner. Planner thật chạy theo thời gian thực trên máy này.'
+      : staticSt.error
+        ? 'Lỗi nạp WASM: ' + staticSt.error
+        : staticSt.ready
+          ? 'Planner WASM đã sẵn sàng. Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner.'
+          : 'Đang nạp sẵn planner WASM ngầm — bạn có thể chọn kịch bản ngay lúc này.';
+    $('screen-msg').textContent = p === 'connecting' ? waitMsg : p === 'error' ? S.err : idleMsg;
     setRunState();
     refreshPill();
     S.dirty = true;
@@ -402,6 +408,9 @@
     const txt = {
       idle: () => {
         const sc = S.cat && S.cat.scenarios.find((x) => x.id === S.sel.scen);
+        if (staticSt && !staticSt.ready) {
+          return staticSt.error ? ('Lỗi nạp WASM: ' + staticSt.error) : (staticSt.text + (sc ? ' · đã nạp danh mục' : ''));
+        }
         const nf = Object.keys(S.sel.faults).length;
         return sc ? `Sẵn sàng: ${sc.code}, ${nf ? nf + ' lỗi' : 'không lỗi'}, ${S.sel.veh}` : 'Đang kết nối server…';
       },
@@ -1065,9 +1074,18 @@
   }
 
   window.addEventListener('pp-wasm-status', () => {
-    if (S.phase === 'connecting') {
+    if (S.phase === 'idle' || S.phase === 'connecting') {
       const st = window.PP_STATIC_STATUS ? window.PP_STATIC_STATUS() : null;
-      if (st) $('screen-msg').textContent = st.text;
+      if (st) {
+        if (S.phase === 'connecting') $('screen-msg').textContent = st.text;
+        else if (S.phase === 'idle') {
+          $('screen-msg').textContent = st.error
+            ? 'Lỗi nạp WASM: ' + st.error
+            : st.ready
+              ? 'Planner WASM đã sẵn sàng. Chọn tình huống và lỗi ở bên trái, rồi bấm Chạy planner.'
+              : 'Đang nạp sẵn planner WASM ngầm — bạn có thể chọn kịch bản ngay lúc này.';
+        }
+      }
       setRunState();
     }
   });

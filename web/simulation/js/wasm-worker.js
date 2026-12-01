@@ -107,7 +107,7 @@ async function initRuntime() {
     importScripts(PYODIDE_BASE + 'pyodide.js', withTag(new URL('pp_planner.js', wasmDir).href));
 
     const [py, mod, bundleBuf] = await Promise.all([
-      loadPyodide({ indexURL: PYODIDE_BASE }),
+      loadPyodide({ indexURL: PYODIDE_BASE, packages: ['numpy', 'pyyaml'] }),
       createPpPlanner({ locateFile: (f) => withTag(new URL(f, wasmDir).href) }),
       fetch(withTag(new URL('py-bundle.zip', wasmDir).href)).then((r) => {
         if (!r.ok) throw new Error('Không tải được py-bundle.zip (HTTP ' + r.status + ')');
@@ -118,14 +118,11 @@ async function initRuntime() {
     pyodide = py;
     ppMod = mod;
 
-    postStatus('loading', 'Đang nạp thư viện numpy và pyyaml…');
-    await pyodide.loadPackage(['numpy', 'pyyaml']);
-
-    postStatus('loading', 'Đang giải nén simulator và khởi tạo planner WASM…');
+    postStatus('loading', 'Đang khởi tạo simulator và planner WASM…');
     pyodide.unpackArchive(bundleBuf, 'zip', { extractDir: '/app' });
     pyodide.registerJsModule('pp_wasm_js', createWasmBackend(ppMod));
 
-    const infoJson = pyodide.runPython(`
+    const ppVersion = pyodide.runPython(`
 import json, sys
 if '/app' not in sys.path:
     sys.path.insert(0, '/app')
@@ -135,6 +132,13 @@ import pp_wasm_js
 from adapters.sil.wasm_planner import WasmPlannerLibraries
 _WASM_PLANNER = WasmPlannerLibraries(pp_wasm_js)
 _SESSIONS = {}
+
+# Nạp sẵn các module mô phỏng và đánh giá ngay khi khởi động ngầm để bấm Chạy là chạy ngay.
+from eval import case as _pre_case, differential as _pre_diff, live as _pre_live, metrics as _pre_metrics  # noqa: F401
+from sim import harness as _pre_harness  # noqa: F401
+
+def _build_catalog():
+    return json.dumps(build_catalog(_WASM_PLANNER), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 def _start_session(run_id, cfg_json):
     cfg = json.loads(cfg_json)
@@ -162,13 +166,10 @@ def _finish_session(run_id):
 def _drop_session(run_id):
     _SESSIONS.pop(run_id, None)
 
-json.dumps({
-    "ppVersion": _WASM_PLANNER.version(),
-    "catalog": build_catalog(_WASM_PLANNER),
-}, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+_WASM_PLANNER.version()
 `);
-    const info = JSON.parse(infoJson);
     pyFns = {
+      catalog: pyodide.globals.get('_build_catalog'),
       start: pyodide.globals.get('_start_session'),
       step: pyodide.globals.get('_step_session'),
       laneView: pyodide.globals.get('_set_lane_view'),
@@ -176,8 +177,8 @@ json.dumps({
       drop: pyodide.globals.get('_drop_session'),
     };
     postStatus('ready', 'WASM planner sẵn sàng');
-    self.postMessage({ kind: 'ready', ppVersion: info.ppVersion, catalog: info.catalog });
-    return info;
+    self.postMessage({ kind: 'ready', ppVersion });
+    return { ppVersion };
   })();
   return readyPromise;
 }
@@ -299,6 +300,16 @@ self.onmessage = async (ev) => {
       postStatus('error', 'Lỗi nạp WASM runtime: ' + (err.message || err));
       self.postMessage({ kind: 'init_error', message: err.message || String(err) });
     });
+    return;
+  }
+  if (msg.cmd === 'catalog') {
+    initRuntime()
+      .then(() => {
+        self.postMessage({ kind: 'catalog_result', catalog: JSON.parse(pyFns.catalog()) });
+      })
+      .catch((err) => {
+        self.postMessage({ kind: 'catalog_error', message: err.message || String(err) });
+      });
     return;
   }
   if (msg.cmd === 'start') {

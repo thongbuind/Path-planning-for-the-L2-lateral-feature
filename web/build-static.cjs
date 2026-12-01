@@ -29,6 +29,7 @@ try {
   if (process.env.SPEC_WEB_REQUIRE_WASM === "1" && !hasWasm) {
     throw new Error("Thiếu pp_planner.js/pp_planner.wasm trong " + wasmDir);
   }
+  let wasmTag = "";
   if (hasWasm) {
     const simDest = path.join(staging, "simulation");
     fs.cpSync(path.join(site, "simulation"), simDest, {
@@ -51,10 +52,16 @@ try {
     ]) {
       hash.update(fs.readFileSync(p));
     }
-    const wasmTag = hash.digest("hex").slice(0, 10);
+    wasmTag = hash.digest("hex").slice(0, 10);
+    const preloadTags = [
+      `<link rel="preload" as="script" href="wasm/pp_planner.js?v=${wasmTag}">`,
+      `<link rel="preload" as="fetch" crossorigin href="wasm/pp_planner.wasm?v=${wasmTag}">`,
+      `<link rel="preload" as="fetch" crossorigin href="wasm/py-bundle.zip?v=${wasmTag}">`,
+    ].join("\n");
     const simHtmlPath = path.join(simDest, "index.html");
     const simHtml = fs.readFileSync(simHtmlPath, "utf8")
       .replace("<html ", '<html data-static data-build="' + wasmTag + '" ')
+      .replace("</head>", preloadTags + "\n</head>")
       .replace('src="js/browser-api.js"', 'src="js/browser-api.js?v=' + wasmTag + '"');
     fs.writeFileSync(simHtmlPath, simHtml);
   } else {
@@ -63,9 +70,26 @@ try {
   }
   fs.copyFileSync(path.join(docs, "en", "versions.json"), path.join(staging, "en", "versions.json"));
   for (const file of ["index.html", "report.html", "home/index.html", "technical-documents/index.html", "benchmark/index.html", "path-planner/index.html"]) {
-    const html = fs.readFileSync(path.join(site, file), "utf8")
+    let html = fs.readFileSync(path.join(site, file), "utf8")
       .replace("<html ", "<html data-static ")
       .replace('<meta name="github-repository" content="">', '<meta name="github-repository" content="' + repository + '">');
+    if (wasmTag && file !== "index.html" && file !== "report.html") {
+      const wasmBase = (file === "benchmark/index.html" ? "../" : "") + "simulation/wasm/";
+      const prefetchScript = `<script>
+window.addEventListener("load", function () {
+  if (navigator.connection && navigator.connection.saveData) return;
+  var run = window.requestIdleCallback || function (fn) { return setTimeout(fn, 900); };
+  run(function () {
+    ["${wasmBase}catalog.json?v=${wasmTag}", "${wasmBase}pp_planner.js?v=${wasmTag}", "${wasmBase}pp_planner.wasm?v=${wasmTag}", "${wasmBase}py-bundle.zip?v=${wasmTag}", "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js"].forEach(function (u) {
+      fetch(u, { mode: u.indexOf("https://") === 0 ? "cors" : "same-origin" }).catch(function () {});
+    });
+  });
+});
+</script>`;
+      html = html
+        .replace("</head>", '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n</head>')
+        .replace("</body>", prefetchScript + "\n</body>");
+    }
     const destination = path.join(staging, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, html);
