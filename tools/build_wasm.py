@@ -27,6 +27,7 @@ C_SOURCES = [
     "latency.c",
     "reference_line.c",
     "curvature.c",
+    "road_estimator.c",
     "stitching.c",
     "feasibility.c",
     "lateral_state.c",
@@ -43,6 +44,12 @@ C_SOURCES = [
     "intervention.c",
     "pp_lcc.c",
     "pp_lkaelk.c",
+]
+
+# Khớp mặc định của planner/cmake/build_planner.cmake (PP-TS-036 V6).
+COMPILE_DEFINES = [
+    "-DPP_USE_ROAD_ESTIMATOR=1",
+    "-DPP_T5_YAW_MODE=1",
 ]
 
 EXPORTED_FUNCTIONS = [
@@ -131,7 +138,7 @@ def build(out_dir: Path, check_c_only: bool = False) -> None:
             raise SystemExit("Không tìm thấy clang/cc để kiểm tra biên dịch C.")
         for src in sources:
             subprocess.run(
-                [cc, "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", *includes, src],
+                [cc, "-std=c11", "-fsyntax-only", "-Wall", "-Wextra", *COMPILE_DEFINES, *includes, src],
                 check=True,
             )
         print(f"Kiểm tra cú pháp C thành công ({len(sources)} tệp).")
@@ -150,6 +157,7 @@ def build(out_dir: Path, check_c_only: bool = False) -> None:
         emcc,
         "-O2",
         "-std=c11",
+        *COMPILE_DEFINES,
         *includes,
         *sources,
         "-lm",
