@@ -107,8 +107,13 @@ def _phi(leg):
     return atan2(-oy, -ox) - pi / 2
 
 
+def _fmt_float(v: float) -> str:
+    r = round(float(v), 10)
+    return repr(0.0 if r == 0.0 else r)
+
+
 def _el(parent, tag, **attrs):
-    return ET.SubElement(parent, tag, {k: (repr(float(v)) if isinstance(v, float) else str(v))
+    return ET.SubElement(parent, tag, {k: (_fmt_float(v) if isinstance(v, float) else str(v))
                                        for k, v in attrs.items()})
 
 

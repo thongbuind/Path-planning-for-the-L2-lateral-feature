@@ -6,7 +6,7 @@
       <successor elementType="junction" elementId="100" />
     </link>
     <planView>
-      <geometry s="0.0" x="0.0" y="-350.0" hdg="1.5707963267948966" length="331.0">
+      <geometry s="0.0" x="0.0" y="-350.0" hdg="1.5707963268" length="331.0">
         <line />
       </geometry>
     </planView>
@@ -76,88 +76,88 @@
       </object>
       <object id="1_3" name="curbReturn" type="barrier" s="331.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
-          <cornerLocal id="0" u="4.286263797015736e-16" v="-7.0" z="0.0" height="0.15" />
-          <cornerLocal id="1" u="0.4958996909857629" v="-7.010250899352387" z="0.0" height="0.15" />
-          <cornerLocal id="2" u="0.9909521456679866" v="-7.040986083919961" z="0.0" height="0.15" />
-          <cornerLocal id="3" u="1.4843115752321734" v="-7.092153043155459" z="0.0" height="0.15" />
-          <cornerLocal id="4" u="1.975135083368809" v="-7.163664359167331" z="0.0" height="0.15" />
-          <cornerLocal id="5" u="2.4625841063476135" v="-7.255397856071745" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="2.945825845689591" v="-7.367196808728034" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="3.424034690989265" v="-7.498870210500968" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="3.896393630456203" v="-7.650193099592384" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="4.362095646765963" v="-7.820906943384653" z="0.0" height="0.15" />
-          <cornerLocal id="10" u="4.820345095835635" v="-8.01072008013931" z="0.0" height="0.15" />
-          <cornerLocal id="11" u="5.270359066168447" v="-8.219308217296254" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="5.711368716444885" v="-8.446314985522132" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="6.142620589075217" v="-8.69135254756138" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="6.563377897469123" v="-8.954002260849657" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="6.972921784823261" v="-9.233815392757661" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="7.370552552276016" v="-9.530313887243278" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="7.755590854331291" v="-9.842991181602322" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="8.127378859508893" v="-10.171313071922421" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="8.485281374238571" v="-10.51471862576143" z="0.0" height="0.15" />
-          <cornerLocal id="20" u="8.828686928077582" v="-10.872621140491109" z="0.0" height="0.15" />
-          <cornerLocal id="21" u="9.157008818397678" v="-11.244409145668708" z="0.0" height="0.15" />
-          <cornerLocal id="22" u="9.469686112756722" v="-11.629447447723987" z="0.0" height="0.15" />
-          <cornerLocal id="23" u="9.76618460724234" v="-12.027078215176742" z="0.0" height="0.15" />
-          <cornerLocal id="24" u="10.045997739150344" v="-12.43662210253088" z="0.0" height="0.15" />
-          <cornerLocal id="25" u="10.30864745243862" v="-12.857379410924787" z="0.0" height="0.15" />
-          <cornerLocal id="26" u="10.55368501447787" v="-13.288631283555118" z="0.0" height="0.15" />
-          <cornerLocal id="27" u="10.780691782703748" v="-13.729640933831558" z="0.0" height="0.15" />
-          <cornerLocal id="28" u="10.989279919860689" v="-14.179654904164366" z="0.0" height="0.15" />
-          <cornerLocal id="29" u="11.179093056615349" v="-14.637904353234042" z="0.0" height="0.15" />
-          <cornerLocal id="30" u="11.349806900407618" v="-15.103606369543797" z="0.0" height="0.15" />
-          <cornerLocal id="31" u="11.501129789499034" v="-15.575965309010737" z="0.0" height="0.15" />
-          <cornerLocal id="32" u="11.632803191271966" v="-16.05417415431041" z="0.0" height="0.15" />
-          <cornerLocal id="33" u="11.744602143928256" v="-16.537415893652387" z="0.0" height="0.15" />
-          <cornerLocal id="34" u="11.83633564083267" v="-17.02486491663119" z="0.0" height="0.15" />
-          <cornerLocal id="35" u="11.907846956844542" v="-17.515688424767827" z="0.0" height="0.15" />
-          <cornerLocal id="36" u="11.95901391608004" v="-18.009047854332014" z="0.0" height="0.15" />
-          <cornerLocal id="37" u="11.989749100647614" v="-18.50410030901424" z="0.0" height="0.15" />
-          <cornerLocal id="38" u="12.000000000000002" v="-19.0" z="0.0" height="0.15" />
+          <cornerLocal id="0" u="0.0" v="-7.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.495899691" v="-7.0102508994" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="0.9909521457" v="-7.0409860839" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="1.4843115752" v="-7.0921530432" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="1.9751350834" v="-7.1636643592" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="2.4625841063" v="-7.2553978561" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="2.9458258457" v="-7.3671968087" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="3.424034691" v="-7.4988702105" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="3.8963936305" v="-7.6501930996" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.3620956468" v="-7.8209069434" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="4.8203450958" v="-8.0107200801" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="5.2703590662" v="-8.2193082173" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="5.7113687164" v="-8.4463149855" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="6.1426205891" v="-8.6913525476" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="6.5633778975" v="-8.9540022608" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="6.9729217848" v="-9.2338153928" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="7.3705525523" v="-9.5303138872" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="7.7555908543" v="-9.8429911816" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="8.1273788595" v="-10.1713130719" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="8.4852813742" v="-10.5147186258" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="8.8286869281" v="-10.8726211405" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="9.1570088184" v="-11.2444091457" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="9.4696861128" v="-11.6294474477" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="9.7661846072" v="-12.0270782152" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="10.0459977392" v="-12.4366221025" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="10.3086474524" v="-12.8573794109" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="10.5536850145" v="-13.2886312836" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="10.7806917827" v="-13.7296409338" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="10.9892799199" v="-14.1796549042" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="11.1790930566" v="-14.6379043532" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="11.3498069004" v="-15.1036063695" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="11.5011297895" v="-15.575965309" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="11.6328031913" v="-16.0541741543" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="11.7446021439" v="-16.5374158937" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="11.8363356408" v="-17.0248649166" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="11.9078469568" v="-17.5156884248" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="11.9590139161" v="-18.0090478543" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="11.9897491006" v="-18.504100309" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="12.0" v="-19.0" z="0.0" height="0.15" />
         </outline>
       </object>
       <object id="1_4" name="curbReturn" type="barrier" s="331.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
-          <cornerLocal id="0" u="-4.286263797015736e-16" v="7.0" z="0.0" height="0.15" />
-          <cornerLocal id="1" u="0.4958996909857585" v="7.010250899352387" z="0.0" height="0.15" />
-          <cornerLocal id="2" u="0.9909521456679893" v="7.040986083919961" z="0.0" height="0.15" />
-          <cornerLocal id="3" u="1.484311575232169" v="7.092153043155459" z="0.0" height="0.15" />
-          <cornerLocal id="4" u="1.9751350833688046" v="7.163664359167331" z="0.0" height="0.15" />
-          <cornerLocal id="5" u="2.4625841063476126" v="7.255397856071745" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="2.94582584568959" v="7.3671968087280355" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="3.4240346909892625" v="7.498870210500968" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="3.896393630456202" v="7.650193099592384" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="4.362095646765957" v="7.820906943384653" z="0.0" height="0.15" />
-          <cornerLocal id="10" u="4.820345095835633" v="8.010720080139311" z="0.0" height="0.15" />
-          <cornerLocal id="11" u="5.270359066168443" v="8.219308217296254" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="5.711368716444881" v="8.44631498552213" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="6.14262058907521" v="8.691352547561378" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="6.563377897469121" v="8.954002260849657" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="6.972921784823257" v="9.23381539275766" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="7.3705525522760125" v="9.530313887243278" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="7.755590854331289" v="9.842991181602322" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="8.127378859508893" v="10.171313071922421" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="8.48528137423857" v="10.514718625761429" z="0.0" height="0.15" />
-          <cornerLocal id="20" u="8.828686928077579" v="10.872621140491107" z="0.0" height="0.15" />
-          <cornerLocal id="21" u="9.157008818397678" v="11.244409145668708" z="0.0" height="0.15" />
-          <cornerLocal id="22" u="9.469686112756722" v="11.629447447723987" z="0.0" height="0.15" />
-          <cornerLocal id="23" u="9.766184607242339" v="12.02707821517674" z="0.0" height="0.15" />
-          <cornerLocal id="24" u="10.045997739150343" v="12.436622102530876" z="0.0" height="0.15" />
-          <cornerLocal id="25" u="10.30864745243862" v="12.857379410924786" z="0.0" height="0.15" />
-          <cornerLocal id="26" u="10.55368501447787" v="13.288631283555116" z="0.0" height="0.15" />
-          <cornerLocal id="27" u="10.780691782703746" v="13.729640933831556" z="0.0" height="0.15" />
-          <cornerLocal id="28" u="10.989279919860689" v="14.179654904164366" z="0.0" height="0.15" />
-          <cornerLocal id="29" u="11.179093056615345" v="14.637904353234038" z="0.0" height="0.15" />
-          <cornerLocal id="30" u="11.349806900407614" v="15.103606369543797" z="0.0" height="0.15" />
-          <cornerLocal id="31" u="11.50112978949903" v="15.575965309010737" z="0.0" height="0.15" />
-          <cornerLocal id="32" u="11.632803191271963" v="16.05417415431041" z="0.0" height="0.15" />
-          <cornerLocal id="33" u="11.744602143928253" v="16.537415893652387" z="0.0" height="0.15" />
-          <cornerLocal id="34" u="11.836335640832667" v="17.024864916631188" z="0.0" height="0.15" />
-          <cornerLocal id="35" u="11.907846956844539" v="17.515688424767827" z="0.0" height="0.15" />
-          <cornerLocal id="36" u="11.959013916080037" v="18.00904785433201" z="0.0" height="0.15" />
-          <cornerLocal id="37" u="11.989749100647611" v="18.50410030901424" z="0.0" height="0.15" />
-          <cornerLocal id="38" u="11.999999999999998" v="19.0" z="0.0" height="0.15" />
+          <cornerLocal id="0" u="0.0" v="7.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="0.495899691" v="7.0102508994" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="0.9909521457" v="7.0409860839" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="1.4843115752" v="7.0921530432" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="1.9751350834" v="7.1636643592" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="2.4625841063" v="7.2553978561" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="2.9458258457" v="7.3671968087" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="3.424034691" v="7.4988702105" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="3.8963936305" v="7.6501930996" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.3620956468" v="7.8209069434" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="4.8203450958" v="8.0107200801" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="5.2703590662" v="8.2193082173" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="5.7113687164" v="8.4463149855" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="6.1426205891" v="8.6913525476" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="6.5633778975" v="8.9540022608" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="6.9729217848" v="9.2338153928" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="7.3705525523" v="9.5303138872" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="7.7555908543" v="9.8429911816" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="8.1273788595" v="10.1713130719" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="8.4852813742" v="10.5147186258" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="8.8286869281" v="10.8726211405" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="9.1570088184" v="11.2444091457" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="9.4696861128" v="11.6294474477" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="9.7661846072" v="12.0270782152" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="10.0459977392" v="12.4366221025" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="10.3086474524" v="12.8573794109" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="10.5536850145" v="13.2886312836" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="10.7806917827" v="13.7296409338" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="10.9892799199" v="14.1796549042" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="11.1790930566" v="14.6379043532" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="11.3498069004" v="15.1036063695" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="11.5011297895" v="15.575965309" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="11.6328031913" v="16.0541741543" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="11.7446021439" v="16.5374158937" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="11.8363356408" v="17.0248649166" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="11.9078469568" v="17.5156884248" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="11.9590139161" v="18.0090478543" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="11.9897491006" v="18.504100309" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="12.0" v="19.0" z="0.0" height="0.15" />
         </outline>
       </object>
       <object id="1_5" name="crosswalk" type="crosswalk" s="331.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
@@ -168,20 +168,20 @@
           <cornerLocal id="3" u="0.0" v="-4.8" z="0.0" height="0.15" />
           <cornerLocal id="4" u="-4.0" v="-3.6" z="0.0" height="0.15" />
           <cornerLocal id="5" u="0.0" v="-3.6" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="-4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="-4.0" v="-1.2000000000000002" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="0.0" v="-1.2000000000000002" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-4.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="0.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-4.0" v="-1.2" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="0.0" v="-1.2" z="0.0" height="0.15" />
           <cornerLocal id="10" u="-4.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="11" u="0.0" v="0.0" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="-4.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="-4.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="-4.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="-4.0" v="4.799999999999999" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-4.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="0.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-4.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="0.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-4.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="0.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-4.0" v="4.8" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="0.0" v="4.8" z="0.0" height="0.15" />
           <cornerLocal id="20" u="-4.0" v="6.0" z="0.0" height="0.15" />
           <cornerLocal id="21" u="0.0" v="6.0" z="0.0" height="0.15" />
         </outline>
@@ -234,7 +234,7 @@
       </object>
       <object id="1_6" name="stopLine" type="roadMark" s="325.65" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
-          <cornerLocal id="0" u="0.0" v="-0.0" z="0.0" height="0.15" />
+          <cornerLocal id="0" u="0.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="1" u="0.0" v="-7.0" z="0.0" height="0.15" />
         </outline>
         <markings>
@@ -265,7 +265,7 @@
           <lane id="1" type="driving" level="false">
             <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
             <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
-            <roadMark sOffset="5.199999999999999" type="broken" weight="standard" color="white" width="0.15">
+            <roadMark sOffset="5.2" type="broken" weight="standard" color="white" width="0.15">
               <type name="broken" width="0.15">
                 <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
               </type>
@@ -274,7 +274,7 @@
           <lane id="2" type="driving" level="false">
             <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
             <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
-            <roadMark sOffset="5.199999999999999" type="solid" weight="standard" color="white" width="0.15">
+            <roadMark sOffset="5.2" type="solid" weight="standard" color="white" width="0.15">
               <type name="solid" width="0.15">
                 <line length="1.0" space="0.0" tOffset="-0.3" sOffset="0.0" rule="none" />
               </type>
@@ -330,20 +330,20 @@
           <cornerLocal id="3" u="4.0" v="-4.8" z="0.0" height="0.15" />
           <cornerLocal id="4" u="0.0" v="-3.6" z="0.0" height="0.15" />
           <cornerLocal id="5" u="4.0" v="-3.6" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="0.0" v="-1.2000000000000002" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="4.0" v="-1.2000000000000002" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="0.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="4.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="0.0" v="-1.2" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.0" v="-1.2" z="0.0" height="0.15" />
           <cornerLocal id="10" u="0.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="11" u="4.0" v="0.0" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="4.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="4.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="4.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="4.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="0.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="4.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="0.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="4.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="0.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="4.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="0.0" v="4.8" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="4.0" v="4.8" z="0.0" height="0.15" />
           <cornerLocal id="20" u="0.0" v="6.0" z="0.0" height="0.15" />
           <cornerLocal id="21" u="4.0" v="6.0" z="0.0" height="0.15" />
         </outline>
@@ -394,7 +394,7 @@
           </marking>
         </markings>
       </object>
-      <object id="2_4" name="stopLine" type="roadMark" s="5.349999999999998" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+      <object id="2_4" name="stopLine" type="roadMark" s="5.35" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
           <cornerLocal id="0" u="0.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="1" u="0.0" v="7.0" z="0.0" height="0.15" />
@@ -408,7 +408,7 @@
       </object>
     </objects>
     <signals>
-      <signal id="sg2" name="signal" s="5.349999999999998" t="7.5" zOffset="4.0" dynamic="yes" orientation="-" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
+      <signal id="sg2" name="signal" s="5.35" t="7.5" zOffset="4.0" dynamic="yes" orientation="-" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
     </signals>
   </road>
   <road name="leg N" length="331.0" id="3" junction="-1" rule="RHT">
@@ -416,7 +416,7 @@
       <predecessor elementType="junction" elementId="100" />
     </link>
     <planView>
-      <geometry s="0.0" x="0.0" y="19.0" hdg="1.5707963267948966" length="331.0">
+      <geometry s="0.0" x="0.0" y="19.0" hdg="1.5707963268" length="331.0">
         <line />
       </geometry>
     </planView>
@@ -427,7 +427,7 @@
           <lane id="1" type="driving" level="false">
             <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
             <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
-            <roadMark sOffset="5.199999999999999" type="broken" weight="standard" color="white" width="0.15">
+            <roadMark sOffset="5.2" type="broken" weight="standard" color="white" width="0.15">
               <type name="broken" width="0.15">
                 <line length="3.0" space="9.0" tOffset="0.0" sOffset="0.0" rule="none" />
               </type>
@@ -436,7 +436,7 @@
           <lane id="2" type="driving" level="false">
             <width sOffset="0.0" a="3.5" b="0.0" c="0.0" d="0.0" />
             <roadMark sOffset="0.0" type="none" weight="standard" color="white" width="0.15" />
-            <roadMark sOffset="5.199999999999999" type="solid" weight="standard" color="white" width="0.15">
+            <roadMark sOffset="5.2" type="solid" weight="standard" color="white" width="0.15">
               <type name="solid" width="0.15">
                 <line length="1.0" space="0.0" tOffset="-0.3" sOffset="0.0" rule="none" />
               </type>
@@ -486,88 +486,88 @@
       </object>
       <object id="3_3" name="curbReturn" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
-          <cornerLocal id="0" u="4.286263797015736e-16" v="-7.0" z="0.0" height="0.15" />
-          <cornerLocal id="1" u="-0.4958996909857585" v="-7.010250899352387" z="0.0" height="0.15" />
-          <cornerLocal id="2" u="-0.9909521456679822" v="-7.040986083919961" z="0.0" height="0.15" />
-          <cornerLocal id="3" u="-1.484311575232169" v="-7.092153043155459" z="0.0" height="0.15" />
-          <cornerLocal id="4" u="-1.9751350833688046" v="-7.163664359167331" z="0.0" height="0.15" />
-          <cornerLocal id="5" u="-2.4625841063476126" v="-7.255397856071745" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="-2.9458258456895865" v="-7.367196808728034" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="-3.4240346909892607" v="-7.498870210500968" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="-3.8963936304562004" v="-7.650193099592382" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="-4.362095646765957" v="-7.820906943384653" z="0.0" height="0.15" />
-          <cornerLocal id="10" u="-4.82034509583563" v="-8.010720080139308" z="0.0" height="0.15" />
-          <cornerLocal id="11" u="-5.270359066168441" v="-8.219308217296252" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="-5.711368716444881" v="-8.44631498552213" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="-6.142620589075212" v="-8.691352547561378" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="-6.563377897469118" v="-8.954002260849656" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="-6.972921784823256" v="-9.23381539275766" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="-7.3705525522760125" v="-9.530313887243278" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="-7.7555908543312855" v="-9.842991181602319" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="-8.127378859508891" v="-10.171313071922418" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="-8.48528137423857" v="-10.514718625761429" z="0.0" height="0.15" />
-          <cornerLocal id="20" u="-8.828686928077579" v="-10.872621140491107" z="0.0" height="0.15" />
-          <cornerLocal id="21" u="-9.157008818397678" v="-11.24440914566871" z="0.0" height="0.15" />
-          <cornerLocal id="22" u="-9.469686112756722" v="-11.629447447723983" z="0.0" height="0.15" />
-          <cornerLocal id="23" u="-9.766184607242336" v="-12.027078215176735" z="0.0" height="0.15" />
-          <cornerLocal id="24" u="-10.045997739150343" v="-12.436622102530876" z="0.0" height="0.15" />
-          <cornerLocal id="25" u="-10.30864745243862" v="-12.857379410924784" z="0.0" height="0.15" />
-          <cornerLocal id="26" u="-10.553685014477871" v="-13.28863128355512" z="0.0" height="0.15" />
-          <cornerLocal id="27" u="-10.780691782703746" v="-13.729640933831554" z="0.0" height="0.15" />
-          <cornerLocal id="28" u="-10.989279919860687" v="-14.179654904164362" z="0.0" height="0.15" />
-          <cornerLocal id="29" u="-11.179093056615342" v="-14.637904353234033" z="0.0" height="0.15" />
-          <cornerLocal id="30" u="-11.349806900407614" v="-15.103606369543796" z="0.0" height="0.15" />
-          <cornerLocal id="31" u="-11.501129789499032" v="-15.57596530901074" z="0.0" height="0.15" />
-          <cornerLocal id="32" u="-11.632803191271963" v="-16.05417415431041" z="0.0" height="0.15" />
-          <cornerLocal id="33" u="-11.744602143928251" v="-16.537415893652387" z="0.0" height="0.15" />
-          <cornerLocal id="34" u="-11.836335640832667" v="-17.024864916631184" z="0.0" height="0.15" />
-          <cornerLocal id="35" u="-11.907846956844539" v="-17.515688424767827" z="0.0" height="0.15" />
-          <cornerLocal id="36" u="-11.959013916080037" v="-18.009047854332007" z="0.0" height="0.15" />
-          <cornerLocal id="37" u="-11.989749100647611" v="-18.504100309014245" z="0.0" height="0.15" />
-          <cornerLocal id="38" u="-11.999999999999998" v="-18.999999999999996" z="0.0" height="0.15" />
+          <cornerLocal id="0" u="0.0" v="-7.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="-0.495899691" v="-7.0102508994" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="-0.9909521457" v="-7.0409860839" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="-1.4843115752" v="-7.0921530432" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="-1.9751350834" v="-7.1636643592" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="-2.4625841063" v="-7.2553978561" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-2.9458258457" v="-7.3671968087" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="-3.424034691" v="-7.4988702105" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-3.8963936305" v="-7.6501930996" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="-4.3620956468" v="-7.8209069434" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="-4.8203450958" v="-8.0107200801" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="-5.2703590662" v="-8.2193082173" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-5.7113687164" v="-8.4463149855" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="-6.1426205891" v="-8.6913525476" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-6.5633778975" v="-8.9540022608" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="-6.9729217848" v="-9.2338153928" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-7.3705525523" v="-9.5303138872" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="-7.7555908543" v="-9.8429911816" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-8.1273788595" v="-10.1713130719" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="-8.4852813742" v="-10.5147186258" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="-8.8286869281" v="-10.8726211405" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="-9.1570088184" v="-11.2444091457" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="-9.4696861128" v="-11.6294474477" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="-9.7661846072" v="-12.0270782152" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="-10.0459977392" v="-12.4366221025" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="-10.3086474524" v="-12.8573794109" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="-10.5536850145" v="-13.2886312836" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="-10.7806917827" v="-13.7296409338" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="-10.9892799199" v="-14.1796549042" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="-11.1790930566" v="-14.6379043532" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="-11.3498069004" v="-15.1036063695" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="-11.5011297895" v="-15.575965309" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="-11.6328031913" v="-16.0541741543" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="-11.7446021439" v="-16.5374158937" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="-11.8363356408" v="-17.0248649166" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="-11.9078469568" v="-17.5156884248" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="-11.9590139161" v="-18.0090478543" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="-11.9897491006" v="-18.504100309" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="-12.0" v="-19.0" z="0.0" height="0.15" />
         </outline>
       </object>
       <object id="3_4" name="curbReturn" type="barrier" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
-          <cornerLocal id="0" u="-4.286263797015736e-16" v="7.0" z="0.0" height="0.15" />
-          <cornerLocal id="1" u="-0.49589969098575937" v="7.010250899352387" z="0.0" height="0.15" />
-          <cornerLocal id="2" u="-0.9909521456679902" v="7.040986083919961" z="0.0" height="0.15" />
-          <cornerLocal id="3" u="-1.4843115752321698" v="7.092153043155459" z="0.0" height="0.15" />
-          <cornerLocal id="4" u="-1.9751350833688055" v="7.163664359167331" z="0.0" height="0.15" />
-          <cornerLocal id="5" u="-2.4625841063476135" v="7.255397856071745" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="-2.945825845689591" v="7.3671968087280355" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="-3.4240346909892634" v="7.498870210500968" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="-3.896393630456203" v="7.650193099592384" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="-4.362095646765959" v="7.820906943384653" z="0.0" height="0.15" />
-          <cornerLocal id="10" u="-4.820345095835635" v="8.010720080139311" z="0.0" height="0.15" />
-          <cornerLocal id="11" u="-5.270359066168445" v="8.219308217296254" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="-5.711368716444883" v="8.44631498552213" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="-6.142620589075212" v="8.691352547561378" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="-6.563377897469123" v="8.954002260849657" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="-6.972921784823259" v="9.23381539275766" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="-7.370552552276014" v="9.530313887243278" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="-7.755590854331291" v="9.842991181602322" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="-8.127378859508893" v="10.171313071922421" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="-8.48528137423857" v="10.514718625761429" z="0.0" height="0.15" />
-          <cornerLocal id="20" u="-8.828686928077579" v="10.872621140491107" z="0.0" height="0.15" />
-          <cornerLocal id="21" u="-9.157008818397678" v="11.244409145668708" z="0.0" height="0.15" />
-          <cornerLocal id="22" u="-9.469686112756722" v="11.629447447723987" z="0.0" height="0.15" />
-          <cornerLocal id="23" u="-9.766184607242339" v="12.02707821517674" z="0.0" height="0.15" />
-          <cornerLocal id="24" u="-10.045997739150343" v="12.436622102530876" z="0.0" height="0.15" />
-          <cornerLocal id="25" u="-10.30864745243862" v="12.857379410924786" z="0.0" height="0.15" />
-          <cornerLocal id="26" u="-10.55368501447787" v="13.288631283555116" z="0.0" height="0.15" />
-          <cornerLocal id="27" u="-10.780691782703746" v="13.729640933831556" z="0.0" height="0.15" />
-          <cornerLocal id="28" u="-10.989279919860689" v="14.179654904164366" z="0.0" height="0.15" />
-          <cornerLocal id="29" u="-11.179093056615349" v="14.637904353234038" z="0.0" height="0.15" />
-          <cornerLocal id="30" u="-11.349806900407618" v="15.103606369543797" z="0.0" height="0.15" />
-          <cornerLocal id="31" u="-11.501129789499034" v="15.575965309010737" z="0.0" height="0.15" />
-          <cornerLocal id="32" u="-11.632803191271966" v="16.05417415431041" z="0.0" height="0.15" />
-          <cornerLocal id="33" u="-11.744602143928256" v="16.537415893652387" z="0.0" height="0.15" />
-          <cornerLocal id="34" u="-11.83633564083267" v="17.024864916631188" z="0.0" height="0.15" />
-          <cornerLocal id="35" u="-11.907846956844542" v="17.515688424767827" z="0.0" height="0.15" />
-          <cornerLocal id="36" u="-11.95901391608004" v="18.00904785433201" z="0.0" height="0.15" />
-          <cornerLocal id="37" u="-11.989749100647614" v="18.50410030901424" z="0.0" height="0.15" />
-          <cornerLocal id="38" u="-12.000000000000002" v="19.0" z="0.0" height="0.15" />
+          <cornerLocal id="0" u="0.0" v="7.0" z="0.0" height="0.15" />
+          <cornerLocal id="1" u="-0.495899691" v="7.0102508994" z="0.0" height="0.15" />
+          <cornerLocal id="2" u="-0.9909521457" v="7.0409860839" z="0.0" height="0.15" />
+          <cornerLocal id="3" u="-1.4843115752" v="7.0921530432" z="0.0" height="0.15" />
+          <cornerLocal id="4" u="-1.9751350834" v="7.1636643592" z="0.0" height="0.15" />
+          <cornerLocal id="5" u="-2.4625841063" v="7.2553978561" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-2.9458258457" v="7.3671968087" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="-3.424034691" v="7.4988702105" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-3.8963936305" v="7.6501930996" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="-4.3620956468" v="7.8209069434" z="0.0" height="0.15" />
+          <cornerLocal id="10" u="-4.8203450958" v="8.0107200801" z="0.0" height="0.15" />
+          <cornerLocal id="11" u="-5.2703590662" v="8.2193082173" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-5.7113687164" v="8.4463149855" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="-6.1426205891" v="8.6913525476" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-6.5633778975" v="8.9540022608" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="-6.9729217848" v="9.2338153928" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-7.3705525523" v="9.5303138872" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="-7.7555908543" v="9.8429911816" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-8.1273788595" v="10.1713130719" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="-8.4852813742" v="10.5147186258" z="0.0" height="0.15" />
+          <cornerLocal id="20" u="-8.8286869281" v="10.8726211405" z="0.0" height="0.15" />
+          <cornerLocal id="21" u="-9.1570088184" v="11.2444091457" z="0.0" height="0.15" />
+          <cornerLocal id="22" u="-9.4696861128" v="11.6294474477" z="0.0" height="0.15" />
+          <cornerLocal id="23" u="-9.7661846072" v="12.0270782152" z="0.0" height="0.15" />
+          <cornerLocal id="24" u="-10.0459977392" v="12.4366221025" z="0.0" height="0.15" />
+          <cornerLocal id="25" u="-10.3086474524" v="12.8573794109" z="0.0" height="0.15" />
+          <cornerLocal id="26" u="-10.5536850145" v="13.2886312836" z="0.0" height="0.15" />
+          <cornerLocal id="27" u="-10.7806917827" v="13.7296409338" z="0.0" height="0.15" />
+          <cornerLocal id="28" u="-10.9892799199" v="14.1796549042" z="0.0" height="0.15" />
+          <cornerLocal id="29" u="-11.1790930566" v="14.6379043532" z="0.0" height="0.15" />
+          <cornerLocal id="30" u="-11.3498069004" v="15.1036063695" z="0.0" height="0.15" />
+          <cornerLocal id="31" u="-11.5011297895" v="15.575965309" z="0.0" height="0.15" />
+          <cornerLocal id="32" u="-11.6328031913" v="16.0541741543" z="0.0" height="0.15" />
+          <cornerLocal id="33" u="-11.7446021439" v="16.5374158937" z="0.0" height="0.15" />
+          <cornerLocal id="34" u="-11.8363356408" v="17.0248649166" z="0.0" height="0.15" />
+          <cornerLocal id="35" u="-11.9078469568" v="17.5156884248" z="0.0" height="0.15" />
+          <cornerLocal id="36" u="-11.9590139161" v="18.0090478543" z="0.0" height="0.15" />
+          <cornerLocal id="37" u="-11.9897491006" v="18.504100309" z="0.0" height="0.15" />
+          <cornerLocal id="38" u="-12.0" v="19.0" z="0.0" height="0.15" />
         </outline>
       </object>
       <object id="3_5" name="crosswalk" type="crosswalk" s="0.0" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
@@ -578,20 +578,20 @@
           <cornerLocal id="3" u="4.0" v="-4.8" z="0.0" height="0.15" />
           <cornerLocal id="4" u="0.0" v="-3.6" z="0.0" height="0.15" />
           <cornerLocal id="5" u="4.0" v="-3.6" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="0.0" v="-1.2000000000000002" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="4.0" v="-1.2000000000000002" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="0.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="4.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="0.0" v="-1.2" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="4.0" v="-1.2" z="0.0" height="0.15" />
           <cornerLocal id="10" u="0.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="11" u="4.0" v="0.0" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="4.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="4.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="4.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="4.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="0.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="4.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="0.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="4.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="0.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="4.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="0.0" v="4.8" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="4.0" v="4.8" z="0.0" height="0.15" />
           <cornerLocal id="20" u="0.0" v="6.0" z="0.0" height="0.15" />
           <cornerLocal id="21" u="4.0" v="6.0" z="0.0" height="0.15" />
         </outline>
@@ -642,7 +642,7 @@
           </marking>
         </markings>
       </object>
-      <object id="3_6" name="stopLine" type="roadMark" s="5.349999999999998" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
+      <object id="3_6" name="stopLine" type="roadMark" s="5.35" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
           <cornerLocal id="0" u="0.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="1" u="0.0" v="7.0" z="0.0" height="0.15" />
@@ -656,7 +656,7 @@
       </object>
     </objects>
     <signals>
-      <signal id="sg3" name="signal" s="5.349999999999998" t="7.5" zOffset="4.0" dynamic="yes" orientation="-" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
+      <signal id="sg3" name="signal" s="5.35" t="7.5" zOffset="4.0" dynamic="yes" orientation="-" country="OpenDRIVE" type="1000001" subtype="-1" height="0.9" width="0.3" />
     </signals>
   </road>
   <road name="leg W" length="331.0" id="4" junction="-1" rule="RHT">
@@ -664,7 +664,7 @@
       <successor elementType="junction" elementId="100" />
     </link>
     <planView>
-      <geometry s="0.0" x="-350.0" y="0.0" hdg="-0.0" length="331.0">
+      <geometry s="0.0" x="-350.0" y="0.0" hdg="0.0" length="331.0">
         <line />
       </geometry>
     </planView>
@@ -740,20 +740,20 @@
           <cornerLocal id="3" u="0.0" v="-4.8" z="0.0" height="0.15" />
           <cornerLocal id="4" u="-4.0" v="-3.6" z="0.0" height="0.15" />
           <cornerLocal id="5" u="0.0" v="-3.6" z="0.0" height="0.15" />
-          <cornerLocal id="6" u="-4.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="7" u="0.0" v="-2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="8" u="-4.0" v="-1.2000000000000002" z="0.0" height="0.15" />
-          <cornerLocal id="9" u="0.0" v="-1.2000000000000002" z="0.0" height="0.15" />
+          <cornerLocal id="6" u="-4.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="7" u="0.0" v="-2.4" z="0.0" height="0.15" />
+          <cornerLocal id="8" u="-4.0" v="-1.2" z="0.0" height="0.15" />
+          <cornerLocal id="9" u="0.0" v="-1.2" z="0.0" height="0.15" />
           <cornerLocal id="10" u="-4.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="11" u="0.0" v="0.0" z="0.0" height="0.15" />
-          <cornerLocal id="12" u="-4.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="13" u="0.0" v="1.1999999999999993" z="0.0" height="0.15" />
-          <cornerLocal id="14" u="-4.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="15" u="0.0" v="2.4000000000000004" z="0.0" height="0.15" />
-          <cornerLocal id="16" u="-4.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="17" u="0.0" v="3.5999999999999996" z="0.0" height="0.15" />
-          <cornerLocal id="18" u="-4.0" v="4.799999999999999" z="0.0" height="0.15" />
-          <cornerLocal id="19" u="0.0" v="4.799999999999999" z="0.0" height="0.15" />
+          <cornerLocal id="12" u="-4.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="13" u="0.0" v="1.2" z="0.0" height="0.15" />
+          <cornerLocal id="14" u="-4.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="15" u="0.0" v="2.4" z="0.0" height="0.15" />
+          <cornerLocal id="16" u="-4.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="17" u="0.0" v="3.6" z="0.0" height="0.15" />
+          <cornerLocal id="18" u="-4.0" v="4.8" z="0.0" height="0.15" />
+          <cornerLocal id="19" u="0.0" v="4.8" z="0.0" height="0.15" />
           <cornerLocal id="20" u="-4.0" v="6.0" z="0.0" height="0.15" />
           <cornerLocal id="21" u="0.0" v="6.0" z="0.0" height="0.15" />
         </outline>
@@ -806,7 +806,7 @@
       </object>
       <object id="4_4" name="stopLine" type="roadMark" s="325.65" t="0.0" zOffset="0.0" hdg="0.0" orientation="none" dynamic="no" length="1.0" width="1.0" height="0.15">
         <outline id="0" closed="false">
-          <cornerLocal id="0" u="0.0" v="-0.0" z="0.0" height="0.15" />
+          <cornerLocal id="0" u="0.0" v="0.0" z="0.0" height="0.15" />
           <cornerLocal id="1" u="0.0" v="-7.0" z="0.0" height="0.15" />
         </outline>
         <markings>
@@ -827,7 +827,7 @@
       <successor elementType="road" elementId="3" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="1.75" y="-19.0" hdg="1.5707963267948966" length="38.0">
+      <geometry s="0.0" x="1.75" y="-19.0" hdg="1.5707963268" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -860,14 +860,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="S right 0" length="27.096236637211966" id="c10r" junction="100" rule="RHT">
+  <road name="S right 0" length="27.0962366372" id="c10r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="1" contactPoint="end" />
       <successor elementType="road" elementId="2" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="1.75" y="-19.0" hdg="1.5707963267948966" length="27.096236637211966">
-        <arc curvature="-0.057971014492753624" />
+      <geometry s="0.0" x="1.75" y="-19.0" hdg="1.5707963268" length="27.0962366372">
+        <arc curvature="-0.0579710145" />
       </geometry>
     </planView>
     <lanes>
@@ -889,14 +889,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="S left 0" length="32.59402378099411" id="c10l" junction="100" rule="RHT">
+  <road name="S left 0" length="32.594023781" id="c10l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="1" contactPoint="end" />
       <successor elementType="road" elementId="4" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="1.75" y="-19.0" hdg="1.5707963267948966" length="32.59402378099411">
-        <arc curvature="0.04819277108433735" />
+      <geometry s="0.0" x="1.75" y="-19.0" hdg="1.5707963268" length="32.594023781">
+        <arc curvature="0.0481927711" />
       </geometry>
     </planView>
     <lanes>
@@ -924,7 +924,7 @@
       <successor elementType="road" elementId="3" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="5.25" y="-19.0" hdg="1.5707963267948966" length="38.0">
+      <geometry s="0.0" x="5.25" y="-19.0" hdg="1.5707963268" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -947,14 +947,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="S right 1" length="21.59844949342983" id="c11r" junction="100" rule="RHT">
+  <road name="S right 1" length="21.5984494934" id="c11r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="1" contactPoint="end" />
       <successor elementType="road" elementId="2" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="5.25" y="-19.0" hdg="1.5707963267948966" length="21.59844949342983">
-        <arc curvature="-0.07272727272727272" />
+      <geometry s="0.0" x="5.25" y="-19.0" hdg="1.5707963268" length="21.5984494934">
+        <arc curvature="-0.0727272727" />
       </geometry>
     </planView>
     <lanes>
@@ -976,14 +976,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="S left 1" length="38.09181092477624" id="c11l" junction="100" rule="RHT">
+  <road name="S left 1" length="38.0918109248" id="c11l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="1" contactPoint="end" />
       <successor elementType="road" elementId="4" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="5.25" y="-19.0" hdg="1.5707963267948966" length="38.09181092477624">
-        <arc curvature="0.041237113402061855" />
+      <geometry s="0.0" x="5.25" y="-19.0" hdg="1.5707963268" length="38.0918109248">
+        <arc curvature="0.0412371134" />
       </geometry>
     </planView>
     <lanes>
@@ -1011,7 +1011,7 @@
       <successor elementType="road" elementId="4" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="19.0" y="1.7500000000000036" hdg="-3.141592653589793" length="38.0">
+      <geometry s="0.0" x="19.0" y="1.75" hdg="-3.1415926536" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -1044,14 +1044,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="E right 0" length="27.096236637211966" id="c20r" junction="100" rule="RHT">
+  <road name="E right 0" length="27.0962366372" id="c20r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="2" contactPoint="start" />
       <successor elementType="road" elementId="3" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="19.0" y="1.7500000000000036" hdg="-3.141592653589793" length="27.096236637211966">
-        <arc curvature="-0.057971014492753624" />
+      <geometry s="0.0" x="19.0" y="1.75" hdg="-3.1415926536" length="27.0962366372">
+        <arc curvature="-0.0579710145" />
       </geometry>
     </planView>
     <lanes>
@@ -1073,14 +1073,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="E left 0" length="32.59402378099411" id="c20l" junction="100" rule="RHT">
+  <road name="E left 0" length="32.594023781" id="c20l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="2" contactPoint="start" />
       <successor elementType="road" elementId="1" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="19.0" y="1.7500000000000036" hdg="-3.141592653589793" length="32.59402378099411">
-        <arc curvature="0.04819277108433735" />
+      <geometry s="0.0" x="19.0" y="1.75" hdg="-3.1415926536" length="32.594023781">
+        <arc curvature="0.0481927711" />
       </geometry>
     </planView>
     <lanes>
@@ -1108,7 +1108,7 @@
       <successor elementType="road" elementId="4" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="19.0" y="5.2500000000000036" hdg="-3.141592653589793" length="38.0">
+      <geometry s="0.0" x="19.0" y="5.25" hdg="-3.1415926536" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -1131,14 +1131,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="E right 1" length="21.59844949342983" id="c21r" junction="100" rule="RHT">
+  <road name="E right 1" length="21.5984494934" id="c21r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="2" contactPoint="start" />
       <successor elementType="road" elementId="3" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="19.0" y="5.2500000000000036" hdg="-3.141592653589793" length="21.59844949342983">
-        <arc curvature="-0.07272727272727272" />
+      <geometry s="0.0" x="19.0" y="5.25" hdg="-3.1415926536" length="21.5984494934">
+        <arc curvature="-0.0727272727" />
       </geometry>
     </planView>
     <lanes>
@@ -1160,14 +1160,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="E left 1" length="38.09181092477624" id="c21l" junction="100" rule="RHT">
+  <road name="E left 1" length="38.0918109248" id="c21l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="2" contactPoint="start" />
       <successor elementType="road" elementId="1" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="19.0" y="5.2500000000000036" hdg="-3.141592653589793" length="38.09181092477624">
-        <arc curvature="0.041237113402061855" />
+      <geometry s="0.0" x="19.0" y="5.25" hdg="-3.1415926536" length="38.0918109248">
+        <arc curvature="0.0412371134" />
       </geometry>
     </planView>
     <lanes>
@@ -1195,7 +1195,7 @@
       <successor elementType="road" elementId="1" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="-1.7500000000000022" y="19.0" hdg="-1.5707963267948966" length="38.0">
+      <geometry s="0.0" x="-1.75" y="19.0" hdg="-1.5707963268" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -1228,14 +1228,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="N right 0" length="27.096236637211966" id="c30r" junction="100" rule="RHT">
+  <road name="N right 0" length="27.0962366372" id="c30r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="3" contactPoint="start" />
       <successor elementType="road" elementId="4" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="-1.7500000000000022" y="19.0" hdg="-1.5707963267948966" length="27.096236637211966">
-        <arc curvature="-0.057971014492753624" />
+      <geometry s="0.0" x="-1.75" y="19.0" hdg="-1.5707963268" length="27.0962366372">
+        <arc curvature="-0.0579710145" />
       </geometry>
     </planView>
     <lanes>
@@ -1257,14 +1257,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="N left 0" length="32.59402378099411" id="c30l" junction="100" rule="RHT">
+  <road name="N left 0" length="32.594023781" id="c30l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="3" contactPoint="start" />
       <successor elementType="road" elementId="2" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="-1.7500000000000022" y="19.0" hdg="-1.5707963267948966" length="32.59402378099411">
-        <arc curvature="0.04819277108433735" />
+      <geometry s="0.0" x="-1.75" y="19.0" hdg="-1.5707963268" length="32.594023781">
+        <arc curvature="0.0481927711" />
       </geometry>
     </planView>
     <lanes>
@@ -1292,7 +1292,7 @@
       <successor elementType="road" elementId="1" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="-5.250000000000003" y="19.0" hdg="-1.5707963267948966" length="38.0">
+      <geometry s="0.0" x="-5.25" y="19.0" hdg="-1.5707963268" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -1315,14 +1315,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="N right 1" length="21.59844949342983" id="c31r" junction="100" rule="RHT">
+  <road name="N right 1" length="21.5984494934" id="c31r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="3" contactPoint="start" />
       <successor elementType="road" elementId="4" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="-5.250000000000003" y="19.0" hdg="-1.5707963267948966" length="21.59844949342983">
-        <arc curvature="-0.07272727272727272" />
+      <geometry s="0.0" x="-5.25" y="19.0" hdg="-1.5707963268" length="21.5984494934">
+        <arc curvature="-0.0727272727" />
       </geometry>
     </planView>
     <lanes>
@@ -1344,14 +1344,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="N left 1" length="38.09181092477624" id="c31l" junction="100" rule="RHT">
+  <road name="N left 1" length="38.0918109248" id="c31l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="3" contactPoint="start" />
       <successor elementType="road" elementId="2" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="-5.250000000000003" y="19.0" hdg="-1.5707963267948966" length="38.09181092477624">
-        <arc curvature="0.041237113402061855" />
+      <geometry s="0.0" x="-5.25" y="19.0" hdg="-1.5707963268" length="38.0918109248">
+        <arc curvature="0.0412371134" />
       </geometry>
     </planView>
     <lanes>
@@ -1379,7 +1379,7 @@
       <successor elementType="road" elementId="2" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="-19.0" y="-1.750000000000001" hdg="0.0" length="38.0">
+      <geometry s="0.0" x="-19.0" y="-1.75" hdg="0.0" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -1412,14 +1412,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="W right 0" length="27.096236637211966" id="c40r" junction="100" rule="RHT">
+  <road name="W right 0" length="27.0962366372" id="c40r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="4" contactPoint="end" />
       <successor elementType="road" elementId="1" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="-19.0" y="-1.750000000000001" hdg="0.0" length="27.096236637211966">
-        <arc curvature="-0.057971014492753624" />
+      <geometry s="0.0" x="-19.0" y="-1.75" hdg="0.0" length="27.0962366372">
+        <arc curvature="-0.0579710145" />
       </geometry>
     </planView>
     <lanes>
@@ -1441,14 +1441,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="W left 0" length="32.59402378099411" id="c40l" junction="100" rule="RHT">
+  <road name="W left 0" length="32.594023781" id="c40l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="4" contactPoint="end" />
       <successor elementType="road" elementId="3" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="-19.0" y="-1.750000000000001" hdg="0.0" length="32.59402378099411">
-        <arc curvature="0.04819277108433735" />
+      <geometry s="0.0" x="-19.0" y="-1.75" hdg="0.0" length="32.594023781">
+        <arc curvature="0.0481927711" />
       </geometry>
     </planView>
     <lanes>
@@ -1476,7 +1476,7 @@
       <successor elementType="road" elementId="2" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="-19.0" y="-5.250000000000001" hdg="0.0" length="38.0">
+      <geometry s="0.0" x="-19.0" y="-5.25" hdg="0.0" length="38.0">
         <line />
       </geometry>
     </planView>
@@ -1499,14 +1499,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="W right 1" length="21.59844949342983" id="c41r" junction="100" rule="RHT">
+  <road name="W right 1" length="21.5984494934" id="c41r" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="4" contactPoint="end" />
       <successor elementType="road" elementId="1" contactPoint="end" />
     </link>
     <planView>
-      <geometry s="0.0" x="-19.0" y="-5.250000000000001" hdg="0.0" length="21.59844949342983">
-        <arc curvature="-0.07272727272727272" />
+      <geometry s="0.0" x="-19.0" y="-5.25" hdg="0.0" length="21.5984494934">
+        <arc curvature="-0.0727272727" />
       </geometry>
     </planView>
     <lanes>
@@ -1528,14 +1528,14 @@
       </laneSection>
     </lanes>
   </road>
-  <road name="W left 1" length="38.09181092477624" id="c41l" junction="100" rule="RHT">
+  <road name="W left 1" length="38.0918109248" id="c41l" junction="100" rule="RHT">
     <link>
       <predecessor elementType="road" elementId="4" contactPoint="end" />
       <successor elementType="road" elementId="3" contactPoint="start" />
     </link>
     <planView>
-      <geometry s="0.0" x="-19.0" y="-5.250000000000001" hdg="0.0" length="38.09181092477624">
-        <arc curvature="0.041237113402061855" />
+      <geometry s="0.0" x="-19.0" y="-5.25" hdg="0.0" length="38.0918109248">
+        <arc curvature="0.0412371134" />
       </geometry>
     </planView>
     <lanes>
