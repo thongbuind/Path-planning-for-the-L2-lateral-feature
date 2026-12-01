@@ -2,17 +2,23 @@
 
 import argparse
 from collections import Counter
+from datetime import datetime
 from hashlib import sha256
 from html import escape
 import json
 import os
 from pathlib import Path
+import sys
 from statistics import median
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
+if not __package__:
+    sys.path.insert(0, str(HERE.parents[2]))
+from research.generator.dashboard import campaign_layout as layout
 CANDIDATES = ("quintic_duration", "qp_jerk_admm_mlp_warmstart")
 LABELS = ("Quintic", "QP + MLP Warmstart")
-COLORS = ("#216ca5", "#b45030")
+COLORS = layout.COLORS
 STATUSES = ("passed", "failed", "not_judged", "execution", "error")
 STRINGS = {
     "vi": {
@@ -94,30 +100,6 @@ STRINGS = {
     },
 }
 
-STYLE = """
-:root{color-scheme:light;--ink:#18252e;--muted:#536371;--line:#d6dfe5;--bg:#f4f7f8;--paper:#fff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
-main{max-width:72rem;margin:auto;padding:3rem 2rem}
-header{border-top:6px solid #216ca5;margin-bottom:1.5rem;padding-top:1rem}
-header a{float:right;color:#216ca5;text-underline-offset:3px}
-h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.04em;margin:.2rem 0 .8rem}
-h2{letter-spacing:-.02em;margin:0 0 .5rem}
-p{margin:.4rem 0 .65rem} code{overflow-wrap:anywhere}
-.flag{font-size:.8rem;color:#784021;font-weight:700;letter-spacing:.08em}
-.meta,.footnote{font-size:.86rem;color:var(--muted)}
-section{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:1rem 0;padding:1.4rem;overflow:auto}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:.55rem .65rem}
-tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
-thead th{font-size:.86rem;color:var(--muted);font-weight:650}
-.numeric{text-align:right}
-svg{display:block;min-width:8rem;width:100%;height:2.1rem}
-@media(max-width:38rem){main{padding:1rem}section{padding:.85rem}}
-@media print{body{background:white}main{max-width:none;padding:0}header a{display:none}section{break-inside:avoid}tr{break-inside:avoid}}
-"""
-
-
 def table(headers, rows):
     thead = "".join(f"<th scope='col'>{escape(str(item))}</th>" for item in headers)
     body = "".join(
@@ -126,7 +108,7 @@ def table(headers, rows):
 
 
 def section(title, content):
-    return f"<section><h2>{escape(title)}</h2>{content}</section>"
+    return f'<div class="subsection"><h3>{escape(title)}</h3>{content}</div>'
 
 
 def verdict(data, text, lang):
@@ -136,7 +118,7 @@ def verdict(data, text, lang):
     for name, label, color in zip(CANDIDATES, LABELS, COLORS):
         info = data["candidates"][name]
         counts = Counter(pair["results"][name]["status"] for pair in data["pairs"])
-        result = info["summary"]["verdict"]
+        result = info["summary"].get("verdict") or "—"
         if lang == "en":
             result = translations.get(result, result)
         version = next((v["pp_version"] for v in info["libraries"] if v["family"] == "lcc"), "")
@@ -230,7 +212,7 @@ def groups(data, text):
     return table([text["profile"], text["loop"], text["pairs"], *LABELS], rows)
 
 
-def requirements(data, text):
+def requirement_pages(data, text):
     ceased, new, both = Counter(), Counter(), Counter()
     left, right = CANDIDATES
     for pair in data["pairs"]:
@@ -243,10 +225,11 @@ def requirements(data, text):
         both.update(x & y)
     ids = sorted(ceased.keys() | new.keys() | both.keys())
     if not ids:
-        return f'<p>{text["unchanged"]}</p>'
+        return [f'<p>{text["unchanged"]}</p>']
     rows = [[escape(rid), ceased[rid], new[rid], both[rid]] for rid in ids]
-    return (f'<p class="footnote">{text["requirement_note"]}</p>'
-            + table([text[k] for k in ("requirement", "resolved", "introduced", "shared")], rows))
+    headers = [text[k] for k in ("requirement", "resolved", "introduced", "shared")]
+    return [f'<p class="footnote">{text["requirement_note"]}</p>' + table(headers, rows[i:i + 12])
+            for i in range(0, len(rows), 12)]
 
 
 def status_counts(pairs, text):
@@ -257,33 +240,40 @@ def status_counts(pairs, text):
     return table(["Generator", *(text[s] for s in STATUSES)], rows)
 
 
-def training(data, text):
+def training_pages(data, text):
     info = data.get("training_overlap") or {}
     pairs = data["pairs"]
 
     def label_of(pair):
         return (pair.get("training") or {}).get("label", "unknown")
 
-    parts = [f'<p class="footnote">{text["training_note"]}</p>']
+    summary = f'<p class="footnote">{text["training_note"]}</p>'
     if not info.get("available"):
-        parts.append(f'<p><strong>{text["training_missing"]}</strong>: {escape(str(info.get("reason")))}</p>')
+        reason = info.get("reason")
+        summary += f'<p><strong>{text["training_missing"]}</strong>{": " + escape(str(reason)) if reason else ""}</p>'
     levels = Counter((pair.get("training") or {}).get("level") for pair in pairs)
-    parts.append(table([text["level"], text["pairs"]],
-                       [[escape(str(k or "—")), v] for k, v in sorted(levels.items(), key=lambda i: str(i[0]))]))
+    summary += table([text["level"], text["pairs"]],
+                     [[escape(str(k or "—")), v] for k, v in sorted(levels.items(), key=lambda i: str(i[0]))])
+    parts = [(text["training"], summary)]
     for key, title in (("unseen", "unseen"), ("seen", "seen"), (None, "all_pairs"), ("unknown", "unknown")):
         subset = pairs if key is None else [p for p in pairs if label_of(p) == key]
         if key == "unknown" and not subset:
             continue
-        block = f'<h3>{text[title]} · {len(subset)}</h3>'
+        block = ""
         if subset:
             block += status_counts(subset, text) + pair_outcomes(subset, text)
             if key != "unknown":
                 block += performance(data["metrics"], subset, text, timing_warning(data))
-        parts.append(block)
-    return "".join(parts)
+        parts.append((f'{text[title]} · {len(subset)}', block))
+    return parts
 
 
 def timing_block(data, text):
+    if data.get("snapshot"):
+        note = ("Chưa có đủ probe tải máy của cả hai ứng viên để so sánh thời gian tính."
+                if text is STRINGS["vi"] else
+                "Comparing compute times requires the completed machine-load probes for both generators.")
+        return f'<p class="footnote">{note}</p>'
     timing = data.get("timing")
     if not timing:
         return ""
@@ -306,41 +296,160 @@ def system_block(data, text):
     return section(text["system"], table(["Generator", text["pairs_with_system"], "ADAS-LE"], rows))
 
 
+def candidate_pages(data, lang, specs, add, pages):
+    vi = lang == "vi"
+    unpaired = "unpaired_results" in data
+    for index, (name, label, color) in enumerate(zip(CANDIDATES, LABELS, COLORS)):
+        pages.append((layout.candidate_intro(index, lang), color))
+        part = f'{"Phần" if vi else "Part"} {index + 1} · {label}'
+        for title, metric_ids in (
+            ("An toàn và bám làn" if vi else "Safety and lane keeping",
+             ("PP-SWR-070", "PP-SWR-068", "PP-SWR-050")),
+            ("Độ êm" if vi else "Smoothness", ("PP-SWR-069",)),
+            ("Thời gian tính" if vi else "Compute time", ("PP-SWR-016",)),
+        ):
+            chart = layout.strip_charts(data, CANDIDATES, index, [(rid, *specs[rid]) for rid in metric_ids], vi)
+            if metric_ids == ("PP-SWR-016",) and not unpaired:
+                chart += timing_block(data, STRINGS[lang])
+            add(part, title, chart, color)
+        if unpaired:
+            runs = data["unpaired_results"][name]
+            fails = Counter(rid for row in runs for rid in row["result"]["requirements"])
+            title = "Trượt requirement" if vi else "Requirement failures"
+            rows = [[escape(rid), count] for rid, count in sorted(fails.items(), key=lambda item: (-item[1], item[0]))]
+            headers = ["Requirement", "Lượt trượt" if vi else "Failed runs"]
+            if not rows:
+                rows = [["—", "0"]]
+            add(part, title, layout.failure_marks(runs, color, vi) + table(headers, rows[:10]), color)
+            for offset in range(10, len(rows), 12):
+                add(part, title, table(headers, rows[offset:offset + 12]), color)
+
+
+def suite_status_page(data, lang):
+    vi = lang == "vi"
+    snapshot = data["snapshot"]
+    state = snapshot["state"]
+    if "changed during the comparison" in snapshot["error"]:
+        reason = ("Mã nguồn thay đổi trong lúc chạy. Runner dừng ở bước đối chiếu cuối."
+                  if vi else "Source code changed during the run. The runner stopped at the final comparison check.")
+    else:
+        reason = ("Runner chưa xác nhận kết quả ghép cặp." if vi else "The runner did not validate the paired results.")
+    coverage = "Lượt đã ghi / kế hoạch" if vi else "Runs recorded / planned"
+    tiles = []
+    rows = []
+    text = STRINGS[lang]
+    for name, label, color in zip(CANDIDATES, LABELS, COLORS):
+        count = snapshot["executed"][name]
+        tiles.append(f'<div class="tile"><div class="n" style="color:{color}">{count:,}'
+                     f'<small>/ {data["planned_pairs"]:,}</small></div>'
+                     f'<div class="l">{label} · {coverage}</div></div>')
+        summary = data["candidates"][name]["summary"]
+        rows.append([label, *(summary.get(key, "—") for key in
+                             ("failed", "not_judged", "execution_faults", "errors"))])
+    legend = ("Số đếm trong bảng lấy từ báo cáo tổng kết của từng suite."
+              if vi else "The table uses each suite’s final summary counts.")
+    return (f'<p class="note">{escape(reason)} <code>{escape(state)}</code></p>'
+            f'<div class="cards">{"".join(tiles)}</div><p class="note">{legend}</p>'
+            + table(["Generator", *(text[key] for key in ("failed", "not_judged", "execution", "error"))], rows)
+            + section(text["b0"], b0(data, text)))
+
+
 def render(data, lang):
     text = STRINGS[lang]
-    other = "index.en.html" if lang == "vi" else "index.html"
-    lang_link = f'<a href="{other}" lang="{"en" if lang == "vi" else "vi"}">{text["language"]}</a>'
-    header = f"{lang_link}<h1>{text['title']}</h1>"
+    vi = lang == "vi"
+    colors = (layout.template.INK, *layout.COLORS)
+    pages = [(layout.cover(data, lang, LABELS, text["empty"]), colors[0])]
+
+    def add(label, title, content, color=colors[0]):
+        pages.append((layout.data_page(label, title, content), color))
+
     if data is None:
-        body = f'<header>{header}</header><p>{text["empty"]}</p><p><code>{"</code> · <code>".join(CANDIDATES)}</code></p>'
+        run_label = "SIL REGRESSION"
     else:
         state = text["official"] if data["official"] else text["draft"]
-        run = escape(data["run_id"])
-        digest = escape(data["generation_sha256"])
-        total = len(data["pairs"])
+        run_label = f'SIL REGRESSION · {state} · {data["run_id"]}'
+        overview = "Tổng quan" if vi else "Overview"
+        evidence = "Kết quả regression" if vi else "Regression evidence"
+        specs = {
+            "PP-SWR-070": ("DLC nhỏ nhất" if vi else "Minimum DLC", "m", "high"),
+            "PP-SWR-068": ("Gia tốc ngang cực đại" if vi else "Peak lateral acceleration", "m/s²", "low"),
+            "PP-SWR-050": ("Lệch path so với tâm làn" if vi else "Path offset from lane centre", "m", "low"),
+            "PP-SWR-069": ("Jerk ngang cực đại" if vi else "Peak lateral jerk", "m/s³", "low"),
+            "PP-SWR-016": ("Thời gian tính p99" if vi else "Compute time p99", "ms", "low"),
+        }
+
+    if data and "unpaired_results" in data:
+        status = "Đối chiếu ghép cặp chưa được xác nhận" if vi else "Paired comparison not validated"
+        add(overview, status, suite_status_page(data, lang))
+        candidate_pages(data, lang, specs, add, pages)
+        run_label += f" · {status}"
+    elif data:
+        run_label += f' · {len(data["pairs"]):,}/{data["planned_pairs"]:,}'
+
+        def chart_spec(rid):
+            title, unit, better = specs[rid]
+            return rid, f"{title} [{unit}]", better
+
+        def scatter(title, x, y):
+            graphic = layout.overview_chart(data, CANDIDATES, LABELS, x, y, vi)
+            return f'<div><h3>{escape(title)}</h3>{graphic}</div>'
+
+        safety = chart_spec("PP-SWR-070")
+        jerk = chart_spec("PP-SWR-069")
+        lateral = chart_spec("PP-SWR-050")
+        scatter_legend = layout.legend(LABELS)
+        scatter_legend += ('<p class="note">Mỗi điểm là trung bình trên cùng tập cặp của biểu đồ.</p>' if vi else
+                           '<p class="note">Each point is the mean over the same matched pairs for that chart.</p>')
+        charts = scatter("An toàn × độ êm" if vi else "Safety × smoothness", safety, jerk)
+        charts += scatter("Bám làn × độ êm" if vi else "Lane keeping × smoothness", lateral, jerk)
+        add(overview, "An toàn, bám làn và độ êm" if vi else "Safety, lane keeping and smoothness",
+            scatter_legend + f'<div class="chart-grid">{charts}</div>')
+
+        if (data.get("timing") or {}).get("comparable"):
+            pace = scatter("Độ êm × thời gian tính" if vi else "Smoothness × compute time",
+                           jerk, chart_spec("PP-SWR-016"))
+        else:
+            pace = '<div>' + section(text["pair_matrix"], pair_outcomes(data["pairs"], text)) + timing_block(data, text) + '</div>'
+        reliability = "Tỷ lệ trượt trong phạm vi [%]" if vi else "In-scope failure rate [%]"
+        charts = scatter("Độ tin cậy × an toàn" if vi else "Reliability × safety",
+                         ("failed", reliability, "low"), safety) + pace
+        add(overview, "Độ tin cậy và thời gian tính" if vi else "Reliability and compute time",
+            scatter_legend + f'<div class="chart-grid">{charts}</div>')
+
+        candidate_pages(data, lang, specs, add, pages)
+
+        progress = ""
+        if snapshot := data.get("snapshot"):
+            progress = " · ".join(f'{label}: {snapshot["executed"][name]:,}/{data["planned_pairs"]:,}'
+                                  for name, label in zip(CANDIDATES, LABELS))
+            note = ("Số đạt và trượt chỉ tính trên các cặp đã đối chiếu."
+                    if vi else "Pass and fail counts use only matched pairs.")
+            if snapshot["excluded"]:
+                note += (f' Loại {snapshot["excluded"]} lượt thiếu hash ca.' if vi else
+                         f' Excluded {snapshot["excluded"]} runs with no case hash.')
+            progress = f'<p>{escape(progress)}</p><p class="footnote">{escape(note)}</p>'
+        add(evidence, text["suite"], progress + verdict(data, text, lang)
+            + section(text["b0"], b0(data, text)) + system_block(data, text))
+        add(evidence, text["performance"], performance(data["metrics"], data["pairs"], text, timing_warning(data))
+            + timing_block(data, text))
         active = [pair for pair in data["pairs"]
                   if all((result.get("lcc_driving_cycles") or 0) > 0 for result in pair["results"].values())]
-        body = (f'<header>{header}<p class="flag">SIL REGRESSION · {state}</p>'
-                f'<p>{text["coverage"]} <strong>{total} / {data["planned_pairs"]}</strong></p>'
-                f'<p class="meta">{text["run"]} <code>{run}</code><br>'
-                f'{text["manifest"]} <code>{digest}</code></p></header>'
-                + section(text["suite"], verdict(data, text, lang))
-                + section(text["b0"], b0(data, text))
-                + section(text["training"], training(data, text))
-                + section(text["pair_matrix"], pair_outcomes(data["pairs"], text))
-                + section(text["performance"], performance(data["metrics"], data["pairs"], text, timing_warning(data)))
-                + section(text["active"], f'<p>{len(active)} / {total} · {text["active_note"]}</p>'
-                          + performance(data["metrics"], active, text, timing_warning(data)))
-                + section(text["groups"], groups(data, text))
-                + section(text["changes"], requirements(data, text))
-                + system_block(data, text)
-                + "".join(f'<p class="footnote">{text["resumed"]}: <code>{escape(n)}</code></p>'
-                          for n in data.get("resumed") or [])
-                + timing_block(data, text)
-                + f'<p class="footnote">{text["fallback_note"]}</p>')
+        add(evidence, text["active"], f'<p>{len(active)} / {len(data["pairs"])} · {text["active_note"]}</p>'
+            + performance(data["metrics"], active, text, timing_warning(data)))
+        add(evidence, text["groups"], groups(data, text))
+        for content in requirement_pages(data, text):
+            add(evidence, text["changes"], content)
+        for title, content in training_pages(data, text):
+            add(text["training"], title, content)
+        add(evidence, text["run"], f'<p>{text["manifest"]} <code>{escape(data["generation_sha256"])}</code></p>'
+            + "".join(f'<p class="footnote">{text["resumed"]}: <code>{escape(n)}</code></p>'
+                      for n in data.get("resumed") or [])
+            + f'<p class="footnote">{text["fallback_note"]}</p>')
+    body = "".join(layout.page(content, color, run_label, i, len(pages))
+                   for i, (content, color) in enumerate(pages, 1))
     return (f'<!doctype html><html lang="{lang}"><meta charset="utf-8">'
-            f'<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{text["title"]}</title><style>{STYLE}</style><body><main>{body}</main></body></html>\n')
+            f'<meta name="viewport" content="width=1280">'
+            f'<title>{text["title"]}</title><style>{layout.STYLE}</style><body>{body}</body></html>\n')
 
 
 def write(out, data=None):
@@ -363,11 +472,87 @@ def write(out, data=None):
             temp.unlink(missing_ok=True)
 
 
+def read_snapshot(folder):
+    """Read finished JSONL rows without asking the regression runner to finalize the suite."""
+    sys.path.insert(0, str(HERE.parent / "bench"))
+    import regression
+
+    manifest = regression.read(folder / "manifest.json")
+    if manifest["kind"] != "generator-pair" or manifest["target"] != "regression":
+        raise ValueError("Expected a paired-generator regression folder")
+    generation = manifest["generation"]
+    concrete = Path(generation["manifest"])
+    if sha256(concrete.read_bytes()).hexdigest() != generation["sha256"]:
+        raise ValueError("Concrete manifest changed since the run began")
+    plan = regression.read(concrete)
+    expected = regression.expected_runs(plan, manifest["paired"]["selected"])
+    reports, records, executed = {}, {}, {}
+    for name in CANDIDATES:
+        suite = folder / name / "suite"
+        report_path = suite / "manifest.json"
+        results_path = suite / "results.jsonl"
+        b0_path = suite / "conformance.json"
+        reports[name] = regression.read(report_path) if report_path.exists() else {"summary": {}, "libraries": []}
+        reports[name]["b0"] = regression.read(b0_path) if b0_path.exists() else None
+        records[name] = {}
+        if results_path.exists():
+            with results_path.open(encoding="utf-8") as stream:
+                for line in stream:
+                    if not line.endswith("\n"):
+                        break  # The running suite may still be writing its last row.
+                    row = json.loads(line)
+                    key = row["case"], row["seed"]
+                    if key not in expected or key in records[name]:
+                        raise ValueError(f"{name}: unexpected or duplicate run {key}")
+                    case_hash = row.get("case_hash")
+                    if case_hash and (row["profile"], row["loop"]) != expected[key]:
+                        raise ValueError(f"{name}: profile or loop mismatch for {key}")
+                    records[name][key] = case_hash, regression.compact(row)
+        executed[name] = len(records[name])
+
+    snapshot = {
+        "captured_at": datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d/%m/%Y %H:%M"),
+        "executed": executed, "state": manifest["status"], "error": manifest.get("error") or "",
+    }
+    if manifest["status"] in ("failed", "interrupted"):
+        return {
+            "format": 2, "suite": "regression", "run_id": manifest["run_id"], "official": False,
+            "planned_pairs": manifest["paired"]["planned"], "snapshot": snapshot, "metrics": regression.TARGETS,
+            "candidates": reports, "pairs": [],
+            "unpaired_results": {
+                name: [{"profile": expected[key][0], "result": result}
+                       for key, (_, result) in records[name].items()] for name in CANDIDATES
+            },
+        }
+
+    left, right = (records[name] for name in CANDIDATES)
+    common = left.keys() & right.keys()
+    matched = {key: value for key, value in expected.items() if key in common and left[key][0] and right[key][0]}
+    labels, training_info = regression.training_labels(plan, matched)
+    data = regression.assemble(
+        manifest, generation["sha256"], matched, reports, records, planned=manifest["paired"]["planned"],
+        official=False, labels=labels, training=training_info,
+        timing={"comparable": False, "reasons": []},
+    )
+    data["snapshot"] = {**snapshot, "excluded": len(common) - len(matched)}
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build a static T7 regression dashboard from paired evidence")
-    parser.add_argument("comparison", type=Path, help="comparison.json from bench/regression.py")
-    parser.add_argument("--out", type=Path, help="Default: dashboard/ alongside the comparison.json")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("comparison", nargs="?", type=Path, help="comparison.json from bench/regression.py")
+    source.add_argument("--snapshot", type=Path, help="Paired regression run folder with in-progress results")
+    parser.add_argument("--out", type=Path, help="Output folder (defaults to a dashboard next to the source)")
     args = parser.parse_args()
+    if args.snapshot:
+        data = read_snapshot(args.snapshot)
+        write(args.out or args.snapshot / "dashboard-snapshot", data)
+        if "unpaired_results" in data:
+            print(f'Suite-only dashboard: {data["snapshot"]["executed"]} (comparison {data["snapshot"]["state"]})')
+        else:
+            print(f'{len(data["pairs"])}/{data["planned_pairs"]} matched pairs')
+        return
     raw = args.comparison.read_bytes()
     data = json.loads(raw)
     if data.get("official"):
