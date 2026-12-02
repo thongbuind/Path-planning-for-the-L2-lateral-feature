@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "nắng gắt bóng cầu vượt".
+# Low sun glare with 20 m visibility (F28 d), overpass shadow / crack offset 0.5 m (F03 d),
+# 1-in-5 dropped lane-model frames (F10 a), camera latency 150 ms. Fixed code: never renumbered.
+id: G05
+title: Nắng gắt bóng cầu vượt
+hosts: [[S25, a], [S44, b]]
+faults: [[F28, d], [F03, d], [F10, a]]
+sim: {camera_latency_ms: 150.0}

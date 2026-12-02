@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "quốc lộ lề xấu vạch mờ".
+# Fading left/center marking (F04 c), rough gravel/grass road-edge noise sigma 0.15 m during ELK (F26 b),
+# rough-road IMU noise (F07 b), damp surface mu = 0.5, perception noise x 1.5. Fixed code: never renumbered.
+id: G07
+title: Quốc lộ lề xấu vạch mờ
+hosts: [[S6, c], [S20, d]]
+faults: [[F04, c], [F26, b], [F07, b]]
+sim: {road_mu: 0.5, perception_noise_scale: 1.5}

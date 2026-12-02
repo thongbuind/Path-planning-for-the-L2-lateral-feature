@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.4 |
+| Phiên bản | 1.6 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -295,6 +295,8 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục đích | Ca ego đi thẳng qua ngã tư (S44) |
 | Mô hình | Đường sinh từ `sim/world/junction_gen.py`; camera phát hiện vạch và gờ của cả bốn nhánh, ghép thành lane model; xe, người đi bộ theo kịch bản; đèn chỉ để log và hiển thị |
 | Mức lỗi | Mất phát hiện, nhiễu nhánh ngang, nhận nhầm vạch dừng, vạch qua đường, gờ cong; vạch cong theo gờ hoặc dải phân cách. Mọi mức: nhóm tự thống nhất |
+| Vạch cong dần | `sim/sensors/line_sweep.py`: từ T-4 tới hết hộp giao lộ, thay L1, R1 bằng hình số hóa từ ảnh mentor (T-3 đến T+0, nội suy giữa các bước), đặt tại vị trí thật của vạch; L2, R2 và hai mép mất. Điểm có nhiễu ngang theo pixel, fit bậc ba, phương sai lấy từ phép fit. Vạch mất được dự đoán tối đa `hold_s` và độ tin cậy giảm dần. Chế độ này dừng khi trục sau ra khỏi làn hoặc camera báo đổi làn. Nhiễu có luồng ngẫu nhiên riêng và không phụ thuộc vị trí xe. `sweep_bent = false` dùng cho lượt đối chứng của PP-SWR-072: vạch giữ thẳng, lúc thấy và lúc mất không đổi. Số không có trong ảnh: nhóm tự thống nhất |
+| Giới hạn của vạch cong dần | Số đo từ ảnh chỉ gần đúng; T-3 đến T-1 có vẻ là nét vẽ tay. Ở T+0 cả cung có bán kính khoảng 44 m, nhưng phép fit bậc ba có chỗ cong nhất chỉ khoảng 10 m, ở đầu vạch gần xe. Không mô hình hóa che khuất và nhiễu dọc trên đoạn này |
 | Giới hạn | Che khuất 2D; người đi bộ vào ObjectList là vật thể nhỏ loại khác; xe đạp là xe hai bánh; bên chấm dùng mép đường của nhánh vào cho cả vùng giữa |
 | Verification | `tests/sim/test_junction.py`, `tests/eval/test_s44.py` |
 | Validation | Chưa validation: không có log camera thật ở giao lộ |
@@ -529,3 +531,5 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 | 1.2 | 2026-11-27 | Thêm mô hình điều phối nhập làn và giảm tốc trong SIL theo PP-TS-035. |
 | 1.3 | 2026-11-30 | Thêm mô hình giao lộ cho S44 |
 | 1.4 | 2026-12-01 | Thêm nhiễu phép fit `fit_noise` cho S45 (PP-PR-120) |
+| 1.5 | 2026-12-01 | Mục 9.11: thêm mô hình vạch cong dần T-3 đến T+0 cho S44 (PP-PR-130) |
+| 1.6 | 2026-12-01 | Mục 9.11: nhiễu của vạch cong dùng luồng riêng; thêm lượt đối chứng của PP-SWR-072 (PP-PR-130) |

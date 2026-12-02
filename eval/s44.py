@@ -1,6 +1,7 @@
 """Sinh ca S44 (ego đi thẳng qua ngã tư có đèn): đường, kịch bản mẫu, bộ anchor và bộ dải.
 
 Chạy `python3 -m eval.s44` để ghi lại `benchmark/roads/S44*.xodr` và `benchmark/scenarios/S44*.xosc`;
+biến thể trong ACTIVE vào `S44.anchors.xosc`, các biến thể còn lại vào `S44.retired.anchors.xosc` (chỉ để chạy lại);
 `python3 -m eval.s44 --check` chỉ so với file đang có. Mọi con số của cảnh (tốc độ, vị trí xe khác, thời điểm)
 nằm ở bảng VARIANTS và các hàm `_place_*` bên dưới. Mốc thời gian suy từ hình học và tốc độ ego danh định,
 không suy từ output của planner. Nguồn từng yếu tố: Software Qualification Test Specification mục 5 (S44).
@@ -44,6 +45,13 @@ CAMERA_DEGRADED = {"level": "nominal", "perp_detect_mult": 0.3, "perp_noise_mult
                    "sigma_v_px": 1.0, "p_crosswalk_false": 0.2, "p_stop_false": 0.2, "p_curb_return_false": 0.3}
 # Tầm nhìn bằng tầm nhìn cần cho 30 km/h theo sight_distance của ACC (PP-TS-034): 8,33 m/s cho 24,7 m.
 SHORT_VIEW_M = 25.0
+# Vạch cong dần theo ảnh mentor (sim/sensors/line_sweep.py). Tầm nhìn bằng đoạn vạch phải thấy trong ảnh (tới khoảng 42 m).
+CAMERA_SWEEP = {**CAMERA_FULL, "sweep": "left"}
+SWEEP_VIEW_M = 42.0
+
+# Biến thể đang chạy: chỉ các ý mentor nêu. Biến thể khác chỉ nạp được để chạy lại báo cáo cũ; mã không dùng lại.
+ACTIVE = ("b", "f", "g", "t", "u", "v", "w", "x")
+DEFAULT_VARIANT = "v"  # Giá trị mặc định của kịch bản mẫu, nên cũng là ca của dải tốc độ.
 
 MEDIAN = dict(median_width_m=1.2, median_legs=("S", "N"))  # Dải phân cách nổi trên nhánh đến và nhánh đi; chủ yếu để làm ca mentor.
 BASE_ROAD = dict(signals=True, leg_length_m=LEG_M)
@@ -59,6 +67,7 @@ class Variant:
     view_m: float = 80.0
     acc: str = "off"
     extra: dict = field(default_factory=dict)  # Tham số kịch bản thêm (xe khác, đèn, yêu cầu của tài xế).
+    road_from: str = ""  # Dùng chung file đường của biến thể này. Rỗng là file riêng.
 
 
 def _profile(points):
@@ -218,7 +227,23 @@ def variants() -> dict[str, Variant]:
                      road=dict(BASE_ROAD, **MEDIAN), lane=0, camera=dict(CAMERA_FULL, nose_conf_scale=0.3),
                      view_m=SHORT_VIEW_M)
     _actor_variants(v)
+    _sweep_variants(v)
     return v
+
+
+def _sweep_variants(v: dict[str, Variant]) -> None:
+    """t đến x: hình vạch T-3 đến T+0 trong ảnh mentor, cùng thời điểm và cùng nhiễu nên chỉ khác ở một yếu tố."""
+    inner = dict(road=dict(BASE_ROAD, **MEDIAN), lane=0, view_m=SWEEP_VIEW_M, road_from="f")
+    v["t"] = Variant("Đối chứng của v: hai vạch thẳng tới ngã tư rồi mất mọi biên, 30 km/h", 30,
+                     camera=dict(CAMERA_SWEEP, sweep="straight"), **inner)
+    v["u"] = Variant("Vạch trái cong dần T-3 đến T+0 rồi mất, vạch phải thẳng còn suốt giao lộ, 30 km/h", 30,
+                     camera=dict(CAMERA_SWEEP, sweep_after="keep"), **inner)
+    v["v"] = Variant("Vạch trái cong dần T-3 đến T+0, vạch phải thẳng, rồi mất mọi biên trong giao lộ, 30 km/h", 30,
+                     camera=dict(CAMERA_SWEEP), **inner)
+    v["w"] = Variant("Như v nhưng đối xứng: vạch phải cong, vạch trái thẳng, 30 km/h", 30,
+                     camera=dict(CAMERA_SWEEP, sweep="right"), view_m=SWEEP_VIEW_M, road_from="b")
+    v["x"] = Variant("Như v nhưng vạch phải thẳng chập chờn, 30 km/h", 30,
+                     camera=dict(CAMERA_SWEEP, sweep_flicker_s=0.5), **inner)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -234,11 +259,17 @@ DIMS = {"Lead": ("car", 1.9, 4.8), "Cross1": ("car", 1.9, 4.8), "Cross2": ("car"
         "Moto": ("motorbike", 0.8, 2.0), "Cyc": ("bicycle", 0.6, 1.8), "Ped": ("pedestrian", 0.6, 0.6)}
 
 
+@functools.cache
 def defaults() -> dict[str, str]:
-    p = {"scenario_id": "S44", "variant": "a", "description": "", "road_file": "../roads/S44a.xodr",
-         "expected_outcome": "drive", "profile": "VP-0", "speed_mps": repr(50 * KMH), "hwa_request_s": "0.5",
-         "hold_until_hwa": "false", "start_s_m": repr(EGO_START_M[50]), "ego_t": "-5.25", "ego_conn": "c11s",
-         "duration_s": "31.1", "acc": "off", "camera_view_m": "80.0", "camera_json": json.dumps(CAMERA_CLEAN),
+    """Giá trị mặc định của kịch bản mẫu: ca DEFAULT_VARIANT. Vị trí xuất phát và thời gian chạy đủ cho cả dải 20 đến
+    60 km/h, nên biến thể neo ghi đè hai giá trị này."""
+    d = variants()[DEFAULT_VARIANT]
+    p = {"scenario_id": "S44", "variant": DEFAULT_VARIANT, "description": "",
+         "road_file": road_file(DEFAULT_VARIANT),
+         "expected_outcome": "drive", "profile": "VP-0", "speed_mps": repr(d.speed_kmh * KMH), "hwa_request_s": "0.5",
+         "hold_until_hwa": "false", "start_s_m": repr(EGO_START_M[50]), "ego_t": repr(lane_t(spec_of(d), d.lane)),
+         "ego_conn": f"c1{d.lane}s", "duration_s": "31.1", "acc": "off", "camera_view_m": repr(d.view_m),
+         "camera_json": json.dumps(d.camera),
          "request_events": json.dumps({"events": []}),
          "sig_d1": "120.0", "sig_d2": "3.0", "sig_d3": "120.0", "sig_d4": "1.0",
          "sig_ns1": "green", "sig_ns2": "yellow", "sig_ns3": "red", "sig_ns4": "red",
@@ -485,12 +516,16 @@ def _esc(text: str) -> str:
 # Ghép tham số và ghi file
 # ---------------------------------------------------------------------------------------------------------
 
+def road_file(letter: str) -> str:
+    return f"../roads/S44{variants()[letter].road_from or letter}.xodr"
+
+
 def overrides(letter: str, v: Variant | None = None) -> dict[str, str]:
     v = v or variants()[letter]
     spec = spec_of(v)
     speed = v.speed_kmh * KMH
     start = EGO_START_M[v.speed_kmh]
-    p = {"variant": letter, "description": v.description, "road_file": f"../roads/S44{letter}.xodr",
+    p = {"variant": letter, "description": v.description, "road_file": road_file(letter),
          "speed_mps": repr(speed), "start_s_m": repr(start), "ego_t": repr(lane_t(spec, v.lane)),
          "ego_conn": f"c1{v.lane}s", "camera_view_m": repr(v.view_m), "camera_json": json.dumps(v.camera),
          "acc": v.acc, "duration_s": repr(round((RUN_END_M - start) / speed + 0.5, 1))}
@@ -512,9 +547,11 @@ def _distribution(path_name: str, body: str) -> str:
 '''
 
 
-def anchors_xml() -> str:
+def anchors_xml(active: bool = True) -> str:
     sets = []
     for letter, v in variants().items():
+        if (letter in ACTIVE) != active:
+            continue
         assign = "\n".join(f'            <ParameterAssignment parameterRef="{k}" value="{_esc(val)}" />'
                            for k, val in {"variant": letter, **overrides(letter, v)}.items())
         sets.append(f"          <ParameterValueSet>\n{assign}\n          </ParameterValueSet>")
@@ -545,8 +582,11 @@ def road_xml(letter: str) -> str:
 
 def files() -> dict[Path, str]:
     out = {SCENARIOS / "S44.xosc": template_xml(defaults()), SCENARIOS / "S44.anchors.xosc": anchors_xml(),
+           SCENARIOS / "S44.retired.anchors.xosc": anchors_xml(active=False),
            SCENARIOS / "S44.ranges.xosc": ranges_xml()}
-    for letter in variants():
+    for letter, v in variants().items():
+        if v.road_from:
+            continue
         out[ROADS / f"S44{letter}.xodr"] = "<?xml version='1.0' encoding='utf-8'?>\n" + road_xml(letter) + "\n"
     return out
 

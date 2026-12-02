@@ -64,7 +64,7 @@ def vn(x, nd=1):
 
 
 # Biến thể cuối của mỗi kịch bản có hơn 10 biến thể trong danh mục; mặc định là j.
-LAST_VARIANT = {"S44": "s"}
+LAST_VARIANT = {"S44": "x"}
 
 FAULT_GROUP = {
     "F01": "Perception", "F02": "Perception", "F03": "Perception", "F04": "Perception", "F05": "Perception",

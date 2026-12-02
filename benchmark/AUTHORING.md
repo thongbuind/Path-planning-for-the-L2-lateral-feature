@@ -84,8 +84,9 @@ python3 -m eval.check_case F05 --host S4 a --at lka_active+0.2 --run
 | Chỉ chạy neo ở một bộ | `anchor_only` trong file bộ chạy (người tích hợp) | S29–S45 ở regression |
 | Đường có giao lộ (nhiều nhánh, đường nối, vạch qua đường, vạch dừng, dải phân cách) | OpenDRIVE 1.8 có `<junction>`, sinh bằng `sim/world/junction_gen.py`; lộ trình ego là ba đường (nhánh đến, đường nối thẳng, nhánh đi) trong `AssignRouteAction` | S44 |
 | Camera có phát hiện thô và liên kết cho giao lộ | `CustomCommandAction type="pp:junction_camera:v1"`: `level` (`clean` hoặc `nominal`), `perp_detect_mult`, `perp_noise_mult`, `p_crosswalk_false`, `p_stop_false`, `p_curb_return_false`, `bend_side`, `nose_conf_scale`... (Simulation Handbook, mục camera giao lộ) | S44 |
+| Vạch làn ego cong dần khi tới gần giao lộ (hình T-3 đến T+0 của mentor) | Cùng lệnh: `sweep` (`straight`, `left`, `right`), `sweep_step_m`, `sweep_stop_gap_m`, `sweep_conf`, `sweep_after` (`keep`, `lost`), `sweep_flicker_s` | S44 t–x |
 | Xe khác đi theo lộ trình, người đi bộ và xe đạp theo quỹ đạo, đèn tín hiệu | `AssignRouteAction` (ba waypoint), `FollowTrajectoryAction` (`WorldPosition`), `TrafficSignalController` với các `Phase`; đèn chỉ để log, planner và ACC không nhận | S44 |
-| Ca có xe dẫn: ACC không đọc LateralLimits và tầm nhìn | `pp:acc` `ignore_limits`: thời gian của cảnh không phụ thuộc planner | S44 i, j, k, o |
+| Ca có xe dẫn: ACC không đọc LateralLimits và tầm nhìn | `pp:acc` `ignore_limits`: thời gian của cảnh không phụ thuộc planner | S41 f; S44 i, j, k, o (chỉ để chạy lại) |
 | Ca vòng hở trong bộ chạy | `open_loop` trong file bộ chạy: `anchors`, `faulted` (người tích hợp) | Software Qualification Test Specification 6.2 |
 
 Chưa có:

@@ -3,21 +3,21 @@
   <FileHeader author="Path Planner" date="2026-11-30T00:00:00Z" description="Ego đi thẳng qua ngã tư có đèn tín hiệu" revMajor="1" revMinor="3" />
   <ParameterDeclarations>
     <ParameterDeclaration name="scenario_id" parameterType="string" value="S44" />
-    <ParameterDeclaration name="variant" parameterType="string" value="a" />
+    <ParameterDeclaration name="variant" parameterType="string" value="v" />
     <ParameterDeclaration name="description" parameterType="string" value="" />
-    <ParameterDeclaration name="road_file" parameterType="string" value="../roads/S44a.xodr" />
+    <ParameterDeclaration name="road_file" parameterType="string" value="../roads/S44f.xodr" />
     <ParameterDeclaration name="expected_outcome" parameterType="string" value="drive" />
     <ParameterDeclaration name="profile" parameterType="string" value="VP-0" />
-    <ParameterDeclaration name="speed_mps" parameterType="double" value="13.88888888888889" />
+    <ParameterDeclaration name="speed_mps" parameterType="double" value="8.333333333333334" />
     <ParameterDeclaration name="hwa_request_s" parameterType="double" value="0.5" />
     <ParameterDeclaration name="hold_until_hwa" parameterType="boolean" value="false" />
     <ParameterDeclaration name="start_s_m" parameterType="double" value="230.0" />
-    <ParameterDeclaration name="ego_t" parameterType="double" value="-5.25" />
-    <ParameterDeclaration name="ego_conn" parameterType="string" value="c11s" />
+    <ParameterDeclaration name="ego_t" parameterType="double" value="-2.35" />
+    <ParameterDeclaration name="ego_conn" parameterType="string" value="c10s" />
     <ParameterDeclaration name="duration_s" parameterType="double" value="31.1" />
     <ParameterDeclaration name="acc" parameterType="string" value="off" />
-    <ParameterDeclaration name="camera_view_m" parameterType="double" value="80.0" />
-    <ParameterDeclaration name="camera_json" parameterType="string" value="{&quot;level&quot;: &quot;clean&quot;}" />
+    <ParameterDeclaration name="camera_view_m" parameterType="double" value="42.0" />
+    <ParameterDeclaration name="camera_json" parameterType="string" value="{&quot;level&quot;: &quot;nominal&quot;, &quot;p_lane&quot;: 1.0, &quot;p_stop&quot;: 1.0, &quot;p_crosswalk&quot;: 1.0, &quot;p_curb&quot;: 1.0, &quot;perp_detect_mult&quot;: 1.0, &quot;perp_noise_mult&quot;: 1.0, &quot;dropout_dwell_s&quot;: 0.05, &quot;sweep&quot;: &quot;left&quot;}" />
     <ParameterDeclaration name="request_events" parameterType="string" value="{&quot;events&quot;: []}" />
     <ParameterDeclaration name="sig_d1" parameterType="double" value="120.0" />
     <ParameterDeclaration name="sig_d2" parameterType="double" value="3.0" />

@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "đô thị mất vạch bám xe".
+# Missing markings with noisy LeadTarget x 3 during LCC FOLLOW (F25 d), rough urban pavement IMU noise (F07 b),
+# lane-model jitter +/-20 ms (F10 d), camera latency 150 ms, perception noise x 1.5. Fixed code: never renumbered.
+id: G08
+title: Đô thị mất vạch bám xe
+hosts: [[S22, a], [S39, d]]
+faults: [[F25, d], [F07, b], [F10, d]]
+sim: {camera_latency_ms: 150.0, perception_noise_scale: 1.5}

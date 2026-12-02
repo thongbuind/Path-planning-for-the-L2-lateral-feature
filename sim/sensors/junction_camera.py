@@ -33,6 +33,7 @@ from sim.sensors.line_fit import (
     fit_line as _fit,
     lateral_sigma,
 )
+from sim.sensors.line_sweep import LineSweep
 from sim.world.junction import PERPENDICULAR_LEGS, Junction
 from sim.world.traffic import TrafficState
 
@@ -81,6 +82,14 @@ class JunctionCameraConfig:
     bend_p: float = 1.0  # [0, 1] xác suất ở trạng thái lỗi.
     # Vạch sơn cong thật (mũi dải phân cách): nhân độ tin cậy của phần vạch có hướng lệch quá BENT_DEG.
     nose_conf_scale: float = 1.0  # [0, 1] 1 là bộ phát hiện tin vạch cong như vạch thẳng.
+    # Vạch cong dần T-3 đến T+0 theo ảnh mentor (line_sweep). Thay L1, R1 từ T-4 tới hết hộp giao lộ; L2, R2 và hai mép LOST.
+    sweep: str = "off"  # "off", "straight" (đối chứng: hai vạch thẳng), "left", "right" (phía có vạch cong).
+    sweep_step_m: float = 10.0  # [2, 20] quãng đường giữa hai bước T.
+    sweep_stop_gap_m: float = 3.9  # [0, 30] trục sau cách vạch dừng ở T+0; 3,9 là đầu xe tới vạch dừng.
+    sweep_conf: float = 0.9  # [0, 1] độ tin cậy của cả hai vạch khi MEASURED.
+    sweep_after: str = "lost"  # Sau T+0, vạch thẳng: "keep" còn tới hết hộp, "lost" mất. Vạch cong luôn mất.
+    sweep_flicker_s: float = 0.0  # [0, 5] vạch thẳng thấy rồi mất luân phiên, mỗi nửa chu kỳ dài chừng này. 0 là tắt.
+    sweep_bent: bool = True  # False: lượt đối chứng của PP-SWR-072. Vạch ở phía sweep giữ thẳng, lúc thấy và lúc mất không đổi.
     # Liên kết.
     heading_gate_deg: float = 15.0
     lateral_gate_m: float = 0.8
@@ -93,13 +102,17 @@ class JunctionCameraConfig:
     def __post_init__(self) -> None:
         if self.level not in ("nominal", "clean") or self.bend_side not in ("off", "left", "right"):
             raise ValueError("level nominal|clean, bend_side off|left|right")
+        if self.sweep not in ("off", "straight", "left", "right") or self.sweep_after not in ("keep", "lost"):
+            raise ValueError("sweep off|straight|left|right, sweep_after keep|lost")
         checks = {"fov_deg": (20, 170), "mount_x_m": (0, 3), "mount_height_m": (0.5, 2.5),
                   "sigma_u_px": (0, 5), "sigma_v_px": (0, 5), "grazing_ref_deg": (0.1, 10),
                   "perp_detect_mult": (0, 1), "perp_noise_mult": (1, 10), "dropout_dwell_s": (0.05, 5),
                   "confusion_dwell_s": (0.05, 10), "bend_follow_arc_m": (0, 60), "bend_conf_scale": (0, 1),
                   "bend_p": (0, 1), "nose_conf_scale": (0, 1), "hold_s": (0.1, 5), "p_lane": (0, 1), "p_stop": (0, 1),
                   "p_crosswalk": (0, 1), "p_curb": (0, 1), "p_crosswalk_false": (0, 1), "p_stop_false": (0, 1),
-                  "p_curb_return_false": (0, 1), "false_line_len_m": (0.5, 20), "lateral_gate_m": (0.1, 3)}
+                  "p_curb_return_false": (0, 1), "false_line_len_m": (0.5, 20), "lateral_gate_m": (0.1, 3),
+                  "sweep_step_m": (2, 20), "sweep_stop_gap_m": (0, 30), "sweep_conf": (0, 1),
+                  "sweep_flicker_s": (0, 5)}
         for name, (lo, hi) in checks.items():
             v = getattr(self, name)
             if not lo <= v <= hi:
@@ -110,7 +123,7 @@ class JunctionCameraConfig:
             return self
         return replace(self, p_lane=1.0, p_stop=1.0, p_crosswalk=1.0, p_curb=1.0, perp_detect_mult=1.0,
                        perp_noise_mult=1.0, p_crosswalk_false=0.0, p_stop_false=0.0, p_curb_return_false=0.0,
-                       bend_side="off", dropout_dwell_s=0.05)
+                       bend_side="off", sweep="off", dropout_dwell_s=0.05)
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,7 +160,7 @@ class RawDetection:
     bend: bool
     points: np.ndarray
     slot: int  # Chỉ số trong SLOTS, -1 nếu không dùng.
-    reason: str  # "" nếu có slot; "guess:<x>", "heading", "lateral", "support", "view_limit", "lane_width", "no_slot".
+    reason: str  # "" nếu có slot; "guess:<x>", "heading", "lateral", "support", "view_limit", "lane_width", "sweep" (line_sweep thay), "no_slot".
     used: np.ndarray  # (n,) bool: điểm nào thực sự vào phép fit của slot.
 
 
@@ -558,6 +571,7 @@ class JunctionCamera:
         self._confused = rng.random(ng) < self._conf_p
         self._bend_on = bool(rng.random() < c.bend_p)
         self._last_us: int | None = None
+        self._sweep = None if c.sweep == "off" else LineSweep(c, junction, rng, view_start_m, view_end_m)
 
     # ---------- chuỗi Markov hai trạng thái ----------
     @staticmethod
@@ -775,4 +789,24 @@ class JunctionCamera:
         msg = LaneModel(Header(now_us, self._counter, True, FrameId.BASE_LINK), tuple(lines), tuple(edges),
                         float(width), source, change)
         self._counter = (self._counter + 1) % 256
+        swept = self._sweep and self._sweep.apply(now_us, pose, msg, view_limits, _LOST_LINE, _LOST_EDGE)
+        if swept:
+            msg, points = swept
+            self._log_sweep(msg, points)
+            # Track ngầm không được gửi đi: xóa để nó không tự báo đổi làn, hết hộp thì nhận lại vạch thật từ đầu.
+            self.assoc.tracks = [None] * len(SLOTS)
         return msg
+
+    def _log_sweep(self, msg, points):
+        """Log khớp bản tin đã thay: điểm của vạch thay vào slot của nó, phát hiện thật không còn slot."""
+        raw = [replace(d, slot=-1, reason="sweep", used=np.zeros(len(d.points), bool)) if d.slot >= 0 else d
+               for d in self.last_frame.detections]
+        reports = []
+        for s, b in enumerate((*msg.lines, *msg.road_edges)):
+            measured = b.status == LineStatus.MEASURED
+            if measured:
+                raw.append(RawDetection("approach", self._sweep.marks[s].klass, "long", False, s == self._sweep.bent,
+                                        points[s].astype(np.float32), s, "", np.ones(len(points[s]), bool)))
+            reports.append(SlotReport(SLOTS[s], b.status.name, len(points[s]) if measured else 0,
+                                      b.view_range_start, b.view_range_end))
+        self.last_frame = RawFrame(self.last_frame.stamp_us, tuple(raw), tuple(reports))

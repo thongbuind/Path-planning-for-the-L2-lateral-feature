@@ -211,7 +211,7 @@ def plan(name):
                             'parameters': concrete_params, 'file': f'cases/{case_id}.xosc'}
                     seen[key] = case
                     cases.append(case)
-                    noisy = (params.get('fit_noise_scale', 0) > 0
+                    noisy = (params.get('fit_noise_scale', 0) > 0 or _random_junction_camera(params)
                              or params.get('fault_kind') == 'noise'
                              and (params.get('fault_sigma_c0', 0) > 0 or params.get('fault_sigma_c1', 0) > 0))
                     # Tập seed đầy đủ dùng cho anchor (SQTS 4.1).
@@ -230,6 +230,11 @@ def plan(name):
                 runs.extend({'case': case_id, 'seed': run['seed']} for run in list(runs) if run['case'] == host['id'])
     return {'format': 1, 'suite': name, 'definition': suite, 'inputs': provenance.input_files(),
             'cases': cases, 'runs': runs}
+
+
+def _random_junction_camera(params) -> bool:
+    """Camera giao lộ ở mọi mức trừ `clean` đều có mất mẫu hoặc nhiễu điểm theo seed."""
+    return 'camera_json' in params and json.loads(params['camera_json']).get('level', 'nominal') != 'clean'
 
 
 def anchor_params(folder, sid, variant):
@@ -274,7 +279,7 @@ def _injected_cases(suite, cases, runs):
                               'level': v, 'name': f'{f}{v}' + (f'@{event}+{offset:g}' if event else '')}
                              for f, v in faults],
                   'trigger': event, 'offset_s': offset, 'sim': sim}
-        noisy = False
+        noisy = _random_junction_camera(host_params)
         for f, v in faults:
             fparams = anchor_params('faults', f, v)[1]
             noisy |= fparams.get('fault_kind') == 'noise'

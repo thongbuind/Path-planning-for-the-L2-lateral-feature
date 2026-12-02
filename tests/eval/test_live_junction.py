@@ -164,7 +164,7 @@ def test_viewer_sources_parse():
 def test_viewer_names_for_s44():
     text = (ROOT / "web" / "simulation" / "js" / "ui.js").read_text(encoding="utf-8")
     assert "S44:'Đi thẳng qua ngã tư'" in text
-    for name in ("Perception sạch", "Đèn đổi màu khi xe ở trong giao lộ", "Xe rẽ phải nhập làn ra"):
+    for name in ("Vạch trái cong ở đầu dải phân cách", "Vạch trái cong dần rồi mất hết vạch", "Như v, vạch phải chập chờn"):
         assert name in text
 
 

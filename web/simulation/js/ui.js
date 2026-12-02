@@ -146,7 +146,7 @@
   };
   const scenarioVariantNames = {
     S3: { a:'Xe tải rộng 2,5 m · chậm hơn 5 m/s', b:'Xe tải chậm hơn 2 m/s', c:'Xe tải chậm hơn 10 m/s', d:'Xe tải chậm hơn 5 m/s · cách vạch 0,1 m', e:'Xe tải chậm hơn 5 m/s · lấn vạch 0,3 m' },
-    S44: { a:'Perception sạch', b:'Nhánh ngang nhiễu hơn', c:'Perception suy giảm', d:'Có vạch dẫn qua giao lộ', e:'Tầm nhìn ngắn, mất mọi biên', f:'Vạch trái cong ở dải phân cách', g:'Vạch phải cong theo bó vỉa', h:'Như f, vạch cong giảm confidence', i:'Xe trước đi thẳng', j:'Xe trước rẽ trái', k:'Xe trước rẽ phải', l:'Xe trước chờ đèn đỏ', m:'Xe ngược chiều rẽ trái', n:'Xe cắt ngang hai phía', o:'Xe rẽ phải nhập làn ra', p:'Xe tải và xe máy chạy cạnh', q:'Người đi bộ và xe đạp sang đường', r:'Đèn đổi màu khi xe ở trong giao lộ', s:'Tài xế can thiệp trong giao lộ' },
+    S44: { b:'Vạch thẳng, nhánh ngang nhiễu hơn', f:'Vạch trái cong ở đầu dải phân cách', g:'Vạch phải cong theo bó vỉa', t:'Đối chứng: vạch thẳng rồi mất hết', u:'Vạch trái cong dần, vạch phải còn suốt ngã tư', v:'Vạch trái cong dần rồi mất hết vạch', w:'Vạch phải cong dần rồi mất hết vạch', x:'Như v, vạch phải chập chờn' },
     S42: { a:'Làn trái kết thúc sau 110 m · 72 km/h', b:'Làn trái kết thúc sau 60 m · 72 km/h', c:'Làn trái kết thúc sau 110 m · 90 km/h', d:'Làn đích bị tắc · giảm tốc và dừng trước đoạn thu hẹp', e:'Có xe chạy nhanh áp sát từ sau trên làn đích', f:'Xe từ làn thứ ba chen vào làn đích khi xe mình chuẩn bị nhập' }
   };
   const scenarioFallback = { S25:'LCC vượt xe máy trên dải bên phải của hành lang hỗn hợp', S26:'Xe con nhập từ phải khi làn bên thu về 0', S27:'Xe dẫn rời làn để lộ xe con trong đoạn mất vạch', S28:'LKA trôi ra ngoài cua thứ nhất qua điểm đổi chiều cong' };
@@ -323,11 +323,16 @@
     $('n-scen').textContent = n + ' / ' + scenarioGroups.size;
   }
 
+  function comboEnv(c) {
+    const sim = c.sim || {};
+    return { mu: (sim.road_mu ?? 1) < 1, cam: (sim.camera_latency_ms ?? 100) !== 100, noise: (sim.perception_noise_scale ?? 1) > 1 };
+  }
+
   function applyCombo(c) {
     S.sel.faults = {};
     c.faults.forEach(([id, l]) => { S.sel.faults[id] = l; });
-    const sim = c.sim || {};
-    S.sel.env = { mu: (sim.road_mu ?? 1) < 1, cam: (sim.camera_latency_ms ?? 100) !== 100, noise: (sim.perception_noise_scale ?? 1) > 1 };
+    S.sel.trigger = '';
+    S.sel.env = comboEnv(c);
     if (!c.hosts.some(([a, b]) => a + '/' + b === S.sel.scen)) S.sel.scen = c.hosts[0][0] + '/' + c.hosts[0][1];
     syncMenu(true);
   }
@@ -357,7 +362,11 @@
     $('trigger').value = S.sel.trigger;
     $('seed').value = S.sel.seed;
     $('acc').value = S.sel.acc;
-    const combo = S.cat.combos.find((c) => c.faults.length === Object.keys(S.sel.faults).length && c.faults.every(([a, b]) => S.sel.faults[a] === b));
+    const combo = !S.sel.trigger && S.cat.combos.find((c) => {
+      if (c.faults.length !== Object.keys(S.sel.faults).length || !c.faults.every(([a, b]) => S.sel.faults[a] === b)) return false;
+      const env = comboEnv(c);
+      return env.mu === S.sel.env.mu && env.cam === S.sel.env.cam && env.noise === S.sel.env.noise;
+    });
     document.querySelectorAll('#m-combo .combo:not(.ghost)').forEach((b, i) => b.classList.toggle('on', !!combo && S.cat.combos[i] === combo));
     $('trigger').closest('label').hidden = !nf;
     if (!S.playback) syncUrl();

@@ -1,0 +1,256 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-11-30T00:00:00Z" description="S44" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S44.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Ngã tư trống, vạch cả bốn nhánh được phát hiện đầy đủ, 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44a.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;clean&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="12.7" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Ngã tư trống, camera suy giảm: nhánh ngang 0,3, nhiễu hơn, vạch dừng, vạch qua đường và gờ cong bị nhầm, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44c.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;, &quot;perp_detect_mult&quot;: 0.3, &quot;perp_noise_mult&quot;: 4.0, &quot;sigma_u_px&quot;: 1.0, &quot;sigma_v_px&quot;: 1.0, &quot;p_crosswalk_false&quot;: 0.2, &quot;p_stop_false&quot;: 0.2, &quot;p_curb_return_false&quot;: 0.3}" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Ngã tư trống, vạch làn nối đứt xuyên qua giao lộ, 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44d.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="ego_t" value="-1.75" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="12.7" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Ngã tư trống, camera thấy 25 m nên mất mọi biên trong giao lộ, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44e.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="h" />
+            <ParameterAssignment parameterRef="description" value="Như f nhưng độ tin cậy của phần vạch cong giảm, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44h.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;, &quot;p_lane&quot;: 1.0, &quot;p_stop&quot;: 1.0, &quot;p_crosswalk&quot;: 1.0, &quot;p_curb&quot;: 1.0, &quot;perp_detect_mult&quot;: 1.0, &quot;perp_noise_mult&quot;: 1.0, &quot;dropout_dwell_s&quot;: 0.05, &quot;nose_conf_scale&quot;: 0.3}" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="i" />
+            <ParameterAssignment parameterRef="description" value="Mất vạch, xe dẫn đi thẳng, ACC bám xe, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44i.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="acc" value="ignore_limits" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+            <ParameterAssignment parameterRef="lead_present" value="true" />
+            <ParameterAssignment parameterRef="lead_s" value="281.3" />
+            <ParameterAssignment parameterRef="lead_speed" value="8.3333" />
+            <ParameterAssignment parameterRef="lead_profile" value="[[0.0,8.3333]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="j" />
+            <ParameterAssignment parameterRef="description" value="Mất vạch, xe dẫn rẽ trái từ làn của ego, ACC bám xe, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44j.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-1.75" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="acc" value="ignore_limits" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+            <ParameterAssignment parameterRef="lead_present" value="true" />
+            <ParameterAssignment parameterRef="lead_s" value="281.3" />
+            <ParameterAssignment parameterRef="lead_t" value="-1.75" />
+            <ParameterAssignment parameterRef="lead_speed" value="8.3333" />
+            <ParameterAssignment parameterRef="lead_conn" value="c10l" />
+            <ParameterAssignment parameterRef="lead_exit" value="4" />
+            <ParameterAssignment parameterRef="lead_profile" value="[[0.0,8.3333],[3.5,8.3333],[5.722,5.0]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="k" />
+            <ParameterAssignment parameterRef="description" value="Mất vạch, xe dẫn rẽ phải từ làn của ego, ACC bám xe, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44k.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="25.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="acc" value="ignore_limits" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+            <ParameterAssignment parameterRef="lead_present" value="true" />
+            <ParameterAssignment parameterRef="lead_s" value="281.3" />
+            <ParameterAssignment parameterRef="lead_speed" value="8.3333" />
+            <ParameterAssignment parameterRef="lead_conn" value="c11r" />
+            <ParameterAssignment parameterRef="lead_exit" value="2" />
+            <ParameterAssignment parameterRef="lead_profile" value="[[0.0,8.3333],[3.5,8.3333],[6.389,4.0]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="m" />
+            <ParameterAssignment parameterRef="description" value="Xe ngược chiều rẽ trái qua đường của ego và đã qua trước khi ego tới, 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44m.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="12.7" />
+            <ParameterAssignment parameterRef="oncoming_present" value="true" />
+            <ParameterAssignment parameterRef="oncoming_road" value="3" />
+            <ParameterAssignment parameterRef="oncoming_s" value="14.5" />
+            <ParameterAssignment parameterRef="oncoming_t" value="1.75" />
+            <ParameterAssignment parameterRef="oncoming_speed" value="6.0" />
+            <ParameterAssignment parameterRef="oncoming_conn" value="c30l" />
+            <ParameterAssignment parameterRef="oncoming_exit" value="2" />
+            <ParameterAssignment parameterRef="oncoming_profile" value="[[0.0,6.0]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="n" />
+            <ParameterAssignment parameterRef="description" value="Xe tải và xe con cắt ngang từ hai phía, qua trước khi ego tới, che vạch phía trước, 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44n.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="12.7" />
+            <ParameterAssignment parameterRef="truck_present" value="true" />
+            <ParameterAssignment parameterRef="truck_road" value="4" />
+            <ParameterAssignment parameterRef="truck_s" value="300.16" />
+            <ParameterAssignment parameterRef="truck_speed" value="11.1" />
+            <ParameterAssignment parameterRef="truck_conn" value="c41s" />
+            <ParameterAssignment parameterRef="truck_exit" value="2" />
+            <ParameterAssignment parameterRef="truck_profile" value="[[0.0,11.1]]" />
+            <ParameterAssignment parameterRef="cross2_present" value="true" />
+            <ParameterAssignment parameterRef="cross2_road" value="2" />
+            <ParameterAssignment parameterRef="cross2_s" value="54.88" />
+            <ParameterAssignment parameterRef="cross2_t" value="5.25" />
+            <ParameterAssignment parameterRef="cross2_speed" value="11.1" />
+            <ParameterAssignment parameterRef="cross2_conn" value="c21s" />
+            <ParameterAssignment parameterRef="cross2_exit" value="4" />
+            <ParameterAssignment parameterRef="cross2_profile" value="[[0.0,11.1]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="o" />
+            <ParameterAssignment parameterRef="description" value="Xe từ đường ngang rẽ phải vào làn ra của ego, phía trước ego, ACC bám xe, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44o.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="acc" value="ignore_limits" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+            <ParameterAssignment parameterRef="turner_present" value="true" />
+            <ParameterAssignment parameterRef="turner_road" value="2" />
+            <ParameterAssignment parameterRef="turner_s" value="32.06" />
+            <ParameterAssignment parameterRef="turner_t" value="5.25" />
+            <ParameterAssignment parameterRef="turner_speed" value="5.0" />
+            <ParameterAssignment parameterRef="turner_conn" value="c21r" />
+            <ParameterAssignment parameterRef="turner_profile" value="[[0.0,5.0],[10.732,5.0],[12.954,8.3333]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="p" />
+            <ParameterAssignment parameterRef="description" value="Xe tải và xe máy chạy song song với ego qua giao lộ, 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44p.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="12.7" />
+            <ParameterAssignment parameterRef="truck_present" value="true" />
+            <ParameterAssignment parameterRef="truck_s" value="231.45" />
+            <ParameterAssignment parameterRef="truck_t" value="-1.75" />
+            <ParameterAssignment parameterRef="truck_speed" value="13.8889" />
+            <ParameterAssignment parameterRef="truck_conn" value="c10s" />
+            <ParameterAssignment parameterRef="truck_profile" value="[[0.0,13.8889]]" />
+            <ParameterAssignment parameterRef="moto_present" value="true" />
+            <ParameterAssignment parameterRef="moto_s" value="210.0" />
+            <ParameterAssignment parameterRef="moto_t" value="-8.75" />
+            <ParameterAssignment parameterRef="moto_speed" value="16.8889" />
+            <ParameterAssignment parameterRef="moto_conn" value="c12s" />
+            <ParameterAssignment parameterRef="moto_profile" value="[[0.0,16.8889]]" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="q" />
+            <ParameterAssignment parameterRef="description" value="Người đi bộ và xe đạp qua vạch đi bộ nhánh đi xong trước khi ego tới, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44q.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="235.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="20.5" />
+            <ParameterAssignment parameterRef="ped_present" value="true" />
+            <ParameterAssignment parameterRef="ped_t0" value="0.5" />
+            <ParameterAssignment parameterRef="ped_t1" value="12.02" />
+            <ParameterAssignment parameterRef="ped_x0" value="-8.0" />
+            <ParameterAssignment parameterRef="ped_y0" value="20.0" />
+            <ParameterAssignment parameterRef="ped_x1" value="8.0" />
+            <ParameterAssignment parameterRef="ped_y1" value="20.0" />
+            <ParameterAssignment parameterRef="cyc_present" value="true" />
+            <ParameterAssignment parameterRef="cyc_t0" value="6.0" />
+            <ParameterAssignment parameterRef="cyc_t1" value="9.84" />
+            <ParameterAssignment parameterRef="cyc_x0" value="8.0" />
+            <ParameterAssignment parameterRef="cyc_y0" value="22.0" />
+            <ParameterAssignment parameterRef="cyc_x1" value="-8.0" />
+            <ParameterAssignment parameterRef="cyc_y1" value="22.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="r" />
+            <ParameterAssignment parameterRef="description" value="Đèn xanh, vàng, đỏ khi ego đã ở trong giao lộ (chỉ là bối cảnh), 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44r.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.88888888888889" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="12.7" />
+            <ParameterAssignment parameterRef="sig_d1" value="7.8" />
+            <ParameterAssignment parameterRef="sig_d3" value="2.0" />
+            <ParameterAssignment parameterRef="sig_ew3" value="red" />
+            <ParameterAssignment parameterRef="sig_d4" value="120.0" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="s" />
+            <ParameterAssignment parameterRef="description" value="Tài xế ghi đè trong giao lộ rồi trả quyền lái, 30 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S44s.xodr" />
+            <ParameterAssignment parameterRef="start_s_m" value="255.0" />
+            <ParameterAssignment parameterRef="ego_t" value="-5.25" />
+            <ParameterAssignment parameterRef="ego_conn" value="c11s" />
+            <ParameterAssignment parameterRef="camera_view_m" value="80.0" />
+            <ParameterAssignment parameterRef="camera_json" value="{&quot;level&quot;: &quot;nominal&quot;}" />
+            <ParameterAssignment parameterRef="duration_s" value="17.9" />
+            <ParameterAssignment parameterRef="request_events" value="{&quot;events&quot;: [{&quot;at_s&quot;: 0.5, &quot;requests&quot;: [[&quot;REQUEST&quot;, &quot;NONE&quot;, &quot;NONE&quot;], [&quot;OFF&quot;, &quot;NONE&quot;, &quot;NONE&quot;], [&quot;OFF&quot;, &quot;NONE&quot;, &quot;NONE&quot;]], &quot;driver_override&quot;: false}, {&quot;at_s&quot;: 9.5, &quot;requests&quot;: [[&quot;REQUEST&quot;, &quot;NONE&quot;, &quot;NONE&quot;], [&quot;OFF&quot;, &quot;NONE&quot;, &quot;NONE&quot;], [&quot;OFF&quot;, &quot;NONE&quot;, &quot;NONE&quot;]], &quot;driver_override&quot;: true}, {&quot;at_s&quot;: 11.0, &quot;requests&quot;: [[&quot;REQUEST&quot;, &quot;NONE&quot;, &quot;NONE&quot;], [&quot;OFF&quot;, &quot;NONE&quot;, &quot;NONE&quot;], [&quot;OFF&quot;, &quot;NONE&quot;, &quot;NONE&quot;]], &quot;driver_override&quot;: false}]}" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

@@ -183,7 +183,8 @@ def test_suites_have_required_profiles_seeds_anchors_and_methods():
             seeds = {r['seed'] for r in p['runs'] if r['case'] == c['id']}
             own = c['parameters']
             def noise(params):
-                return (params.get('fit_noise_scale', 0) > 0
+                camera = json.loads(params.get('camera_json', '{"level": "clean"}'))
+                return (params.get('fit_noise_scale', 0) > 0 or camera.get('level') != 'clean'
                         or params.get('fault_kind') == 'noise'
                         and (params.get('fault_sigma_c0', 0) > 0 or params.get('fault_sigma_c1', 0) > 0))
 

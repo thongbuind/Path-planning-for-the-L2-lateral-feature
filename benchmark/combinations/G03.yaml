@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "ra cửa hầm".
+# Tunnel-exit sun white-out losing all boundaries for 0.8 s (F28 b), IMU yaw-rate bias 0.3 deg/s (F08 b),
+# camera frame jitter +/-20 ms (F10 d), camera latency 150 ms. Fixed code: never renumbered.
+id: G03
+title: Ra cửa hầm
+hosts: [[S1, b], [S15, b]]
+faults: [[F28, b], [F08, b], [F10, d]]
+sim: {camera_latency_ms: 150.0}

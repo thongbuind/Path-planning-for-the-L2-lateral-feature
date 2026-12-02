@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "đường đèo sương mù".
+# Heavy fog lane noise x 2.5 (F01 c), curve-entry curvature error (F06 e), rough-road IMU noise (F07 b),
+# 40 m short view at curve entry (F22 c), wet asphalt mu = 0.5, camera latency 150 ms. Fixed code: never renumbered.
+id: G06
+title: Đường đèo sương mù
+hosts: [[S41, a], [S38, d]]
+faults: [[F01, c], [F06, e], [F07, b], [F22, c]]
+sim: {road_mu: 0.5, camera_latency_ms: 150.0}

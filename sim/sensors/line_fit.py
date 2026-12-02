@@ -21,11 +21,13 @@ def lateral_sigma(x, mount_x_m=MOUNT_X_M, sigma_u_px=SIGMA_U_PX, image_width_px=
     return np.maximum(SIGMA_C0_M, (x - mount_x_m) * sigma_u_px / f)
 
 
-def fit_line(x, y, sigma):
-    """Hệ số c0 đến c3 và phương sai của từng hệ số. Bậc fit theo độ dài đoạn thấy."""
+def fit_line(x, y, sigma, degree=None):
+    """Hệ số c0 đến c3 và phương sai của từng hệ số. Bậc fit theo độ dài đoạn thấy, trừ khi cho sẵn `degree`."""
     n = len(x)
-    span = float(x.max() - x.min())
-    deg = min(1 if span < QUAD_SPAN_M or float(x.min()) > 2.0 * span else 2 if span < 40.0 else 3, n - 1)
+    if degree is None:
+        span = float(x.max() - x.min())
+        degree = 1 if span < QUAD_SPAN_M or float(x.min()) > 2.0 * span else 2 if span < 40.0 else 3
+    deg = min(degree, n - 1)
     xs = x / X_SCALE
     A = np.vander(xs, deg + 1, increasing=True)
     w = 1.0 / np.maximum(sigma, 1e-3)

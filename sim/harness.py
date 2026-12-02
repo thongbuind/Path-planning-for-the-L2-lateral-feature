@@ -29,6 +29,7 @@ from interfaces import (
     EgoMotionResponse,
     FunctionRequest,
     FunctionRequests,
+    LaneLine,
     LaneModel,
     LateralLimits,
     LineStatus,
@@ -122,6 +123,9 @@ class PlannerCycle:
     compute_ka_ns: int = 0
     lead_target: Received[LeadTarget] | None = None
     merge_plan: MergePlan | None = None
+    # Chỉ ca giao lộ: (L1, R1) planner nhận. Bên chấm điền bent_ego (vạch cong theo giao lộ, SRS mục 4).
+    ego_lines: tuple[LaneLine, LaneLine] | None = None
+    bent_ego: tuple[bool, bool] = (False, False)
 
 
 FUTURE_STAMP_TOLERANCE_US = 10_000
@@ -873,7 +877,10 @@ class Harness:
                                             times, boundaries, inputs.longitudinal_plan,
                                             lcc_out.trajectory, lcc_out.lcc_status, ka_out.trajectory,
                                             ka_out.intervention_status, compute_lcc_ns, compute_ka_ns,
-                                            inputs.lead_target, merge))
+                                            inputs.lead_target, merge,
+                                            inputs.lane_model.message.lines[1:3]
+                                            if self.scenario.junction is not None and inputs.lane_model is not None
+                                            else None))
         if self.scenario.loop == "open":
             self._open_loop_path(now_us)
         if self.observer is not None:

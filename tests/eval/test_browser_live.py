@@ -196,7 +196,7 @@ def test_browser_run_session_matches_live_determinism():
 
 @pytest.mark.skipif(not _has_native_planner(), reason="Chưa build thư viện planner native trong build/planner")
 def test_isolated_browser_bundle_runs_full_session(tmp_path):
-    """Giải nén py-bundle.zip vào thư mục tách biệt ngoài repo và chạy trọn catalog + S1/c + S44/a."""
+    """Giải nén py-bundle.zip vào thư mục tách biệt ngoài repo và chạy trọn catalog + S1/c + S44/b."""
     from tools.pack_browser_bundle import pack_bundle
 
     zip_path = tmp_path / "py-bundle.zip"
@@ -229,7 +229,7 @@ assert len(cat["scenarios"]) > 0
 
 for cfg in (
     {"scenario": {"sid": "S1", "v": "c"}, "faults": [["F01", "c"], ["F04", "a"]], "vehicle": "VP-0", "seed": 1},
-    {"scenario": {"sid": "S44", "v": "a"}, "faults": [], "vehicle": "VP-0", "seed": 1},
+    {"scenario": {"sid": "S44", "v": "b"}, "faults": [], "vehicle": "VP-0", "seed": 1},
 ):
     s = BrowserRunSession(cfg, planner, "iso")
     done = False

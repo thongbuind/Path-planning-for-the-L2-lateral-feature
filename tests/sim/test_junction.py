@@ -14,6 +14,7 @@ from sim.sensors.junction_camera import (
     Detection, JunctionCamera, JunctionCameraConfig, LineAssociator, SLOTS, Truth,
 )
 from sim.sensors.lane_camera import SIGMA_C0_M, CameraPose
+from sim.sensors.line_sweep import bent_shape
 from sim.world import junction_gen as gen
 from sim.world.junction import Junction
 from sim.world.network import Network, NetworkError, build_route
@@ -743,3 +744,149 @@ def test_nose_conf_scale_does_not_depend_on_ego_yaw(yaw_deg):
         return [ln.confidence for ln in lines if ln.status == LineStatus.MEASURED]
 
     assert conf(1.0) and conf(0.3) == pytest.approx(conf(1.0))
+
+
+# ---------- vạch cong dần T-3 đến T+0 (ảnh mentor, PP-PR-130) ----------
+
+def _sweep(seed=1, limits=None, **changes):
+    """Xe đi thẳng giữa làn ở 8,4 m/s. Trả {bước T: LaneModel} và mọi frame, cùng vị trí trục sau ở T+0."""
+    _, _, _, rb, road = build(**MEDIAN)
+    stop = rb.junction.stations["approach_stop_line"]
+    cfg = JunctionCameraConfig(**{"p_lane": 1.0, "p_curb": 1.0, "sweep": "left", **changes})
+    s0 = stop - cfg.sweep_stop_gap_m
+    s_values = np.arange(s0 - 47.0, rb.junction.stations["box_end"] + 12.0, 0.5)
+    frames = drive(rb, road, cfg, s_values, seed=seed, view_m=42.0, limits=limits)
+    return frames, s0, rb
+
+
+def _frame_at(frames, s):
+    return min(frames, key=lambda f: abs(f[0] - s))
+
+
+def test_bent_shape_matches_the_mentor_picture():
+    ends = [bent_shape(u)[1][-1] for u in (-4, -3, -2, -1, 0)]
+    assert ends[0] == 0.0 and ends[1] < ends[2] < ends[3]
+    assert ends[4] == pytest.approx(23.7, abs=0.2)
+    heading = []
+    for u in (-3, -2, -1, 0):
+        x, y = bent_shape(u)
+        assert (np.diff(x) > 0).all()
+        heading.append(np.degrees(np.arctan2(y[-1] - y[-2], x[-1] - x[-2])))
+    assert heading == sorted(heading) and 75 < heading[-1] < 82  # Càng gần ngã tư càng cong.
+    x, y = bent_shape(-1.5)
+    assert y[-1] == pytest.approx(0.5 * (ends[2] + ends[3]))
+
+
+@pytest.mark.parametrize("side, slot, sign", [("left", 1, 1.0), ("right", 2, -1.0)])
+def test_sweep_bends_one_trusted_line_and_keeps_the_other_straight(side, slot, sign):
+    frames, s0, _ = _sweep(sweep=side)
+    for step in (-3, -2, -1, 0):
+        _, msg, raw = _frame_at(frames, s0 + 10.0 * step - 0.25)
+        bent, straight = msg.lines[slot], msg.lines[3 - slot]
+        assert bent.status == straight.status == LineStatus.MEASURED
+        assert bent.confidence == straight.confidence == 0.9
+        end = bent.view_range_end
+        y = bent.c0 + end * (bent.c1 + end * (bent.c2 + end * bent.c3))
+        assert sign * y > 5.0
+        assert abs(straight.c0 + 20 * (straight.c1 + 20 * (straight.c2 + 20 * straight.c3)) - straight.c0) < 0.2
+        assert all(b.status == LineStatus.LOST for b in (msg.lines[0], msg.lines[3], *msg.road_edges))
+        assert {d.slot for d in raw.detections if d.slot >= 0} == {1, 2}
+        assert next(d for d in raw.detections if d.slot == slot).bend
+
+
+def test_sweep_starts_at_the_real_lines_and_returns_to_the_camera_after_the_box():
+    frames, s0, rb = _sweep()
+    entry = [m for s, m, _ in frames if s0 - 42.0 < s < s0 - 38.0]
+    for a, b in zip(entry, entry[1:]):
+        for i in (1, 2):
+            if a.lines[i].status == b.lines[i].status == LineStatus.MEASURED:
+                y = [m.lines[i].c0 + 10 * m.lines[i].c1 for m in (a, b)]
+                assert abs(y[1] - y[0]) < 0.25
+    lost = [m for s, m, _ in frames if s0 + 12.0 < s < rb.junction.stations["box_end"] - 0.5]
+    assert lost and all(b.status == LineStatus.LOST for m in lost for b in (*m.lines, *m.road_edges))
+    assert all(ln.status == LineStatus.MEASURED for ln in frames[-1][1].lines[1:3])
+
+
+@pytest.mark.parametrize("seed", range(1, 6))
+def test_sweep_never_reports_a_lane_change_when_ego_goes_straight(seed):
+    for side in ("left", "right"):
+        frames, s0, rb = _sweep(seed=seed, sweep=side)
+        assert all(m.lane_change.name == "NONE" for _, m, _ in frames)
+
+
+def test_sweep_predicts_a_lost_line_for_hold_s_with_falling_confidence():
+    frames, s0, _ = _sweep()
+    after = [(s, m.lines[1]) for s, m, _ in frames if s > s0]
+    predicted = [ln for _, ln in after if ln.status == LineStatus.PREDICTED]
+    assert predicted and all(a.confidence > b.confidence for a, b in zip(predicted, predicted[1:]))
+    assert max(ln.predicted_duration for ln in predicted) <= 1.0
+
+
+def test_sweep_after_keep_and_flicker_act_only_on_the_straight_line():
+    keep, s0, rb = _sweep(sweep_after="keep")
+    inside = [m for s, m, _ in keep if s0 + 12.0 < s < rb.junction.stations["box_end"] - 0.5]
+    assert all(m.lines[2].status == LineStatus.MEASURED and m.lines[1].status == LineStatus.LOST for m in inside)
+    flicker, s0, _ = _sweep(sweep_flicker_s=0.5)
+    window = [m for s, m, _ in flicker if s0 - 39.0 < s <= s0]
+    assert {m.lines[2].status for m in window} == {LineStatus.MEASURED, LineStatus.PREDICTED}
+    assert {m.lines[1].status for m in window} == {LineStatus.MEASURED}
+
+
+def test_sweep_respects_the_view_limit_of_a_fault():
+    frames, s0, _ = _sweep(limits=(None, 15.0, None, None))
+    _, msg, _ = _frame_at(frames, s0 - 25.0)
+    assert msg.lines[1].view_range_end <= 15.0 < msg.lines[2].view_range_end
+
+
+def test_sweep_stops_when_the_rear_axle_leaves_the_lane():
+    _, _, _, rb, _ = build(**MEDIAN)
+    s0 = rb.junction.stations["approach_stop_line"] - 3.9
+    cam = JunctionCamera(rb.junction, JunctionCameraConfig(sweep="left"), np.random.default_rng(1), 42.0)
+    for k, y in enumerate((0.0, 2.0, 0.0)):  # Vạch trái ở 1,45 m. Đã dừng thì không bật lại.
+        cam.capture(k * 50_000, CameraPose(s0 - 25.0 + k, y, 0.0, s0), None, [])
+        swept = any(d.reason == "sweep" or (d.slot >= 0 and d.bend) for d in cam.last_frame.detections)
+        assert swept == (k == 0)
+
+
+def test_sweep_leaves_the_base_camera_unchanged_before_t_minus_4():
+    frames, s0, _ = _sweep()
+    _, _, _, rb, road = build(**MEDIAN)
+    base = drive(rb, road, JunctionCameraConfig(p_lane=1.0, p_curb=1.0), [s for s, _, _ in frames], view_m=42.0)
+    before = [(a, b) for (s, a, _), (_, b, _) in zip(frames, base) if s < s0 - 40.5]
+    assert before and all(a == b for a, b in before)
+
+
+@pytest.mark.parametrize("changes", [{}, {"sweep": "right"}, {"sweep_after": "keep"}, {"sweep_flicker_s": 0.5}])
+def test_straight_twin_keeps_when_each_line_is_seen(changes):
+    bent, s0, _ = _sweep(**changes)
+    straight, _, _ = _sweep(sweep_bent=False, **changes)
+    slot = 2 if changes.get("sweep") == "right" else 1
+    for (s, a, _), (_, b, _) in zip(bent, straight):
+        if s < s0 - 40.5:
+            assert a == b  # Vạch chưa cong thì hai lượt giống hệt nhau.
+        elif s <= s0:
+            assert [ln.status for ln in a.lines] == [ln.status for ln in b.lines]
+            assert a.lines[3 - slot] == b.lines[3 - slot]
+    _, msg, _ = _frame_at(straight, s0 - 0.25)
+    line = msg.lines[slot]
+    assert abs(line.c0 + 20 * (line.c1 + 20 * (line.c2 + 20 * line.c3)) - line.c0) < 0.2
+
+
+def test_sweep_noise_does_not_depend_on_where_the_car_is():
+    _, _, _, rb, _ = build(**MEDIAN)
+    s0 = rb.junction.stations["approach_stop_line"] - 3.9
+
+    def last_line(first_y):
+        cam = JunctionCamera(rb.junction, JunctionCameraConfig(sweep="left"), np.random.default_rng(1), 42.0)
+        for k, y in enumerate((first_y, 0.0)):
+            msg = cam.capture(k * 50_000, CameraPose(s0 - 25.0 + k, y, 0.2 * y, s0), None, [])
+        return msg.lines[2]
+
+    assert last_line(0.0) == last_line(0.5)
+
+
+@pytest.mark.parametrize("bad", [{"sweep": "up"}, {"sweep_after": "gone"}, {"sweep_step_m": 0.0},
+                                 {"sweep_conf": 1.5}, {"sweep_flicker_s": -1.0}])
+def test_sweep_config_is_checked(bad):
+    with pytest.raises(ValueError):
+        JunctionCameraConfig(**bad)
