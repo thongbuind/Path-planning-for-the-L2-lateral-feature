@@ -551,26 +551,33 @@ typedef struct {
     double nis;
 } pp_road_innovation_t;
 
-static bool innovate(const pp_road_t *road, const pp_road_measure_t *z, pp_road_innovation_t *out)
+/* Hiệp phương sai của phép đo z dự báo từ road: H P Hᵀ + R. */
+static void predicted_cov(const pp_road_t *road, const pp_road_measure_t *z,
+                          double ph[PP_ROAD_N][PP_MAX_TERMS], pp_mat4_t *total)
 {
-    pp_mat4_t total;
     for (uint32_t i = 0U; i < PP_ROAD_N; i++) {
         for (uint32_t k = 0U; k < z->n; k++) {
             double sum = 0.0;
             for (uint32_t j = 0U; j < PP_ROAD_N; j++) {
                 sum += road->p[i][j] * z->h[k][j];
             }
-            out->ph[i][k] = sum;
+            ph[i][k] = sum;
         }
     }
     for (uint32_t a = 0U; a < z->n; a++) {
         for (uint32_t b = 0U; b < z->n; b++) {
-            total.m[a][b] = z->r[a][b];
+            total->m[a][b] = z->r[a][b];
             for (uint32_t i = 0U; i < PP_ROAD_N; i++) {
-                total.m[a][b] += z->h[a][i] * out->ph[i][b];
+                total->m[a][b] += z->h[a][i] * ph[i][b];
             }
         }
     }
+}
+
+static bool innovate(const pp_road_t *road, const pp_road_measure_t *z, pp_road_innovation_t *out)
+{
+    pp_mat4_t total;
+    predicted_cov(road, z, out->ph, &total);
     const bool ok = invert(&total, z->n, &out->inverse);
     out->nis = ok ? quadratic(&out->inverse, z->nu, z->n) : INFINITY;
     return ok && (isfinite(out->nis) != 0) && (out->nis >= 0.0);
@@ -675,6 +682,40 @@ bool pp_road_change_lane(pp_road_t *road, bool leftward, const pp_calibration_t 
     road->parallel_s = 0.0;
     road->conflict_s = 0.0;
     return true;
+}
+
+/* Trung bình hai vạch không phụ thuộc bề rộng làn. Ghi phép đo trung bình vào z[0]. */
+static void average_lines(pp_road_measure_t z[2])
+{
+    z[0].n = (z[0].n < z[1].n) ? z[0].n : z[1].n;
+    for (uint32_t i = 0U; i < z[0].n; i++) {
+        z[0].nu[i] = 0.5 * (z[0].nu[i] + z[1].nu[i]);
+        for (uint32_t j = 0U; j < PP_ROAD_N; j++) {
+            z[0].h[i][j] = 0.5 * (z[0].h[i][j] + z[1].h[i][j]);
+        }
+        for (uint32_t j = 0U; j < z[0].n; j++) {
+            z[0].r[i][j] = 0.25 * (z[0].r[i][j] + z[1].r[i][j]);
+        }
+    }
+}
+
+static bool apply_mean(pp_road_t *road, pp_road_measure_t z[2], const pp_calibration_t *cal)
+{
+    average_lines(z);
+    const bool ok = apply(road, &z[0], cal);
+    if (ok) {
+        road->seen_s = fmax(road->seen_s, fmin(z[0].end_s, z[1].end_s));
+    }
+    return ok;
+}
+
+/* Đoạn chung của hai vạch đủ dài để so. */
+static bool overlap(const pp_boundary_t *left, const pp_boundary_t *right, double *lo, double *hi)
+{
+    *lo = fmax(left->view_start, right->view_start);
+    *hi = fmin(left->view_end, right->view_end);
+    const double shorter = fmin(left->view_end - left->view_start, right->view_end - right->view_start);
+    return (*hi - *lo) >= fmax(PP_MIN_OVERLAP_M, 0.5 * shorter);
 }
 
 /* Khe giữa hai vạch mở ra so với bề rộng đã nhớ. Chỉ dùng nhiễu đo, không dùng hiệp phương sai của
@@ -782,25 +823,10 @@ static bool update_pair(pp_road_t *road, const pp_road_frame_t *frame, double lo
         return apply_line(road, side[keep], (keep == 0U) ? (0.5 * road->width) : (-0.5 * road->width),
                           var_width, cal);
     }
-    /* Trung bình hai vạch không phụ thuộc bề rộng làn. */
-    z[0].n = (z[0].n < z[1].n) ? z[0].n : z[1].n;
-    for (uint32_t i = 0U; i < z[0].n; i++) {
-        z[0].nu[i] = 0.5 * (z[0].nu[i] + z[1].nu[i]);
-        for (uint32_t j = 0U; j < PP_ROAD_N; j++) {
-            z[0].h[i][j] = 0.5 * (z[0].h[i][j] + z[1].h[i][j]);
-        }
-        for (uint32_t j = 0U; j < z[0].n; j++) {
-            z[0].r[i][j] = 0.25 * (z[0].r[i][j] + z[1].r[i][j]);
-        }
-    }
-    const bool ok = apply(road, &z[0], cal);
-    if (ok) {
-        road->seen_s = fmax(road->seen_s, fmin(z[0].end_s, z[1].end_s));
-    }
-    return ok;
+    return apply_mean(road, z, cal);
 }
 
-void pp_road_update(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal)
+static void update_current(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal)
 {
     if (!road->valid) {
         return;
@@ -854,6 +880,288 @@ void pp_road_update(pp_road_t *road, const pp_road_frame_t *frame, const pp_cali
     }
     road->frame_s = 0.0;
     road->valid = finite_state(road);
+}
+
+/* Cập nhật bằng mọi vạch được đưa vào, không chọn vạch (PP-TS-037 V1, V2). */
+static void update_plain(pp_road_t *road, const pp_boundary_t *left, const pp_boundary_t *right,
+                         const pp_road_frame_t *frame, const pp_calibration_t *cal)
+{
+    if (!road->valid) {
+        return;
+    }
+    road->frame_s = fmin(road->frame_s, PP_ROAD_FRAME_MAX_S);
+    road->blind_s += road->frame_s;
+    if (frame->width > 0.0) {
+        road->width = frame->width;
+    }
+    bool used = false;
+    double lo = 0.0;
+    double hi = 0.0;
+    if ((left != NULL) && (right != NULL) && overlap(left, right, &lo, &hi)) {
+        pp_road_measure_t z[2];
+        used = measure(road, left, lo, hi, 0.5 * road->width, &z[0])
+               && measure(road, right, lo, hi, -0.5 * road->width, &z[1]) && apply_mean(road, z, cal);
+    }
+    if (!used) {
+        const double var_width = 0.25 * (double)cal->sigma_mem0 * (double)cal->sigma_mem0;
+        if (left != NULL) {
+            (void)apply_line(road, left, 0.5 * road->width, var_width, cal);
+        }
+        if (right != NULL) {
+            (void)apply_line(road, right, -0.5 * road->width, var_width, cal);
+        }
+        if ((left == NULL) && (right == NULL) && (frame->centre != NULL)) {
+            (void)apply_line(road, frame->centre, 0.0, 0.0, cal);
+        }
+    }
+    road->frame_s = 0.0;
+    road->valid = finite_state(road);
+}
+
+void pp_road_update_flag(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal)
+{
+    const pp_boundary_t *side[2] = {frame->side[0], frame->side[1]};
+    if ((side[0] != NULL) && (side[1] != NULL) && (frame->flaring[0] != frame->flaring[1])) {
+        side[frame->flaring[0] ? 0U : 1U] = NULL;
+    }
+    update_plain(road, side[0], side[1], frame, cal);
+}
+
+void pp_road_update(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal)
+{
+    /* Hằng lúc biên dịch; viết bằng if để mọi phương án đều được biên dịch và kiểm cảnh báo. */
+    if (PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_FLAG) {
+        pp_road_update_flag(road, frame, cal);
+    } else {
+        update_current(road, frame, cal);
+    }
+}
+
+/* PP-TS-037 V1. */
+#define PP_HYP_SPEED_MIN_MPS (1.0)  /* Chặn chia cho tốc độ khi xe gần đứng yên. */
+#define PP_HYP_FLAG_LOG (0.69314718055994531)  /* ln 2: cờ loe nghiêng tỉ số hai giả thuyết một vạch. */
+#define PP_LOG_2PI (1.8378770664093453)
+
+void pp_road_hyps_reset(pp_road_hyps_t *hyps)
+{
+    (void)memset(hyps, 0, sizeof(*hyps));
+}
+
+/* Log của xác suất đổi giả thuyết trong một frame: sàn và độ trễ của việc chọn. */
+static double switch_cost(double dt, const pp_calibration_t *cal)
+{
+    return -log((double)cal->road_hyp_switch_per_s * fmax(dt, 1.0e-3));
+}
+
+void pp_road_hyps_seed(pp_road_hyps_t *hyps, const pp_road_t *road, const pp_calibration_t *cal)
+{
+    const double floor_score = -switch_cost(PP_ROAD_FRAME_MAX_S, cal);
+    for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+        hyps->hyp[k] = *road;
+        hyps->score[k] = (k == PP_ROAD_H2) ? 0.0 : floor_score;
+    }
+    hyps->best = PP_ROAD_H2;
+}
+
+static void hyps_invalidate(pp_road_hyps_t *hyps)
+{
+    for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+        hyps->hyp[k].valid = false;
+    }
+}
+
+void pp_road_hyps_predict(pp_road_hyps_t *hyps, pp_road_t *out, const pp_motion_t *motion, double dt,
+                          const pp_calibration_t *cal)
+{
+    if (!out->valid) {
+        hyps_invalidate(hyps);
+        return;
+    }
+    for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+        pp_road_predict(&hyps->hyp[k], motion, dt, cal);
+    }
+    if (dt > 0.0) {
+        const double speed = sqrt((motion->dx * motion->dx) + (motion->dy * motion->dy)) / dt;
+        hyps->speed = (isfinite(speed) != 0) ? speed : hyps->speed;
+    }
+    *out = hyps->hyp[hyps->best];
+}
+
+/* Log mật độ Gauss của v với hiệp phương sai s (n×n), qua Cholesky. */
+static bool gauss_log(const pp_mat4_t *s, const double v[PP_MAX_TERMS], uint32_t n, double *out)
+{
+    double l[PP_MAX_TERMS][PP_MAX_TERMS] = {{0.0}};
+    double y[PP_MAX_TERMS] = {0.0};
+    double log_det = 0.0;
+    double q = 0.0;
+    bool ok = true;
+    for (uint32_t i = 0U; ok && (i < n); i++) {
+        for (uint32_t j = 0U; ok && (j <= i); j++) {
+            double sum = s->m[i][j];
+            for (uint32_t k = 0U; k < j; k++) {
+                sum -= l[i][k] * l[j][k];
+            }
+            if (i == j) {
+                ok = (sum > 0.0) && (isfinite(sum) != 0);
+                l[i][i] = ok ? sqrt(sum) : 1.0;
+                log_det += 2.0 * log(l[i][i]);
+            } else {
+                l[i][j] = sum / l[j][j];
+            }
+        }
+    }
+    for (uint32_t i = 0U; ok && (i < n); i++) {
+        double sum = v[i];
+        for (uint32_t k = 0U; k < i; k++) {
+            sum -= l[i][k] * y[k];
+        }
+        y[i] = sum / l[i][i];
+        q += y[i] * y[i];
+    }
+    *out = -0.5 * (q + log_det + ((double)n * PP_LOG_2PI));
+    return ok && (isfinite(*out) != 0);
+}
+
+/* Log độ hợp lý của phép đo z theo đường dự báo của road. */
+static bool line_log(const pp_road_t *road, const pp_road_measure_t *z, double *out)
+{
+    double ph[PP_ROAD_N][PP_MAX_TERMS];
+    pp_mat4_t total;
+    predicted_cov(road, z, ph, &total);
+    return gauss_log(&total, z->nu, z->n, out);
+}
+
+/* Một vạch theo giả thuyết chỉ tin vạch đó, trên đoạn [lo, hi] chung với vạch kia. */
+static bool single_log(const pp_road_t *road, const pp_boundary_t *b, double lo, double hi, double offset,
+                       uint32_t n, const pp_calibration_t *cal, double *out)
+{
+    pp_road_measure_t z;
+    if (!measure(road, b, lo, hi, offset, &z)) {
+        return false;
+    }
+    const double var_width = 0.25 * (double)cal->sigma_mem0 * (double)cal->sigma_mem0;
+    z.n = n;
+    for (uint32_t i = 0U; i < n; i++) {
+        for (uint32_t j = 0U; j < n; j++) {
+            z.r[i][j] += var_width * z.width[i] * z.width[j];
+        }
+    }
+    return line_log(road, &z, out);
+}
+
+/* Log độ hợp lý của hai vạch theo từng giả thuyết, trên cùng dữ liệu: (trái, phải) đổi biến sang (trung
+ * bình, khe) cho H2 và sang (vạch tin, khe) cho HL, HR, cả hai phép đổi có định thức 1.
+ * - Khe theo H2: bề rộng nhớ của T2 cộng độ dốc của bề rộng dọc đường, độ lệch chuẩn sigma_wdot / v.
+ *   Mỗi thành phần hình dạng của khe được mang cả độ dốc đó.
+ * - Khe theo HL, HR: vạch kia là vạch lạ, độ lệch chuẩn sigma_out ở mọi điểm của đoạn. */
+static bool hyps_log(const pp_road_hyps_t *hyps, const pp_road_frame_t *frame,
+                     const pp_calibration_t *cal, double ll[PP_ROAD_HYPS])
+{
+    const pp_boundary_t *left = frame->side[0];
+    const pp_boundary_t *right = frame->side[1];
+    const pp_road_t *both = &hyps->hyp[PP_ROAD_H2];
+    double lo = 0.0;
+    double hi = 0.0;
+    pp_road_measure_t z[2];
+    if (!both->valid || !hyps->hyp[PP_ROAD_HL].valid || !hyps->hyp[PP_ROAD_HR].valid
+        || !overlap(left, right, &lo, &hi) || !measure(both, left, lo, hi, 0.5 * both->width, &z[0])
+        || !measure(both, right, lo, hi, -0.5 * both->width, &z[1])) {
+        return false;
+    }
+    const uint32_t n = (z[0].n < z[1].n) ? z[0].n : z[1].n;
+    const double m = 0.5 * (lo + hi);
+    const double h = 0.5 * (hi - lo);
+    const double var_width = (double)cal->sigma_mem0 * (double)cal->sigma_mem0;
+    const double slope = (double)cal->road_hyp_sigma_wdot_mps / fmax(hyps->speed, PP_HYP_SPEED_MIN_MPS);
+    const double var_out = (double)cal->road_hyp_sigma_out_m * (double)cal->road_hyp_sigma_out_m;
+    const double reach[PP_MAX_TERMS] = {m, h, 0.0, 0.0};  /* Thành phần Legendre của x trên đoạn. */
+    double gap[PP_MAX_TERMS] = {0.0};
+    pp_mat4_t lane;
+    pp_mat4_t foreign;
+    for (uint32_t i = 0U; i < n; i++) {
+        gap[i] = z[0].nu[i] - z[1].nu[i];
+        for (uint32_t j = 0U; j < n; j++) {
+            const double noise = z[0].r[i][j] + z[1].r[i][j] + (var_width * z[0].width[i] * z[0].width[j]);
+            lane.m[i][j] = noise + (slope * slope * reach[i] * reach[j]);
+            foreign.m[i][j] = noise;
+        }
+        if (i >= 2U) {
+            /* Độ dốc trung bình bình phương của P_k trên [-1, 1] là k(k+1)/2. */
+            lane.m[i][i] += slope * slope * h * h * 2.0 / ((double)i * (double)(i + 1U));
+        }
+        foreign.m[i][i] += var_out * ((2.0 * (double)i) + 1.0);
+    }
+    double gap_lane = 0.0;
+    double gap_foreign = 0.0;
+    double keep[2] = {0.0, 0.0};
+    bool ok = gauss_log(&lane, gap, n, &gap_lane) && gauss_log(&foreign, gap, n, &gap_foreign)
+              && single_log(&hyps->hyp[PP_ROAD_HL], left, lo, hi, 0.5 * hyps->hyp[PP_ROAD_HL].width, n, cal,
+                            &keep[0])
+              && single_log(&hyps->hyp[PP_ROAD_HR], right, lo, hi, -0.5 * hyps->hyp[PP_ROAD_HR].width, n, cal,
+                            &keep[1]);
+    average_lines(z);
+    z[0].n = n;
+    double mean = 0.0;
+    ok = ok && line_log(both, &z[0], &mean);
+    if (ok) {
+        ll[PP_ROAD_H2] = mean + gap_lane;
+        for (uint32_t i = 0U; i < 2U; i++) {
+            /* Cờ loe chỉ ở vạch i: giả thuyết chỉ tin vạch i kém đi. */
+            const bool flagged = frame->flaring[i] && !frame->flaring[1U - i];
+            ll[PP_ROAD_HL + i] = keep[i] + gap_foreign - (flagged ? PP_HYP_FLAG_LOG : 0.0);
+        }
+    }
+    return ok;
+}
+
+void pp_road_hyps_update(pp_road_hyps_t *hyps, pp_road_t *out, const pp_road_frame_t *frame,
+                         const pp_calibration_t *cal)
+{
+    if (!out->valid) {
+        hyps_invalidate(hyps);
+        return;
+    }
+    const double dt = fmin(hyps->hyp[hyps->best].frame_s, PP_ROAD_FRAME_MAX_S);
+    const pp_boundary_t *left = frame->side[0];
+    const pp_boundary_t *right = frame->side[1];
+    double ll[PP_ROAD_HYPS] = {0.0, 0.0, 0.0};
+    const bool compared = (left != NULL) && (right != NULL) && hyps_log(hyps, frame, cal, ll);
+    const double decay = exp(-dt / (double)cal->road_hyp_tau_s);
+    for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+        hyps->score[k] = (decay * hyps->score[k]) + (compared ? ll[k] : 0.0);
+    }
+
+    update_plain(&hyps->hyp[PP_ROAD_H2], left, right, frame, cal);
+    update_plain(&hyps->hyp[PP_ROAD_HL], left, NULL, frame, cal);
+    update_plain(&hyps->hyp[PP_ROAD_HR], NULL, right, frame, cal);
+
+    /* Giả thuyết thắng chỉ đổi khi giả thuyết khác vượt hẳn. */
+    uint32_t best = hyps->best;
+    for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+        if (hyps->hyp[k].valid && (!hyps->hyp[best].valid || (hyps->score[k] > hyps->score[best]))) {
+            best = k;
+        }
+    }
+    hyps->best = best;
+    if (!hyps->hyp[best].valid) {
+        out->valid = false;
+        return;
+    }
+    const double cost = switch_cost(dt, cal);
+    const double top = hyps->score[best];
+    for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+        hyps->score[k] = fmax(hyps->score[k] - top, -cost);
+        /* Giả thuyết yếu lấy lại trạng thái của giả thuyết thắng để ba trạng thái không trôi xa nhau.
+         * Khi H2 thắng, HL và HR giữ trạng thái riêng theo vạch của mình, trừ khi vạch đó vắng. */
+        const bool weak = hyps->score[k] <= (1.0e-9 - cost);
+        const bool idle = (k != PP_ROAD_H2) && (frame->side[k - 1U] == NULL);
+        const bool reseed = !hyps->hyp[k].valid
+                            || ((best != PP_ROAD_H2) && weak) || ((best == PP_ROAD_H2) && idle);
+        if ((k != best) && reseed) {
+            hyps->hyp[k] = hyps->hyp[best];
+        }
+    }
+    *out = hyps->hyp[best];
 }
 
 static void write_node(const pp_road_t *road, const pp_road_walk_t *w, pp_ref_nodes_t *nodes, uint32_t i)

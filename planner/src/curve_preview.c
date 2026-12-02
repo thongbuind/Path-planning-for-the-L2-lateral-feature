@@ -11,6 +11,7 @@
 #define BEHIND_M (12.0)
 #define PRIOR_VARIANCE (1e-4)
 #define CORRELATION (0.8)
+#define SAMPLES (64U)
 
 static void start_grid(pp_curve_preview_t *state)
 {
@@ -103,35 +104,56 @@ void pp_curve_preview_update(pp_curve_preview_t *state, const pp_reference_line_
     state->view_length_m = length;
     const double mid = 0.5 * (camera->view_start + camera->view_end);
     const double half = 0.5 * (camera->view_end - camera->view_start);
+    const unsigned samples = SAMPLES;
+    const double dx = 2.0 * half / samples;
+    /* The grid runs along the road, the camera fit along x. On a tilted line the two differ,
+     * so place each sample at its arc length (PP-PR-132). */
+    double s_start = 0.0;
+    for (unsigned k = 0U; k < 8U; ++k) {
+        const double x = camera->view_start * ((double)k + 0.5) / 8.0;
+        const double y1 = pp_cubic_slope(&camera->centre, x);
+        s_start += sqrt(1.0 + y1 * y1) * camera->view_start / 8.0;
+    }
+    double arc[SAMPLES];
+    double tilt[SAMPLES];
+    double s = s_start;
+    for (unsigned j = 0U; j < samples; ++j) {
+        const double u = (2.0 * ((double)j + 0.5) / samples) - 1.0;
+        const double y1 = pp_cubic_slope(&camera->centre, mid + half * u);
+        const double g = 1.0 + y1 * y1;
+        arc[j] = s + 0.5 * sqrt(g) * dx;
+        s += sqrt(g) * dx;
+        tilt[j] = g * sqrt(g);
+    }
     if (!(half >= 2.0 * CELL_M && camera->view_start >= -BEHIND_M
-          && camera->view_end < (PP_PREVIEW_N - 1U) * CELL_M - BEHIND_M - state->phase_m)) {
+          && s < (PP_PREVIEW_N - 1U) * CELL_M - BEHIND_M - state->phase_m)) {
         state->ready = false;
         return;
     }
-    /* For a cubic least-squares fit on [-1,1], integration by parts gives
-     * weights (1-u²)² and u(1-u²)² for its centre bend and bend gradient.
-     * Each frame measures two weighted averages of the same road grid. */
+    /* For a cubic least-squares fit on [-1,1], integration by parts gives weights (1-u²)² and
+     * u(1-u²)² on y'' for its centre bend and bend gradient. On the road y'' = kappa (1+y'²)^1.5,
+     * so the tilt enters the weights: a circle seen at a large angle has a growing y'' but a
+     * constant kappa (PP-PR-132). Each frame measures two weighted averages of the same grid. */
     double level[PP_PREVIEW_N] = {0};
     double gradient[PP_PREVIEW_N] = {0};
-    const unsigned samples = 64U;
     for (unsigned j = 0U; j < samples; ++j) {
         const double u = (2.0 * ((double)j + 0.5) / samples) - 1.0;
-        const double pos = (mid + half * u + BEHIND_M + state->phase_m) / CELL_M;
+        const double pos = (arc[j] + BEHIND_M + state->phase_m) / CELL_M;
         const size_t i = (size_t)pos;
         const double f = pos - (double)i;
-        const double kernel = (15.0 / (8.0 * samples)) * (1.0 - u * u) * (1.0 - u * u);
+        const double kernel = tilt[j] * (15.0 / (8.0 * samples)) * (1.0 - u * u) * (1.0 - u * u);
         level[i] += kernel * (1.0 - f);
         level[i + 1U] += kernel * f;
         gradient[i] += 7.0 * u * kernel * (1.0 - f);
         gradient[i + 1U] += 7.0 * u * kernel * f;
     }
-    const double slope = pp_cubic_slope(&camera->centre, mid);
-    const double scale = pow(1.0 + slope * slope, -1.5);
-    const double noise = cal->sigma_kappa_min * (double)cal->sigma_kappa_min;
-    observe(state, level, scale * pp_cubic_bend(&camera->centre, mid),
-            noise + 4.0 * camera->var_c2 + 36.0 * mid * mid * camera->var_c3);
-    observe(state, gradient, scale * half * pp_cubic_third(&camera->centre),
-            noise + 36.0 * half * half * camera->var_c3);
+    /* The noise floor is a curvature; at the middle it becomes y'' through the same tilt. */
+    const double floor = cal->sigma_kappa_min * (double)cal->sigma_kappa_min
+                         * tilt[samples / 2U] * tilt[samples / 2U];
+    observe(state, level, pp_cubic_bend(&camera->centre, mid),
+            floor + 4.0 * camera->var_c2 + 36.0 * mid * mid * camera->var_c3);
+    observe(state, gradient, half * pp_cubic_third(&camera->centre),
+            floor + 36.0 * half * half * camera->var_c3);
 }
 
 double pp_curve_preview_at(const pp_curve_preview_t *state, double distance_m)

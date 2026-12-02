@@ -65,6 +65,8 @@ python3 -m eval.check_case F05 --host S4 a --at lka_active+0.2 --run
 | Biến thể là anchor khác dưới điều kiện khác | Khai biến thể và anchor trong `hosts` của `suites/scope.yaml` (người tích hợp); ca nhận cả phạm vi của anchor đó (Software Qualification Test Specification 8.1) | S12, S13, S14 a, c |
 | Bề rộng làn đổi dọc đường, tách nhánh, thêm làn | Đa thức `width` của lane trong OpenDRIVE (xem S6b) | S6b |
 | Làn kết thúc | Thu bề rộng về 0 tại ranh giới hai `laneSection`. Các biên của làn còn lại liên tục qua ranh giới | S26, S42 |
+| Một vạch làn mình tách theo lối ra, làn rẽ | Ở đoạn vát biên làn mình `roadMark` `none`, làn bên rộng dần từ 0 và có sơn ở mép ngoài. Camera báo vạch sơn gần làn mình nhất theo hình học, nên mép đường nối liền sang mép lối ra; vạch ngăn làn bắt đầu sau đó là vạch khác (Simulation Handbook mục 9.6) | S46 |
+| Làn mình mở rộng hai bên | Làn ego là -2, dải đệm -1 hẹp dần đúng nửa phần mở rộng, `laneOffset` hằng; dải đệm về 0 thì vạch mép trái nối tiếp | S47 |
 | Rào chắn, mép đường, nhiều làn | OpenDRIVE `objects`, `lanes` (xem S6 d) | S6, S15 |
 | Xe khác đổi làn, cắt vào | `CustomCommandAction type="pp:traffic_lateral:v1"`: `{"entity": "Car1", "start_s": 4.0, "duration_s": 3.0, "target_offset_m": 0.0}` | S3b, S8b, S11 d |
 | Loại xe khác (LeadTarget) | `vehicleCategory` của xe: `car`, `van` là CAR; `truck`, `semitrailer`, `bus` là TRUCK; `motorbike`, `bicycle` là MOTORCYCLE. Dùng `$tham_số` khi neo đổi loại | S22, S23 |

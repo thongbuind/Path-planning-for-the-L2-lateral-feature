@@ -57,6 +57,11 @@ parameters:
   sigma_r:          {value: 0.002, unit: rad/s, gt: 0, source: "Software Detailed Design 15; T5"}
   # Floor of the camera curvature sigma: a lane model may report c2, c3 variance 0.
   sigma_kappa_min:  {value: 1.0e-4, unit: 1/m, gt: 0, source: "nhóm tự thống nhất; T5"}
+  # PP-TS-037 V1 (build PP_ROAD_SELECT=hypothesis): line selection by three hypotheses. Unused otherwise.
+  road_hyp_tau_s:   {value: 1.0, unit: s, gt: 0, source: "PP-TS-037 plan"}
+  road_hyp_switch_per_s: {value: 0.05, unit: 1/s, gt: 0, source: "PP-TS-037 plan"}
+  road_hyp_sigma_out_m: {value: 2.75, unit: m, gt: 0, source: "PP-TS-037 plan; half of the widest lane 5.5 m"}
+  road_hyp_sigma_wdot_mps: {value: 0.45, unit: m/s, gt: 0, source: "PP-TS-037 plan; MUTCD Table 6C-4"}
   T_hwa:            {value: 3.0, unit: s, gt: 0, source: "Software Detailed Design 15; T7"}
   T_max:            {value: 5.0, unit: s, gt_param: T_hwa, source: "Software Detailed Design 15; T7"}
   # max 1: above it the blended path can exceed PP-SWR-100 to 102.

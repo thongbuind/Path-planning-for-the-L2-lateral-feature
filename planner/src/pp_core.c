@@ -320,11 +320,45 @@ static void fuse_curvature(pp_core_state_t *s, const pp_usable_inputs_t *in, dou
 }
 
 #else
+/* PP-TS-037 V1 giữ ba giả thuyết bên cạnh road; road luôn là bản chép của giả thuyết thắng. */
+static void road_start(pp_core_state_t *s, const pp_reference_line_t *ref)
+{
+    pp_road_start(&s->road, ref);
+#if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+    pp_road_hyps_seed(&s->road_hyps, &s->road, s->cal);
+#endif
+}
+
+static void road_update(pp_core_state_t *s, const pp_road_frame_t *frame)
+{
+#if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+    pp_road_hyps_update(&s->road_hyps, &s->road, frame, s->cal);
+#else
+    pp_road_update(&s->road, frame, s->cal);
+#endif
+}
+
+/* Sau khi đổi làn, mọi giả thuyết lấy trạng thái của giả thuyết thắng. */
+static bool road_change_lane(pp_core_state_t *s, bool leftward)
+{
+    const bool changed = pp_road_change_lane(&s->road, leftward, s->cal);
+#if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+    if (changed) {
+        pp_road_hyps_seed(&s->road_hyps, &s->road, s->cal);
+    }
+#endif
+    return changed;
+}
+
 /* PP-TS-036 V6: T2 quyết định vạch nào tin được và mode; hình học đường lấy từ bộ ước lượng. */
 static void predict_road(pp_core_state_t *s, double elapsed, pp_frame_t *f)
 {
     s->road.valid = s->road.valid && f->moved;
+#if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+    pp_road_hyps_predict(&s->road_hyps, &s->road, &f->since_last, elapsed, s->cal);
+#else
     pp_road_predict(&s->road, &f->since_last, elapsed, s->cal);
+#endif
     pp_road_compare(&s->road, &f->lane.boundary[PP_LINE_L1]);
     pp_road_compare(&s->road, &f->lane.boundary[PP_LINE_R1]);
 }
@@ -369,7 +403,7 @@ static void estimate_road(pp_core_state_t *s, const pp_usable_inputs_t *in, pp_f
         s->road_change_us = in->lane_model->header.stamp_us;
     }
     if ((s->road_change != PP_SIDE_NONE)
-        && (!road->valid || pp_road_change_lane(road, s->road_change == PP_SIDE_LEFT, cal))) {
+        && (!road->valid || road_change_lane(s, s->road_change == PP_SIDE_LEFT))) {
         s->road_change = PP_SIDE_NONE;
     }
     s->road_line_changed = s->road_line_changed || ref->line_changed;
@@ -384,15 +418,17 @@ static void estimate_road(pp_core_state_t *s, const pp_usable_inputs_t *in, pp_f
         const bool started = !road->valid || lost;
         s->road_lost = (lost || s->road_lost) && !can_restart(s, &f->lane, ref);
         if (started && !s->road_lost) {
-            pp_road_start(road, ref);
+            road_start(s, ref);
             s->road_inferred = true;
         }
         if ((fresh || started) && !s->road_lost) {
             pp_boundary_t centre;
             pp_road_frame_t frame;
             (void)memset(&frame, 0, sizeof(frame));
-            frame.side[0] = ref->line_ok[0] ? &f->lane.boundary[PP_LINE_L1] : NULL;
-            frame.side[1] = ref->line_ok[1] ? &f->lane.boundary[PP_LINE_R1] : NULL;
+            /* T2 suy tâm từ biên ngoài khi không tin vạch làn mình, kể cả vạch còn line_ok vì cờ loe;
+             * bộ ước lượng chỉ dùng tâm đó (PP-PR-129). */
+            frame.side[0] = (ref->line_ok[0] && !ref->inferred) ? &f->lane.boundary[PP_LINE_L1] : NULL;
+            frame.side[1] = (ref->line_ok[1] && !ref->inferred) ? &f->lane.boundary[PP_LINE_R1] : NULL;
             frame.flaring[0] = ref->line_flaring[0];
             frame.flaring[1] = ref->line_flaring[1];
             frame.width = s->ref_mem.width_valid ? s->ref_mem.width : ref->width;
@@ -409,13 +445,13 @@ static void estimate_road(pp_core_state_t *s, const pp_usable_inputs_t *in, pp_f
                 centre.terms = 3U;  /* Trung bình nhiều biên có thể khác bậc khớp. */
                 frame.centre = &centre;
             }
-            pp_road_update(road, &frame, cal);
+            road_update(s, &frame);
             /* Vạch làn mình đáng tin hơn tâm suy, nên không chờ khi đường mới chỉ dựa vào tâm suy. */
             const bool replace = s->road_line_changed || (s->road_inferred && !ref->inferred);
             if (road->valid && replace && (road->conflict_s > 0.0)
                 && can_restart(s, &f->lane, ref)) {
-                pp_road_start(road, ref);
-                pp_road_update(road, &frame, cal);
+                road_start(s, ref);
+                road_update(s, &frame);
             }
             if (started || !(road->conflict_s > 0.0)) {
                 s->road_change = PP_SIDE_NONE;  /* Vạch khớp với làn đang theo, nên không đổi làn. */
@@ -479,6 +515,9 @@ void pp_core_frame(pp_core_state_t *core, const pp_usable_inputs_t *in, uint64_t
         pp_curvature_reset(&core->curv);
 #if PP_USE_ROAD_ESTIMATOR
         pp_road_reset(&core->road);
+#if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+        pp_road_hyps_reset(&core->road_hyps);
+#endif
 #endif
         return;
     }

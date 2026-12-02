@@ -66,6 +66,9 @@ typedef struct {
     uint64_t road_change_us; /* LaneModel báo lần đổi làn cuối; một frame dùng cho nhiều chu kỳ. */
     bool road_lost;             /* Đường dự báo sai mà chưa đủ căn cứ để bắt đầu lại. */
     bool road_inferred;      /* Từ lúc bắt đầu, đường chỉ mới dựa vào tâm suy từ biên ngoài. */
+#if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+    pp_road_hyps_t road_hyps;  /* PP-TS-037 V1; road là bản chép của giả thuyết thắng. */
+#endif
 #endif
 } pp_core_state_t;
 

@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.75 |
+| Phiên bản | 1.76 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
@@ -274,6 +274,8 @@ Khối dọc trong simulator, thuộc bên test và cố định cho mọi phiê
 | S43 | Cua tay áo trên đường đèo | LCC bật, R xấp xỉ 25 m, 20 km/h, camera thấy 25 m. a) trái 180°, hai đoạn thẳng song song và ngược hướng. b) trái 150°. c) trái 165°. d) phải 180°. Xe chạy hết cua và tiếp tục trên đoạn thẳng ra cua | PP-SWR-001, 003, 050, 051 (vòng kín), 067, 070 (vòng kín) |
 | S44 | LCC đi thẳng qua ngã tư có đèn | LCC bật, ngã tư bốn nhánh, vạch cả bốn nhánh, 30 hoặc 50 km/h; file dải quét v ở 20–60 km/h. Biến thể theo bảng dưới | PP-SWR-001, 003, 050, 051 (vòng kín), 067, 070 (vòng kín), 072 (u, v, w, x, vòng kín), 073, 074 (f, g, t, v, w, x, vòng kín), 124 (f, g, t, v, w, x), 147 (b), 148 (b, vòng kín), 177 |
 | S45 | Camera không thấy phần gần xe, hệ số vạch có sai số tương quan | LCC bật, vạch rõ. Cả bốn vạch được fit lại từ các điểm có nhiễu pixel, lane model báo phương sai của phép fit đó (`fit_noise` ×1, Simulation Handbook mục 9.9). a) đường thẳng, 30 km/h, xuất phát lệch 0,4 m, góc 1° vào tâm, camera thấy 6–25 m; b) như a, camera thấy 0–25 m (đối chứng); c) cua chữ S R = 80 m, 40 km/h, thấy 6–25 m; d) cua chữ S R = 500 m, 90 km/h, thấy 6–80 m; e) như a ở 90 km/h, thấy 6–80 m. Điểm đầu tầm nhìn: nhóm tự thống nhất | PP-SWR-001, 003, 050, 051 (vòng kín), 067, 070 (vòng kín), 071 (a, b, d, e, vòng kín) |
+| S46 | Một vạch làn mình tách khỏi làn, ngoài giao lộ | LCC bật, đường thẳng, 90 km/h nếu không ghi khác. Ở đoạn vát biên làn mình không sơn, vạch gần nhất là mép đường đi theo lối ra hoặc làn rẽ (Simulation Handbook mục 9.6); hết đoạn vát có vạch ngăn làn. a) lối ra dạng vát bên phải, góc tách 3°; b) 5°; c) 2°; d) đầu làn rẽ trái, tỷ lệ vát 8:1, 50 km/h; e) 1°, chậm hơn mọi lối ra, gần tốc độ mở rộng của S6b d: biến thể ở ranh giới với làn mở rộng thật. Góc và tỷ lệ vát theo Appendix A | PP-SWR-050, 051 (vòng kín), 060 (vòng kín), 067, 070 (vòng kín) |
+| S47 | Làn mình mở rộng đều hai bên | LCC bật, đường thẳng, 90 km/h nếu không ghi khác. Hai vạch làn mình cùng dời ra, mỗi bên một nửa phần mở rộng. a) 3,5 lên 4,5 m trong 100 m; b) lên 5,5 m trong 100 m; c) lên 5,5 m trong 50 m, 60 km/h; d) như b, cua R = 500 m; e) lên 5,0 m trong 100 m, giữ 50 m, hẹp lại 3,5 m trong 100 m. Bề rộng lớn nhất 5,5 m theo mentor; tốc độ mở rộng: nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 060 (vòng kín), 067, 070 (vòng kín) |
 
 | Biến thể | Đầu vào (30 km/h nếu không ghi) | Ý cần kiểm |
 |---|---|---|
@@ -1123,6 +1125,7 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 ## Appendix A. Nguồn số liệu {#test-appendix}
 
 - [autotijd.be, Volkswagen Golf 1.5L eTSI 115 hp](https://autotijd.be/en/dimensions/volkswagen/golf/15l-etsi-115-hp): bề rộng 1789 mm không gương, 2073 mm có gương; chỉ dùng cho chênh lệch bề rộng gương.
+- [TxDOT Roadway Design Manual 15.7.7](https://www.txdot.gov/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-/15-7-ramps---direct-connectors-/15-7-7-ramp-terminal-design.html), [University of Kentucky, Safe Design](https://safedesign.uky.edu/?p=801): lối ra dạng vát tách 2–5° (15:1 đến 25:1). [NCHRP, nap.edu 22608 chương 5](https://www.nap.edu/read/22608/chapter/5): đầu làn rẽ vát 8:1 đến 15:1. Dùng cho S46.
 - [ISO 15622:2018, bản xem trước](https://cdn.standards.iteh.ai/samples/71515/46b6e07bde1f4c6f91cd143563bdc70f/ISO-15622-2018.pdf); [Euro NCAP LSS Test Protocol v4.3](https://cdn.euroncap.com/cars/assets/euro_ncap_lss_test_protocol_v43_f2ddd5f6d6.pdf); Bosch SMI230, bản giới thiệu sản phẩm 2018.
 
 ## Revision history {#revision-history}
@@ -1146,3 +1149,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.73 | 2026-12-01 | S44 còn 8 biến thể theo các ý của mentor: giữ b, f, g; thêm t–x (vạch cong dần T-3 đến T+0); 15 biến thể khác chỉ để chạy lại. Camera giao lộ có nhiễu chạy nhiều seed như các ca có nhiễu khác: hồi quy 1.908 lượt, đầy đủ 8.362 lượt (PP-PR-130) |
 | 1.74 | 2026-12-01 | Thêm cách chấm PP-SWR-072 (so với lượt đối chứng cùng seed), 073 và 074. PP-SWR-124 và từ chối thừa tính cả lúc chỉ còn vạch cong theo giao lộ (PP-PR-130) |
 | 1.75 | 2026-12-02 | Mục 3: Lane model mô phỏng đúng P1–P4 của Interface Control Document 5.1 (FOV, khúc quay ngược, sai lệch cubic, đoạn tối thiểu). Mục 6: thêm F29, lỗi `fit_unchecked` trên S43 (PP-PR-126) |
+| 1.76 | 2026-12-02 | Mục 5: thêm S46 (một vạch làn mình tách khỏi làn) và S47 (làn mở rộng đều hai bên); camera báo vạch sơn gần nhất theo hình học, nên R2 của S6b b có vạch ở đoạn lối ra (PP-TS-037) |

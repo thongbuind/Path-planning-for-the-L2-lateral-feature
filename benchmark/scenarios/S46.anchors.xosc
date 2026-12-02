@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-12-02T00:00:00Z" description="S46" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S46.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Lối ra dạng vát bên phải, mép đường tách 3° theo lối ra, biên làn chính không sơn" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Như a, góc tách 5°" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S46b.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Như a, góc tách 2°" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S46c.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Đầu làn rẽ trái, vạch trái tách theo tỷ lệ vát 8:1, 50 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S46d.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="13.9" />
+            <ParameterAssignment parameterRef="start_s_m" value="250" />
+            <ParameterAssignment parameterRef="duration_s" value="20" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Như a, góc tách 1°" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S46e.xodr" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

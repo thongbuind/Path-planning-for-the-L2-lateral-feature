@@ -191,16 +191,18 @@ class LaneCamera:
         right, left = lane_boundaries(geometry.id_at_index(new))
         low, high = geometry.bounds(s, new)
         lines = []
-        for boundary, side, view_end in zip((left + 1, left, right, right - 1),
-                                             (1, 1, -1, -1), limits, strict=True):
-            paint = geometry.paint_ahead(boundary, s)
-            if paint is None:
-                lines.append(_LOST_LINE)
+        # L2, L1, R1, R2: vạch sơn thứ hai, thứ nhất kể từ biên làn mình ra ngoài mỗi phía.
+        for boundary, side, rank, view_end in zip((left, left, right, right), (1, 1, -1, -1),
+                                                   (1, 0, 0, 1), limits, strict=True):
+            seen = self.road.seen_line(boundary, side, rank, pose.s_hint - 10.0,
+                                       pose.s_hint + self.view_end_m + 20.0, s)
+            fit = None if seen is None else self._fit_points(seen[1], seen[2], pose, view_end)
+            if fit is not None:
+                lines.append(self._line_from_fit(seen[0].marking(0.0, side), fit))
                 continue
-            xs, ys = self.road.marking_parallel(boundary, side, pose.s_hint - 10.0,
-                                                pose.s_hint + self.view_end_m + 20.0)
-            fit = self._fit_points(xs, ys, pose, view_end)
-            lines.append(self._line_from_fit(paint.marking(0.0, side), fit))
+            # Không thấy vạch: báo mất, loại vạch theo biên của làn như trước.
+            paint = geometry.paint_ahead(boundary + side * rank, s)
+            lines.append(_LOST_LINE if paint is None else self._line_from_fit(paint.marking(0.0, side), None))
         return tuple(lines), high - low, change
 
     def capture(self, now_us: int, pose: CameraPose,

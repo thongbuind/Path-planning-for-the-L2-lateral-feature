@@ -65,6 +65,18 @@ if(PP_ROAD_ESTIMATOR)
 else()
     add_compile_definitions(PP_USE_ROAD_ESTIMATOR=0)
 endif()
+# PP-TS-037: cách bộ ước lượng đường chọn vạch, bỏ khi study được quyết định. Mặc định là bản hiện tại.
+set(PP_ROAD_SELECT "current" CACHE STRING "How the road estimator selects lane lines: current, hypothesis or flag")
+set_property(CACHE PP_ROAD_SELECT PROPERTY STRINGS current hypothesis flag)
+if(PP_ROAD_SELECT STREQUAL "current")
+    add_compile_definitions(PP_ROAD_SELECT_MODE=0)
+elseif(PP_ROAD_SELECT STREQUAL "hypothesis")
+    add_compile_definitions(PP_ROAD_SELECT_MODE=1)
+elseif(PP_ROAD_SELECT STREQUAL "flag")
+    add_compile_definitions(PP_ROAD_SELECT_MODE=2)
+else()
+    message(FATAL_ERROR "PP_ROAD_SELECT must be current, hypothesis or flag, got '${PP_ROAD_SELECT}'")
+endif()
 
 set(PP_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
                 -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef)

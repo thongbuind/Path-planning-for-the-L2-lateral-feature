@@ -1,0 +1,29 @@
+# Evaluation plan of PP-TS-037 (research/README.md, step 2). Locked 2026-12-02.
+# Requirements decide; targets rank as in Software Qualification Test Specification 9.
+# Tuning budget: none. The knobs of V1 are set from physical arguments (study.md 2) before V1 exists;
+# their names become calibration parameters when V1 is implemented, with these values.
+id: PP-TS-037
+locked: 2026-12-02
+suite: PP-TS-037
+parts: [test]
+baseline: V0
+equal_within:           # same values as PP-TS-036
+  PP-SWR-050: 0.005
+  PP-SWR-051: 0.01
+variants:
+  V0:
+    description: Bản hiện tại; kiểm khe từng khung, chờ phân định, so NIS, cờ loe giữ đủ lâu
+    calibration: {}
+    cmake: {}
+  V1:
+    description: Ba giả thuyết (cả hai vạch, chỉ trái, chỉ phải), chọn theo độ hợp lý cộng dồn
+    calibration:
+      road_hyp_tau_s: 1.0             # quên dần; ngắn hơn thời gian vạch tách đi qua tầm nhìn
+      road_hyp_switch_per_s: 0.05     # đổi vạch thuộc làn nhiều nhất khoảng một lần mỗi 20 s
+      road_hyp_sigma_out_m: 2.75      # vạch lạ nằm đâu cũng được trong một làn rộng 5,5 m
+      road_hyp_sigma_wdot_mps: 0.45   # tốc độ dời vạch theo thiết kế, MUTCD Table 6C-4
+    cmake: {PP_ROAD_SELECT: hypothesis}
+  V2:
+    description: Bộ ước lượng không tự chọn vạch; chỉ theo line_ok và cờ loe của khâu kiểm tra vạch
+    calibration: {}
+    cmake: {PP_ROAD_SELECT: flag}

@@ -1,3 +1,4 @@
+#include <math.h>
 #include <string.h>
 
 #include "curve_preview.h"
@@ -86,6 +87,29 @@ static void test_spatial_preview(double sign)
     pp_curve_preview_update(&state, &camera, state.stamp_us + 50000U, 1.0, &pp_calibration);
     PP_CHECK(!state.ready);
     PP_CHECK_NEAR(pp_curve_preview_at(&state, 28.0), 0.0, 0.0);
+}
+
+/* PP-PR-132: R = 25 m seen over 0-19 m, the line turns about 50 degrees. The cubic's y''' is
+ * large only because the line tilts; the preview must still read a constant bend. */
+static void test_tilted_circle_is_not_tightening(double sign)
+{
+    const double radius = 25.0;
+    const double end = 19.0;
+    pp_cubic_fit_t fit;
+    pp_cubic_fit_begin(&fit, 0.0, end);
+    for (int i = 0; i <= 190; ++i) {
+        const double x = 0.1 * (double)i;
+        pp_cubic_fit_add(&fit, x, sign * (radius - sqrt(radius * radius - x * x)));
+    }
+    pp_curve_preview_t state = {0};
+    pp_reference_line_t camera = {.valid = true, .view_end = end};
+    PP_CHECK(pp_cubic_fit_solve(&fit, &camera.centre));
+    for (uint64_t i = 1; i <= 120; ++i) {
+        pp_curve_preview_update(&state, &camera, i * 50000U, 0.28, &pp_calibration);
+    }
+    for (int k = 0; k <= 4; ++k) {
+        PP_CHECK_NEAR(pp_curve_preview_at(&state, 5.0 * k), sign / radius, 0.1 / radius);
+    }
 }
 
 static void test_width_at_capture(void)
@@ -209,6 +233,8 @@ int main(void)
     test_cubic_displacement(-1.0);
     test_spatial_preview(1.0);
     test_spatial_preview(-1.0);
+    test_tilted_circle_is_not_tightening(1.0);
+    test_tilted_circle_is_not_tightening(-1.0);
     test_width_at_capture();
     test_yaw_recovery(1.0);
     test_yaw_recovery(-1.0);

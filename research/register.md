@@ -106,6 +106,7 @@ Tổng theo requirement (PP-SWR): 032 176; 090 87; 094 87; 170 76; 147 65; 051 3
 | PP-TS-034 | Khối dọc chạy thử giới hạn tốc độ theo tầm nhìn thế nào; `t_view_hwa` | Đã quyết 2026-11-26; hồi quy d5d960a | A khớp R157, tầm nhỏ hơn của vạch và vật thể, ca ACC tắt gắn nhãn, `t_view_hwa` 1,5 s | [study](studies/PP-TS-034-acc-sight-speed/study.md) |
 | PP-TS-035 | Phối hợp dọc và ngang khi làn kết thúc | Mở; kế hoạch chưa khóa, chưa chạy | PP-PR-099; ADAS-LE-001 đến 005 | [study](studies/PP-TS-035-lane-end-coordination/study.md) |
 | PP-TS-036 | T5 và yaw rate làm phép đo độ cong đường: giữ, bỏ, chỉ khi camera thấy gần xe, giảm trọng số, điểm neo | Đã chốt V6 (PP-ADR-022) trước khi chạy chính thức; kế hoạch chưa khóa | PP-PR-118; PP-SWR-050, 051, 125 | [study](studies/PP-TS-036-t5-yaw-rate-curvature/study.md) |
+| PP-TS-037 | Bộ ước lượng đường chọn vạch tin được bằng một cơ chế chung: bản hiện tại, chọn theo giả thuyết, chỉ theo khâu kiểm tra vạch | Kế hoạch khóa 2026-12-02 (suite PP-TS-037, có S46, S47); đã cài V1, V2, chưa chạy | PP-PR-128, 129, 122; PP-SWR-051, 060, 124, 147, 148, 016 | [study](studies/PP-TS-037-line-selection-by-hypothesis/study.md) |
 
 ## Problem reports
 
@@ -238,8 +239,8 @@ Tổng theo requirement (PP-SWR): 032 176; 090 87; 094 87; 170 76; 147 65; 051 3
 | PP-PR-125 | T_coast tính từ lần đo cuối T2 dùng, không phải từ lúc mất biên đủ tin | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-124 | [report](problems/PP-PR-125-t-coast-counted-from-last-used-measurement.md) |
 | PP-PR-126 | Camera mô phỏng khớp cubic y(x) cho vạch quay ngược trong cua tay áo | Mở; đã sửa simulator, chờ chạy xác nhận | Liên quan các ca S43 (PP-SWR-001, 003, 050, 051, 067, 070) | [report](problems/PP-PR-126-camera-fit-in-hairpin.md) |
 | PP-PR-127 | T4 chỉ giữ liên tục path tới tầm nhìn của reference line, ngắn hơn tầm nhìn lane model báo | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-102; liên quan 100, 101 | [report](problems/PP-PR-127-t4-window-shorter-than-lane-view.md) |
-| PP-PR-128 | V6 giữ hình dạng đường đã học từ vạch loe, path COAST cong sai | Mở; chưa sửa | PP-SWR-051 | [report](problems/PP-PR-128-v6-keeps-shape-learned-from-flaring-line.md) |
-| PP-PR-129 | V6 dùng vạch loe mà T2 đã bỏ để suy tâm từ biên ngoài | Mở; chưa sửa | PP-SWR-051 | [report](problems/PP-PR-129-v6-uses-line-dropped-by-t2.md) |
+| PP-PR-128 | V6 giữ hình dạng đường đã học từ vạch loe, path COAST cong sai | Mở; chưa sửa; chuyển sang PP-TS-037 | PP-SWR-051 | [report](problems/PP-PR-128-v6-keeps-shape-learned-from-flaring-line.md) |
+| PP-PR-129 | V6 dùng vạch loe mà T2 đã bỏ để suy tâm từ biên ngoài | Mở; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-051 | [report](problems/PP-PR-129-v6-uses-line-dropped-by-t2.md) |
 | PP-PR-130 | S44 chưa thử đúng tình huống ngã tư của mentor: vạch cong quá nhẹ, thiếu seed, thiếu tiêu chí 1° | Mở; biến thể, seed, SRS và tiêu chí chấm đã sửa trong repo, chờ lần chạy chính thức; mốc 1° chưa chấm ở f, g | PP-SWR-054, 072, 073, 074, 124 | [report](problems/PP-PR-130-s44-does-not-cover-mentor-junction.md) |
 | PP-PR-131 | LCC đánh lái nhiều khi hoạt động lại ở cuối giao lộ (S44f, g) | Mở; chưa tìm nguyên nhân, chưa kết luận là lỗi | Chưa kết luận; liên quan PP-SWR-051, 052 | [report](problems/PP-PR-131-lcc-steers-hard-when-resuming-after-junction.md) |
-| PP-PR-132 | LCC lắc ngang quanh tâm làn trong cua tay áo khi Lane Model chỉ báo phần quan sát được (S43) | Mở; S43 nằm trong ODD nên là việc của planner; bên chấm đã kiểm, đúng; chưa tìm nguyên nhân | PP-SWR-051, 070 | [report](problems/PP-PR-132-lcc-oscillates-in-hairpin-with-short-view.md) |
+| PP-PR-132 | LCC lắc ngang quanh tâm làn trong cua tay áo khi Lane Model chỉ báo phần quan sát được (S43) | Mở; nguyên nhân ở bộ xem trước độ cong; bản sửa đã vào repo, chờ lần chạy chính thức | PP-SWR-051, 070 | [report](problems/PP-PR-132-lcc-oscillates-in-hairpin-with-short-view.md) |

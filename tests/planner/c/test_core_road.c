@@ -200,11 +200,13 @@ typedef struct {
     double left_stop;                 /* Vạch hết ở s này (0: không hết). */
     double right_stop;
     double resume;                    /* Vạch đã hết có lại từ s này (0: không có lại). */
+    bool outer;                       /* Lane model thấy cả hai vạch làn bên, song song với làn. */
 } scene_t;
 
 typedef struct {
     uint32_t flared[2];               /* Số chu kỳ T2 đánh dấu vạch loe. */
     uint32_t rejected;
+    uint32_t inferred;
     uint32_t held;
     uint32_t coasted;
     uint32_t lost;
@@ -358,6 +360,10 @@ static result_t drive(const scene_t *sc)
         if (seen_s < sc->right_until) {
             see_line(&model.lines[PP_LINE_R1], seen_t, -0.5 * LANE_M, sc->right_extra, sc->right_stop);
         }
+        if (sc->outer) {
+            see_line(&model.lines[PP_LINE_L2], seen_t, 1.5 * LANE_M, none, 0.0);
+            see_line(&model.lines[PP_LINE_R2], seen_t, -1.5 * LANE_M, none, 0.0);
+        }
         speed.speed_mps = (float)sc->v;
         speed.direction = PP_DIRECTION_FORWARD;
         imu.yaw_rate_rps = (float)(sc->v * sc->kappa(sc->v * (seconds(t0_us) + 1.0)));
@@ -368,6 +374,7 @@ static result_t drive(const scene_t *sc)
         r.flared[0] += frame.ref.line_flaring[0] ? 1U : 0U;
         r.flared[1] += frame.ref.line_flaring[1] ? 1U : 0U;
         r.rejected += (frame.ref.line_rejected[0] || frame.ref.line_rejected[1]) ? 1U : 0U;
+        r.inferred += frame.ref.inferred ? 1U : 0U;
         r.held += frame.ref.flare_hold ? 1U : 0U;
         r.coasted += frame.ref.coasting ? 1U : 0U;
         r.lost += frame.ref.valid ? 0U : 1U;
@@ -417,7 +424,7 @@ static double wide_bend(double s)
 /* Camera chỉ thấy từ 6 m: cubic của nó bị phần cua phía xa uốn, nên khác hẳn đường tại xe. */
 static void test_tight_bend_keeps_the_road(double (*kappa)(double s))
 {
-    const scene_t sc = {kappa, none, none, 6.0, 6.0, 24.0, INFINITY, INFINITY, 560U, 0.0, 0.0, 0.0};
+    const scene_t sc = {kappa, none, none, 6.0, 6.0, 24.0, INFINITY, INFINITY, 560U, 0.0, 0.0, 0.0, false};
     const result_t r = drive(&sc);
     /* Vạch ngoài có thể có cờ; còn vạch kia thì không mất đường. */
     PP_CHECK((r.rejected + r.held + r.coasted + r.lost) == 0U);
@@ -430,7 +437,7 @@ static void test_tight_bend_keeps_the_road(double (*kappa)(double s))
  * nên vẫn phải có đường đúng. */
 static void test_sudden_bend_exit(double (*kappa)(double s))
 {
-    const scene_t sc = {kappa, none, none, 6.0, 6.0, 24.0, INFINITY, INFINITY, 700U, 0.0, 0.0, 0.0};
+    const scene_t sc = {kappa, none, none, 6.0, 6.0, 24.0, INFINITY, INFINITY, 700U, 0.0, 0.0, 0.0, false};
     const result_t r = drive(&sc);
     PP_CHECK((r.rejected + r.held + r.coasted + r.lost) == 0U);
 #if PP_USE_ROAD_ESTIMATOR
@@ -441,7 +448,7 @@ static void test_sudden_bend_exit(double (*kappa)(double s))
 static void test_one_line_into_a_bend(double left_until, double right_until)
 {
     const scene_t sc = {wide_bend, none, none, 11.0, 6.0, 40.0, left_until, right_until, 300U,
-                        0.0, 0.0, 0.0};
+                        0.0, 0.0, 0.0, false};
     const result_t r = drive(&sc);
     PP_CHECK((r.flared[0] + r.flared[1]) == 0U);
     PP_CHECK((r.rejected + r.held + r.coasted + r.lost) == 0U);
@@ -468,7 +475,7 @@ static void test_real_kerb_is_not_followed(size_t side, double start)
 {
     const scene_t sc = {none, (side == 0U) ? kerb : none, (side == 0U) ? none : kerb_right, 8.0, start,
                         30.0, (side == 0U) ? INFINITY : 45.0, (side == 0U) ? 45.0 : INFINITY, 262U,
-                        0.0, 0.0, 0.0};
+                        0.0, 0.0, 0.0, false};
     const result_t r = drive(&sc);
     PP_CHECK((r.held > 0U) && (r.flared[1U - side] == 0U));
     PP_CHECK((r.rejected + r.coasted + r.lost) == 0U);
@@ -504,7 +511,7 @@ static void test_far_kerb_does_not_move_the_lane(size_t side)
     const bool left = (side == 0U);
     const scene_t sc = {none, left ? sharp_kerb : none, left ? none : sharp_kerb_right, 8.0, 6.0, 30.0,
                         left ? INFINITY : 45.0, left ? 45.0 : INFINITY, 262U,
-                        left ? SHARP_STOP_M : 0.0, left ? 0.0 : SHARP_STOP_M, 0.0};
+                        left ? SHARP_STOP_M : 0.0, left ? 0.0 : SHARP_STOP_M, 0.0, false};
     const result_t r = drive(&sc);
     PP_CHECK(r.worst < 0.15);
 }
@@ -514,7 +521,7 @@ static void test_far_kerb_does_not_move_the_lane(size_t side)
 static void test_two_kerbs_are_not_a_lane(void)
 {
     scene_t sc = {none, sharp_kerb, late_kerb_right, 8.0, 6.0, 40.0, INFINITY, INFINITY, 262U,
-                  SHARP_STOP_M, SHARP_STOP_M + LATE_M, AGAIN_M};
+                  SHARP_STOP_M, SHARP_STOP_M + LATE_M, AGAIN_M, false};
     result_t r = drive(&sc);
     PP_CHECK(r.worst < 0.15);
     PP_CHECK(r.road_lost > 0U);
@@ -529,6 +536,32 @@ static void test_two_kerbs_are_not_a_lane(void)
     r = drive(&sc);
     PP_CHECK(r.worst < 0.15);
     PP_CHECK((r.road_lost > 0U) && r.last_valid && !core.road_lost && core.road.valid);
+}
+#endif
+
+#if PP_USE_ROAD_ESTIMATOR
+/* Vạch loe ra liên tục từ s = 60 m, như mép ngã tư. */
+static double flare_out(double s)
+{
+    const double a = fmax(0.0, s - 60.0);
+    return 0.01 * a * a;
+}
+
+static double flare_out_right(double s)
+{
+    return -flare_out(s);
+}
+
+/* PP-PR-129: vạch làn mình còn lại loe, vạch kia mất, hai vạch làn bên vẫn thấy. Khâu kiểm tra vạch
+ * suy tâm từ vạch làn bên; bộ ước lượng chỉ được dùng tâm đó, không dùng vạch loe. */
+static void test_inferred_centre_replaces_flaring_line(size_t side)
+{
+    const bool left = (side == 0U);
+    const scene_t sc = {none, left ? flare_out : none, left ? none : flare_out_right, 8.0, 0.0, 30.0,
+                        left ? INFINITY : 45.0, left ? 45.0 : INFINITY, 480U, 0.0, 0.0, 0.0, true};
+    const result_t r = drive(&sc);
+    PP_CHECK(r.inferred > 0U);
+    PP_CHECK(r.worst < 0.15);
 }
 #endif
 
@@ -571,6 +604,8 @@ int main(void)
     test_far_kerb_does_not_move_the_lane(0U);
     test_far_kerb_does_not_move_the_lane(1U);
     test_two_kerbs_are_not_a_lane();
+    test_inferred_centre_replaces_flaring_line(0U);
+    test_inferred_centre_replaces_flaring_line(1U);
 #endif
     return PP_TEST_RESULT();
 }

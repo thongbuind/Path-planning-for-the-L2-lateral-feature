@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.6 |
+| Phiên bản | 1.7 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-01 |
+| Cập nhật | 2026-12-02 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -226,7 +226,7 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Tạo lane model mà planner nhận, kể cả lỗi |
-| Giả định | Hình học làn trong tầm nhìn đưa về `base_link`, khớp đa thức bậc 3 cho từng vạch và mép đường; tầm nhìn danh định 0 đến 80 m, riêng từng vạch; trễ chụp đến gửi 100 ms; báo σ_c0 = 0,03 m, σ_c1 = 0,002 (mức F01 a); vạch vắng báo LOST. Mốc không nhiễu có ở mọi kịch bản |
+| Giả định | Hình học làn trong tầm nhìn đưa về `base_link`, khớp đa thức bậc 3 cho từng vạch và mép đường; tầm nhìn danh định 0 đến 80 m, riêng từng vạch; mỗi phía báo vạch sơn gần làn mình nhất theo hình học, không theo số hiệu làn: biên không sơn (đoạn vát của lối ra) hoặc làn rộng 0 thì vạch sơn kế tiếp ra ngoài được báo; camera bám một vạch liền, chỗ vạch nhảy ngang thì đoạn phía trước là vạch khác; trễ chụp đến gửi 100 ms; báo σ_c0 = 0,03 m, σ_c1 = 0,002 (mức F01 a); vạch vắng báo LOST. Mốc không nhiễu có ở mọi kịch bản |
 | Nguồn tham số | nhóm tự thống nhất, chờ số đo camera thật (PP-ASM-020). Điểm đầu 0 m là giả định lạc quan vì nắp capo che đường gần xe. Trễ 100 ms dưới mức xấu nhất 120 ms của PP-ASM-001; mức khác quét ở Q1 |
 | Miền dùng | Đường là tập con OpenDRIVE (mục 8); không có chói nắng, vạch mờ theo ảnh hay lỗi nhận dạng theo nội dung ảnh |
 | Verification | `tests/sim/test_sensors.py`, `tests/sim/test_road.py`, `tests/sim/test_lane_widening.py`; kiểm bên chấm bằng ca F01 đến F06 |
@@ -533,3 +533,4 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 | 1.4 | 2026-12-01 | Thêm nhiễu phép fit `fit_noise` cho S45 (PP-PR-120) |
 | 1.5 | 2026-12-01 | Mục 9.11: thêm mô hình vạch cong dần T-3 đến T+0 cho S44 (PP-PR-130) |
 | 1.6 | 2026-12-01 | Mục 9.11: nhiễu của vạch cong dùng luồng riêng; thêm lượt đối chứng của PP-SWR-072 (PP-PR-130) |
+| 1.7 | 2026-12-02 | Mục 9.6: camera báo vạch sơn gần nhất theo hình học, không theo số hiệu làn, để dựng S46 (PP-TS-037) |
