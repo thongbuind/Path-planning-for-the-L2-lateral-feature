@@ -535,7 +535,8 @@ class Harness:
                                       self.traffic.at(now_us * 1e-6))
             self.log.raw_detections.append(self.camera.last_frame)
         else:
-            msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us))
+            msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us),
+                                      fit_checked=self.lane_faults.fit_checked(now_us))
         if self.camera.lane_index != before:
             self.log.lane_index_changes.append((now_us, self.camera.lane_index))
         faulted = self.lane_faults.apply(msg)

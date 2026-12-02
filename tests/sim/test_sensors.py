@@ -1,5 +1,6 @@
-from math import cos, isclose, sin
+from math import cos, isclose, pi, sin
 
+import numpy as np
 import pytest
 
 from interfaces import EgoMotionRequest, LineStatus, LineType, RoadEdgeType
@@ -101,3 +102,49 @@ def test_lane_camera_view_start_hides_the_near_road():
     lane = LaneCamera(road, view_start_m=6.0).capture(0, CameraPose(50.0, 0.0, 0.0, 50.0))
     assert lane.lines[1].view_range_start >= 6.0
     assert lane.lines[1].c0 == pytest.approx(1.75, abs=1e-3)
+
+
+def _hairpin_pose(radius: float = 25.0):
+    road = Road([Segment("straight", 40.0), Segment("arc", 400.0, 1 / radius)], 3.5)
+    x, y, heading = road.pose_at(40.0)
+    return road, CameraPose(x, y, heading, 40.0)
+
+
+def test_hairpin_view_is_cut_where_cubic_still_fits_the_line():
+    # P2, P3 (PP-PR-126): đoạn vạch quay ngược không được báo; sai lệch trong đoạn báo không quá FIT_TOLERANCE_M.
+    from sim.sensors.lane_camera import FIT_TOLERANCE_M
+
+    road, pose = _hairpin_pose()
+    camera = LaneCamera(road, view_end_m=80.0)
+    for offset in (1.75, -1.75, 5.25):
+        c0, c1, c2, c3, start, end = camera._fit(offset, pose)
+        assert end < 23.0
+        xs, ys = road.parallel(offset, 30.0, 120.0)
+        c, s = cos(pose.yaw), sin(pose.yaw)
+        bx = c * (xs - pose.x) + s * (ys - pose.y)
+        by = -s * (xs - pose.x) + c * (ys - pose.y)
+        seen = (bx >= start) & (bx <= end) & (np.arange(len(bx)) <= np.argmax(bx))
+        fitted = c0 + bx[seen] * (c1 + bx[seen] * (c2 + bx[seen] * c3))
+        assert np.abs(fitted - by[seen]).max() <= FIT_TOLERANCE_M + 1e-9
+
+
+def test_unchecked_fit_keeps_the_folded_line():
+    road, pose = _hairpin_pose()
+    camera = LaneCamera(road, view_end_m=25.0)
+    checked = camera.capture(0, pose).lines[1]
+    unchecked = camera.capture(0, pose, fit_checked=False).lines[1]
+    assert checked.status == unchecked.status == LineStatus.MEASURED
+    assert unchecked.view_range_end > checked.view_range_end + 4.0
+
+
+def test_gentle_curve_is_not_shortened():
+    road, pose = _hairpin_pose(500.0)
+    for line in LaneCamera(road).capture(0, pose).lines:
+        assert line.status == LineStatus.MEASURED and line.view_range_end > 79.0
+
+
+def test_line_beside_the_car_is_lost_not_guessed():
+    # P1, P4: xe quay ngang 90° so với đường, mọi vạch nằm ngoài FOV.
+    road = Road([Segment("straight", 300.0)], 3.5)
+    lane = LaneCamera(road).capture(0, CameraPose(50.0, 0.0, pi / 2, 50.0))
+    assert all(line.status == LineStatus.LOST for line in lane.lines)

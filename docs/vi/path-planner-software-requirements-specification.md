@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SRS` |
-| Phiên bản | 1.40 |
+| Phiên bản | 1.41 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-01 |
+| Cập nhật | 2026-12-02 |
 
 ## 1. Purpose and scope {#req-scope}
 
@@ -291,7 +291,7 @@ Nguồn của giới hạn quyền lái: R79 không giới hạn a_y của CSF. 
 |---|---|---|---|---|
 | PP-SWR-120 | Khi lane model có nhiễu c0, c1 tới mức ban đêm (gấp 2,5 lần ban ngày), path phải thoả giới hạn jerk của chức năng đang lái và PP-SWR-100 đến 102 | Test: F01, F28 (a, d, g) | Safety, SG-01 | nhóm tự thống nhất |
 | PP-SWR-121 | Khi c0 nhảy 0,3–1,0 m trong một frame, path phải thoả PP-SWR-100 đến 102 | Test: F02, F27 | Safety, SG-04 | đề bài |
-| PP-SWR-149 | Khi tầm nhìn của lane model ngắn lại trong chốc lát, khác nhau giữa các vạch, đổi theo từng frame, hoặc được báo dài hơn đoạn đã thật sự quan sát, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F22 (a, b, c, d, e, f), F28 (a, d, g) | Safety, SG-01 | đề bài (detection range là một tín hiệu chất lượng) |
+| PP-SWR-149 | Khi tầm nhìn của lane model ngắn lại trong chốc lát, khác nhau giữa các vạch, đổi theo từng frame, hoặc được báo dài hơn đoạn đã thật sự quan sát, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F22 (a, b, c, d, e, f), F28 (a, d, g), F29 (a, b) | Safety, SG-01 | đề bài (detection range là một tín hiệu chất lượng) |
 | PP-SWR-122 | Khi lane model nhận nhầm vạch làn bên, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F03, S29 | Safety, SG-01 | nhóm tự thống nhất |
 | PP-SWR-123 | Khi lane model mất một vạch, PP-SWR-051 và 100 đến 102 phải vẫn thoả | Test, vòng kín: F04 (a–d), F28 (c) | Safety, SG-01 | nhóm tự thống nhất |
 | PP-SWR-124 | Khi lane model không còn biên làn đủ tin nào (vạch làn mình, vạch làn bên, mép đường) hoặc không hợp lệ, planner phải giữ `path_valid = true` trong `T_coast` rồi đặt `path_valid = false`, sai lệch thời điểm không quá một chu kỳ. Nếu trước đó mọi biên làn đủ tin đều là vạch cong theo giao lộ, LCC planner được tính `T_coast` từ lúc đó. Trong khi LCC planner ở `lcc_mode = FOLLOW`, `T_coast` chưa tính (PP-SWR-170 đến 173) | Test: S44 (f, g, t, v, w, x), F05, F21 (e), F12 (Lane Model), F28 (b) | Safety, SG-02 | nhóm tự thống nhất |
@@ -431,3 +431,4 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 | 1.38 | 2026-12-01 | Thêm S45 vào cột Kiểm chứng của PP-SWR-001, 003, 050, 051, 067, 070 và 071 (a, b, d, e) (PP-PR-120) |
 | 1.39 | 2026-12-01 | Cập nhật cột Kiểm chứng theo 8 biến thể S44 đang chạy (b, f, g, t–x); không đổi nội dung requirement (PP-PR-130) |
 | 1.40 | 2026-12-01 | Đi thẳng qua giao lộ theo mentor: thêm PP-SWR-072, 073, 074, PP-ASM-030, hai định nghĩa và một dòng ODD. PP-SWR-124 nói rõ `T_coast` khi chỉ còn vạch cong theo giao lộ. PP-SWR-054 loại trừ điều kiện của PP-SWR-124, 142 đến 145 để hết mâu thuẫn (PP-PR-130) |
+| 1.41 | 2026-12-02 | Cột Kiểm chứng của PP-SWR-149: thêm F29 (a, b), camera báo cả đoạn vạch quay ngược trên S43; không đổi nội dung requirement (PP-PR-126) |

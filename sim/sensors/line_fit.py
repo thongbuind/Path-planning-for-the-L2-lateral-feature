@@ -4,10 +4,8 @@ from math import radians, tan
 
 import numpy as np
 
-from sim.sensors.lane_camera import SIGMA_C0_M, SIGMA_C1
+from sim.sensors.lane_camera import FOV_DEG, MOUNT_X_M, SIGMA_C0_M, SIGMA_C1
 
-FOV_DEG = 100.0  # Các mức của camera giao lộ, nhóm tự thống nhất.
-MOUNT_X_M = 1.5
 IMAGE_WIDTH_PX = 1920.0
 SIGMA_U_PX = 0.5
 PRIOR_VAR = (0.0, 0.0, 0.005 ** 2, 5e-5 ** 2)  # Độ cong chưa mô hình hóa: |kappa| tới 0,01 1/m.

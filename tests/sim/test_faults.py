@@ -74,3 +74,8 @@ def test_view_extend_reports_a_longer_range_with_the_same_polynomial():
     lane = apply(LaneFault("view_extend", start_s=1.0, value=126.0), 1_000_000)
     assert lane.lines[1].view_range_end == 126.0
     assert lane.lines[1].c2 == base.lines[1].c2
+
+
+def test_fit_unchecked_switches_off_the_fit_checks_only_while_active():
+    injector = LaneFaultInjector((LaneFault("fit_unchecked", start_s=1.0, duration_s=0.5),), np.random.default_rng(1))
+    assert injector.fit_checked(900_000) and not injector.fit_checked(1_200_000) and injector.fit_checked(1_600_000)

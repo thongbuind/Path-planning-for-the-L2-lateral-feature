@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SQTS` |
-| Phiên bản | 1.74 |
+| Phiên bản | 1.75 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-01 |
+| Cập nhật | 2026-12-02 |
 
 ## 1. Purpose and scope {#test-scope}
 
@@ -130,7 +130,7 @@ Mức lỗi do bên test đặt từ datasheet hoặc tài liệu, không lấy 
 
 | Kênh | Cách sinh | Mức |
 |---|---|---|
-| Lane model | Hình học làn trong tầm nhìn, đưa về `base_link`, khớp đa thức bậc 3 cho từng vạch của ba làn và từng mép đường; fault injection theo mục 6. Tầm nhìn danh định 0–80 m, riêng từng vạch; mỗi vạch khớp trên đúng đoạn nó thấy. Điểm đầu, điểm cuối đặt theo kịch bản (điểm cuối 10–126 m, quét ở Q4); lỗi tầm nhìn ở F22. Trễ chụp tới gửi 100 ms. Xe sang làn khác: các vạch được đánh chỉ số lại theo làn mới, `lane_change` báo ở frame đó; bên chấm đo theo làn mới (S17) | Không lỗi: báo σ_c0 = 0,03 m, σ_c1 = 0,002 (mức F01 a); lỗi theo mục 6 |
+| Lane model | Hình học làn trong tầm nhìn, đưa về `base_link`, khớp đa thức bậc 3 cho từng vạch của ba làn và từng mép đường; fault injection theo mục 6. Tầm nhìn danh định 0–80 m, riêng từng vạch; mỗi vạch khớp trên đúng đoạn nó thấy. Đoạn thấy dừng ở khúc quay ngược hoặc khi vạch ra khỏi FOV 100°, rồi bị cắt tới chỗ cubic còn khớp trong 0,09 m; đoạn cắt dưới 4 m thì mất (Interface Control Document 5.1, P1–P4). Lỗi `fit_unchecked` (F29) bỏ các giới hạn này. Điểm đầu, điểm cuối đặt theo kịch bản (điểm cuối 10–126 m, quét ở Q4); lỗi tầm nhìn ở F22. Trễ chụp tới gửi 100 ms. Xe sang làn khác: các vạch được đánh chỉ số lại theo làn mới, `lane_change` báo ở frame đó; bên chấm đo theo làn mới (S17) | Không lỗi: báo σ_c0 = 0,03 m, σ_c1 = 0,002 (mức F01 a); lỗi theo mục 6 |
 | ObjectList | Vật thể của kịch bản đưa về `base_link`, cùng chu kỳ và trễ với lane model; tầm phát hiện 150 m phía trước, 80 m phía sau; `existence_probability` 0,95 với vật thật, 0,6 với vật thể ảo (nhóm tự thống nhất) | x: σ = 0,2 m + 1 % khoảng cách; y: σ = 0,1 m + 0,5 %; vx, vy: σ = 0,3 và 0,2 m/s; kích thước σ = 0,1 m; bỏ sót 2 % frame; vật thể ảo 0,05 lần/s, tồn tại 0,2 s; mưa: σ × 1,5 |
 | LeadTarget | Xe đang là mục tiêu ACC của kịch bản, đưa về `base_link`, 20 Hz, cùng trễ với ObjectList; loại xe theo kịch bản; `existence_probability` 0,95; `gap` từ bumper trước xe mình tới bumper sau xe trước theo kích thước của kịch bản | Vị trí như ObjectList; heading σ = 0,02 rad; vx, vy σ = 0,3 và 0,2 m/s (nhóm tự thống nhất); lỗi theo F25 |
 | Yaw rate | Sạch ở kịch bản chính | Fault injection: σ = 0,07 hoặc 0,14 °/s (0,02 °/s/√Hz × √12 hoặc √50 Hz); bias 0,1 / 0,3 / 1 °/s |
@@ -469,6 +469,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | F26 | Lane model | Mép đường phía xe đang trôi tới không ổn định khi ELK can thiệp | Chỉ mép đường. a) nhiễu c0 σ = 0,05 m, 3 s; b) σ = 0,15 m; c) nhảy ra xa 0,3 m mỗi frame thứ hai, 2 s; d) mất 0,2 s; e) mất 1 s; f) nhảy vào gần xe 0,5 m, 1 s; g) độ tin tụt còn 0,4 từng 0,25 s; h) dạt dần ra xa 1,5 m trong 5 s. Mức do nhóm tự thống nhất | PP-SWR-032, 084 (vòng kín), 085 (vòng kín), 086 (vòng kín), 090, 094 (vòng kín) |
 | F27 | Lane model | Vạch cũ và vạch tạm chồng nhau, chữ trên mặt đường | Không cờ. a) vạch trái nhảy vào 0,5 m mỗi frame thứ hai, 2 s; b) như a, từng 0,5 s, 3 s; c) cả hai vạch dời 0,5 m từng 0,5 s, 4 s; d) cả hai vạch dạt dần 0,6 m trong 3 s rồi về ngay; e) vạch trái lệch 0,3 m trong 0,1 s, lặp mỗi 0,5 s; f) vạch phải như a. Mức do nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 121 |
 | F28 | Lane model | Tầm nhìn kém: hầm, chói nắng, bóng cầu vượt, nước che, vạch mòn, mưa to | a) vào hầm: nhiễu mức ban đêm và tầm 40 m, 4 s; b) ra hầm: mọi biên dự đoán 0,2 s rồi mất, tổng 0,8 s; c) vạch trái mất 0,3 s mỗi giây; d) nắng chói: nhiễu và tầm 20 m, 2 s; e) mất hai vạch làn mình 1,5 s; f) độ tin hai vạch giảm dần trong 3 s; g) mưa to: nhiễu và tầm 30 m, 4 s. Mức do nhóm tự thống nhất | PP-SWR-050, 051 (vòng kín), 120 (a, d, g), 123 (c, vòng kín), 124 (b), 147 (e, f), 148 (e, f, vòng kín), 149 (a, d, g, vòng kín) |
+| F29 | Lane model | Camera báo cả đoạn vạch quay ngược, vi phạm P1 đến P4 của Interface Control Document 5.1 | Lỗi `fit_unchecked`, cả cung tới hết ca, ca chủ S43 (a, b, c): đường cua tay áo R ≈ 25 m, tầm nhìn 25 m. a) cả bốn vạch; b) chỉ L1, R1. Cubic khớp trên mọi điểm trong tầm nhìn nên lệch tới hơn 1 m ở đầu gần | PP-SWR-149 (a, b, vòng kín) |
 
 ### 6.1 Quét độ trễ và tầm nhìn
 
@@ -489,7 +490,6 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | Mã | Ca | Lỗi và điều kiện | Ca chủ |
 |---|---|---|---|
 | G01 | Đêm mưa | F01 (c), F04 (a), μ = 0,5, trễ camera 150 ms | S1 (c), S4 (c) |
-
 | G02 | Mưa giông ngập nước | F28 (g), F04 (b), μ = 0,5, trễ camera 150 ms, nhiễu vật thể × 1,5 | S3 (a), S37 (b) |
 | G03 | Ra cửa hầm | F28 (b), F08 (b), F10 (d), trễ camera 150 ms | S1 (b), S15 (b) |
 | G04 | Công trường vạch tạm | F27 (c), F01 (b), F06 (a), nhiễu vật thể × 1,5 | S3 (d), S15 (e) |
@@ -497,6 +497,7 @@ Mỗi lỗi bơm ở ba thời điểm. Lỗi theo thời điểm chụp của f
 | G06 | Đường đèo sương mù | F01 (c), F06 (e), F07 (b), F22 (c), μ = 0,5, trễ camera 150 ms | S41 (a), S38 (d) |
 | G07 | Quốc lộ lề xấu vạch mờ | F04 (c), F26 (b), F07 (b), μ = 0,5, nhiễu vật thể × 1,5 | S6 (c), S20 (d) |
 | G08 | Đô thị mất vạch bám xe | F25 (d), F07 (b), F10 (d), trễ camera 150 ms, nhiễu vật thể × 1,5 | S22 (a), S39 (d) |
+
 ### 6.3 Mã không truy về requirement của planner {#benchmark-trace-exempt}
 
 | Mã | Lý do |
@@ -556,11 +557,11 @@ Ca chạy trên một anchor khác là một lần chạy của anchor đó, nê
 | ELK REQUEST muộn | DLC của lốp trước theo vạch phía yêu cầu tại thời điểm planner nhận REQUEST. Ca bổ sung S8 late bơm yêu cầu theo quỹ đạo danh định và xác nhận điều kiện bằng xe thật trong SIL | Không khởi động ELK nếu DLC < −0,3 m | PP-SWR-089 |
 | Vạch phía yêu cầu không đủ tin | Status và confidence của vạch làn mình phía `side` trong lane model planner nhận, ở chu kỳ planner bắt đầu LKA hoặc ELK vạch | Không bắt đầu khi vạch không là biên làn đủ tin | PP-SWR-092 |
 | Phản ứng với lỗi | Thời điểm `path_valid`, `active_function` đổi | Theo requirement, sai lệch ≤ một chu kỳ | PP-SWR-124, 142 đến 145, 147 |
-| Output và chọn can thiệp | Giá trị LccStatus, InterventionStatus theo sự kiện; `planner_id`; `Trajectory.header.valid` của LKA/ELK planner khi NONE | Theo requirement | PP-SWR-010 đến 015, 019, 030 đến 047, 180 |
 | Vạch cong theo giao lộ | So hình vạch trong lane model planner nhận với làn thật lúc camera chụp, theo định nghĩa của Software Requirements Specification mục 4 | — | PP-SWR-072, 073, 124 |
 | Góc vô lăng do vạch cong gây ra | Chạy thêm lượt đối chứng cùng seed, vạch không cong, lúc thấy và lúc mất không đổi. Lấy chênh lệch góc vô lăng tại cùng vị trí trục sau, lớn nhất về phía vạch cong. Chấm từ lúc vạch bắt đầu cong (T-4) tới khi path LCC mất lần đầu, tài xế ghi đè hoặc trục sau ra khỏi hộp giao lộ | ≤ 1° | PP-SWR-072 |
 | Giữ path khi còn vạch tốt | Số lần path LCC từ hợp lệ thành không hợp lệ khi LCC ở REQUEST, input cần cho path dùng được, và chu kỳ đó lẫn chu kỳ trước đều có L1 hoặc R1 đủ tin, không cong theo giao lộ | = 0 | PP-SWR-073 |
 | Xe sau khi path LCC mất ở giao lộ | Ca có giao lộ, LCC đang lái rồi mất path trong khi các input khác lane model vẫn dùng được: DLC nhỏ nhất hai phía trong 1 s. Dừng sớm khi planner có path hợp lệ lại hoặc tài xế ghi đè | ≥ 0 | PP-SWR-074 |
+| Output và chọn can thiệp | Giá trị LccStatus, InterventionStatus theo sự kiện; `planner_id`; `Trajectory.header.valid` của LKA/ELK planner khi NONE | Theo requirement | PP-SWR-010 đến 015, 019, 030 đến 047, 180 |
 | Bám xe trước | `lcc_mode` mỗi chu kỳ so với điều kiện vào V1 đến V6 và duy trì M1 đến M6 tính từ ground truth trong hệ làn gốc; chu kỳ rời FOLLOW kể từ lúc một điều kiện M sai | `lcc_mode` đúng; rời FOLLOW trong một chu kỳ | PP-SWR-170 đến 177 |
 | Dời tâm vì xe lớn, làn bên kia có xe | Đo trên đoạn 0–1 s của path khi đúng một xe lớn ngang hàng. Nếu phía kia trống và đủ khoảng trống, đo thêm mức trung bình lớn nhất theo hướng tránh | 065 ≤ 0,02 m khi có xe ngang hàng hoặc sắp ngang hàng ở phía kia. 066 tối đa ≤ 0,12 m, trung bình đạt ≥ 0,08 m khi đủ khoảng trống | PP-SWR-065, 066 |
 | Giữ tâm LCC | Trong ca S1, S2 danh định và S45 (a, b, d, e) đã bắt đầu lái ít nhất 1 s trước khi kết thúc, đo lệch tâm lớn nhất của tâm cầu sau theo làn thật trong 1 s cuối | ≤ 0,10 m | PP-SWR-071 |
@@ -573,8 +574,8 @@ Cách chấm bổ sung:
 
 - PP-SWR-051 không chấm trong lúc `driver_override` (tài xế lái, LCC không lái).
 - Ở giao lộ, đo DLC theo hành lang của tuyến ego đã khai báo trong kịch bản.
-- PP-SWR-177 kiểm nguồn phù hợp có trong lane model và path hợp lệ. Một vạch đo có thể bị planner loại khi hình học không nhất quán, nên sự hiện diện của vạch chưa đủ để yêu cầu mode LANE.
 - PP-SWR-124: khi trước đó chỉ còn vạch cong theo giao lộ, path không được mất sớm hơn `T_coast` tính từ lúc chỉ còn vạch cong. Path phải mất muộn nhất khi hết `T_coast` tính từ lúc mất mọi biên. Trong lúc còn vạch cong, không bắt buộc path phải mất.
+- PP-SWR-177 kiểm nguồn phù hợp có trong lane model và path hợp lệ. Một vạch đo có thể bị planner loại khi hình học không nhất quán, nên sự hiện diện của vạch chưa đủ để yêu cầu mode LANE.
 - PP-SWR-039, 040: `pose.y` của điểm 0 trên Trajectory, vì `base_link` là vị trí xe tại t0.
 - PP-SWR-153: v, a của mỗi điểm nằm giữa giá trị LongitudinalPlan cùng chỉ số và giá trị dời theo tuổi của message (Interface Control Document 5.7 chỉ cho cùng lưới). PP-SWR-154: v không đổi, lệch tốc độ thật ≤ 0,2 m/s (nhóm tự thống nhất), a = 0.
 - PP-SWR-034, 041: sau COMPLETED khi state vẫn ở REQUEST. PP-SWR-036, 037, 042: 0,5 s sau chu kỳ miễn của PP-SWR-038 khi chức năng rời REQUEST.
@@ -1144,3 +1145,4 @@ Gọi `pp_lcc_step` hoặc `pp_lkaelk_step` với input dựng tay, kiểm outpu
 | 1.72 | 2026-12-01 | Mục 6.2: bổ sung các tổ hợp lỗi thực tế Việt Nam G02–G08 |
 | 1.73 | 2026-12-01 | S44 còn 8 biến thể theo các ý của mentor: giữ b, f, g; thêm t–x (vạch cong dần T-3 đến T+0); 15 biến thể khác chỉ để chạy lại. Camera giao lộ có nhiễu chạy nhiều seed như các ca có nhiễu khác: hồi quy 1.908 lượt, đầy đủ 8.362 lượt (PP-PR-130) |
 | 1.74 | 2026-12-01 | Thêm cách chấm PP-SWR-072 (so với lượt đối chứng cùng seed), 073 và 074. PP-SWR-124 và từ chối thừa tính cả lúc chỉ còn vạch cong theo giao lộ (PP-PR-130) |
+| 1.75 | 2026-12-02 | Mục 3: Lane model mô phỏng đúng P1–P4 của Interface Control Document 5.1 (FOV, khúc quay ngược, sai lệch cubic, đoạn tối thiểu). Mục 6: thêm F29, lỗi `fit_unchecked` trên S43 (PP-PR-126) |
