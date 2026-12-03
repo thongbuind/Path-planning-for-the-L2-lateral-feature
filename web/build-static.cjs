@@ -25,9 +25,10 @@ try {
     fs.copyFileSync(path.join(site, file), path.join(staging, file));
   }
   const wasmDir = path.resolve(process.env.PP_STATIC_WASM_DIR || path.join(site, "..", "build", "wasm"));
-  const hasWasm = ["pp_planner.js", "pp_planner.wasm"].every(f => fs.existsSync(path.join(wasmDir, f)));
+  const wasmArtifacts = ["pp_planner_quintic.js", "pp_planner_quintic.wasm", "pp_planner_qp.js", "pp_planner_qp.wasm"];
+  const hasWasm = wasmArtifacts.every(f => fs.existsSync(path.join(wasmDir, f)));
   if (process.env.SPEC_WEB_REQUIRE_WASM === "1" && !hasWasm) {
-    throw new Error("Thiếu pp_planner.js/pp_planner.wasm trong " + wasmDir);
+    throw new Error("Thiếu pp_planner_{quintic,qp}.{js,wasm} trong " + wasmDir);
   }
   let wasmTag = "";
   if (hasWasm) {
@@ -38,14 +39,13 @@ try {
     });
     const wasmOut = path.join(simDest, "wasm");
     fs.mkdirSync(wasmOut, { recursive: true });
-    for (const f of ["pp_planner.js", "pp_planner.wasm"]) {
+    for (const f of wasmArtifacts) {
       fs.copyFileSync(path.join(wasmDir, f), path.join(wasmOut, f));
     }
     execFileSync("python3", [path.join(site, "..", "tools", "pack_browser_bundle.py"), "--out", wasmOut], { stdio: "inherit" });
     const hash = crypto.createHash("sha256");
     for (const p of [
-      path.join(wasmOut, "pp_planner.js"),
-      path.join(wasmOut, "pp_planner.wasm"),
+      ...wasmArtifacts.map(f => path.join(wasmOut, f)),
       path.join(wasmOut, "py-bundle.zip"),
       path.join(simDest, "js", "wasm-worker.js"),
       path.join(simDest, "js", "browser-api.js"),
@@ -54,8 +54,10 @@ try {
     }
     wasmTag = hash.digest("hex").slice(0, 10);
     const preloadTags = [
-      `<link rel="preload" as="script" href="wasm/pp_planner.js?v=${wasmTag}">`,
-      `<link rel="preload" as="fetch" crossorigin href="wasm/pp_planner.wasm?v=${wasmTag}">`,
+      `<link rel="preload" as="script" href="wasm/pp_planner_quintic.js?v=${wasmTag}">`,
+      `<link rel="preload" as="fetch" crossorigin href="wasm/pp_planner_quintic.wasm?v=${wasmTag}">`,
+      `<link rel="preload" as="script" href="wasm/pp_planner_qp.js?v=${wasmTag}">`,
+      `<link rel="preload" as="fetch" crossorigin href="wasm/pp_planner_qp.wasm?v=${wasmTag}">`,
       `<link rel="preload" as="fetch" crossorigin href="wasm/py-bundle.zip?v=${wasmTag}">`,
     ].join("\n");
     const simHtmlPath = path.join(simDest, "index.html");
@@ -65,7 +67,7 @@ try {
       .replace('src="js/browser-api.js"', 'src="js/browser-api.js?v=' + wasmTag + '"');
     fs.writeFileSync(simHtmlPath, simHtml);
   } else {
-    console.warn("Cảnh báo: chưa có " + wasmDir + "/pp_planner.wasm — dùng trang hướng dẫn tĩnh.");
+    console.warn("Cảnh báo: chưa có " + wasmDir + "/pp_planner_{quintic,qp}.wasm — dùng trang hướng dẫn tĩnh.");
     fs.cpSync(path.join(site, "simulation-static"), path.join(staging, "simulation"), { recursive: true });
   }
   fs.copyFileSync(path.join(docs, "en", "versions.json"), path.join(staging, "en", "versions.json"));
@@ -80,7 +82,7 @@ window.addEventListener("load", function () {
   if (navigator.connection && navigator.connection.saveData) return;
   var run = window.requestIdleCallback || function (fn) { return setTimeout(fn, 900); };
   run(function () {
-    ["${wasmBase}catalog.json?v=${wasmTag}", "${wasmBase}pp_planner.js?v=${wasmTag}", "${wasmBase}pp_planner.wasm?v=${wasmTag}", "${wasmBase}py-bundle.zip?v=${wasmTag}", "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js"].forEach(function (u) {
+    ["${wasmBase}catalog.json?v=${wasmTag}", "${wasmBase}pp_planner_quintic.js?v=${wasmTag}", "${wasmBase}pp_planner_quintic.wasm?v=${wasmTag}", "${wasmBase}pp_planner_qp.js?v=${wasmTag}", "${wasmBase}pp_planner_qp.wasm?v=${wasmTag}", "${wasmBase}py-bundle.zip?v=${wasmTag}", "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js"].forEach(function (u) {
       fetch(u, { mode: u.indexOf("https://") === 0 ? "cors" : "same-origin" }).catch(function () {});
     });
   });

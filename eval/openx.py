@@ -540,9 +540,10 @@ def fault_from_command(command):
         raise ValueError(f'unsupported custom command {command.get("type")}')
     spec = json.loads(command.text or '{}')
     if 'value_between' in spec:
-        # Lấy giá trị giữa hai tham số calibration của bản build đang chấm, như cách đọc A2L.
-        from eval.calibration import requirement_parameters
-        cal = requirement_parameters()
+        # Lấy giá trị giữa hai tham số calibration. Lúc nạp kịch bản chưa biết planner đang chấm, nên dùng
+        # PP_CALIBRATION nếu đặt, không thì bộ của Quintic (eval.calibration.file_for).
+        from eval.calibration import for_version
+        cal = for_version(None)
         low, high = (cal[name] for name in spec.pop('value_between'))
         spec['value'] = 0.5 * (low + high)
     if 'edges' in spec:

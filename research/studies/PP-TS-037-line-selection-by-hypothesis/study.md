@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Trạng thái | Kế hoạch đã khóa; đã cài V1, V2 (chưa commit), chưa có lần chạy |
+| Trạng thái | Kế hoạch đã khóa, sửa lần 1 (thêm V3); V1, V2 bị loại bằng unit test; đang cài V3, chưa có lần chạy |
 | Mở ngày | 2026-12-02 |
 | Khóa ngày | 2026-12-02 |
 | Quyết định ngày | — |
@@ -40,6 +40,9 @@
 | V0 | Bản hiện tại | — | Mốc so sánh |
 | V1 | Chọn theo giả thuyết | `cmake: {PP_ROAD_SELECT: hypothesis}` | Thay mọi lớp của bộ ước lượng trong bảng trên bằng một cơ chế |
 | V2 | Chỉ khâu kiểm tra vạch quyết định | `cmake: {PP_ROAD_SELECT: flag}` | Bộ ước lượng bỏ hẳn phần chọn vạch, chỉ theo `line_ok` và cờ loe. Kiểm xem lớp chọn trong bộ ước lượng có cần không |
+| V3 | V1 sửa ba lỗi cấu trúc | `cmake: {PP_ROAD_SELECT: hypothesis}` | Thêm khi sửa kế hoạch lần 1 (mục 2, "Sửa kế hoạch lần 1"). Thay V1 trong mã |
+
+V1 và V2 bị loại theo tiêu chí 2 trước khi chạy benchmark (mục 5). Mã của hai phương án ở commit e8867b3, không còn trong mã hiện tại.
 
 ### V1: chọn theo giả thuyết
 
@@ -87,6 +90,24 @@ Những điểm kế hoạch chưa nói, chốt khi cài, trước khi chạy un
 | Cập nhật | Mỗi giả thuyết dùng vạch nó tin, không có lớp chọn nào khác. Khi không thấy vạch làn mình, cả ba dùng tâm suy từ biên ngoài |
 | Chặn số | Tốc độ dưới 1 m/s tính như 1 m/s |
 
+### Sửa kế hoạch lần 1 (2026-12-02, trước mọi lần chạy benchmark)
+
+Lý do: V1 trượt test sẵn có của `pp_core` (mục 5). Vết điểm từng giả thuyết theo từng frame cho thấy ba lỗi cấu trúc, không phải lỗi giá trị núm:
+
+| Lỗi của V1 | Thấy ở | Sửa trong V3 |
+|---|---|---|
+| Phép cập nhật chặn ảnh hưởng của frame vượt cổng, còn điểm cộng dồn thì không. Khi cả hai vạch cùng nhảy (lane model gán nhầm làn), trung bình hai vạch ít nhiễu nên bị phạt gấp đôi một vạch (log độ hợp lý −10 866 so với −3 598 ở frame đầu); giả thuyết một vạch thắng và bị kéo lệch nhanh hơn | Test lane model gán nhầm làn: 0,104 m, ngưỡng 0,1 m; V0 0,083 m | Điểm cộng dồn theo cùng cổng `k_jump` với phép cập nhật: trong cổng tính bình phương như cũ, vượt cổng chỉ tăng tuyến tính |
+| Không có lựa chọn "không vạch nào thuộc làn". Hai gờ loe về hai phía thì giả thuyết của gờ loe muộn hơn thắng và theo gờ đó | Test hai gờ ngã tư: 0,18 m, ngưỡng 0,15 m | Thêm giả thuyết thứ tư: chỉ dự báo, coi cả hai vạch là vạch lạ. Khi nó thắng, đường chạy theo dự báo như khi không thấy vạch; quá `T_coast` thì cơ chế mất đường sẵn có xử lý |
+| Gieo lại chép trạng thái của giả thuyết thắng đè lên giả thuyết thua còn đang thấy vạch của mình; ba trạng thái thành một, không giả thuyết nào giành lại được | Test hai gờ ngã tư: sau lần đổi, cả ba cùng lệch −0,086 m | Chỉ gieo lại khi giả thuyết không còn dữ liệu của mình (vạch nó tin vắng, trạng thái hỏng) hoặc khi đổi làn, bắt đầu lại |
+
+Không đổi: tiêu chí loại, xếp hạng, suite, seed, giá trị bốn núm. V3 không thêm núm nào.
+
+Giới hạn:
+- Ba sửa trên xuất phát từ unit test, là test phát triển. Kết quả benchmark của suite này chưa ai thấy.
+- Chỉ sửa một lần. V3 trượt tiêu chí 2 thì đóng study, giữ V0, ghi PP-PR-128 là giới hạn đã biết.
+- Không sửa ca "làn mở rộng đều" của unit test mới (V1 chọn một vạch, lệch 0,74 m). Hiểu σ_ẇ là tốc độ của từng vạch thì ca này qua, nhưng đó là đổi cách hiểu một con số sau khi thấy kết quả. Rủi ro này đã ghi ở mục 2: vạch tách chậm một bên và làn mở rộng thật không phân biệt được bằng hình học trong tầm nhìn.
+- Benchmark chỉ chạy V0 và V3.
+
 ### Đã cân nhắc, không đưa vào
 
 - Bản dự báo sạch kèm bộ cộng dồn độ mở khe: thêm một lớp phát hiện thứ ba, thêm ngưỡng, thêm cơ chế quay về. Chỉ vá được lớp vạch loe chậm, không gộp được lớp nào đang có.
@@ -127,6 +148,30 @@ Unit test của bộ ước lượng cho mọi phương án: vạch loe với đ
 |---|---|---|
 
 ## 5. Kết quả
+
+### 5.1 Unit test của V1, V2 (commit e8867b3, chưa chạy benchmark)
+
+Test sẵn có của `pp_core` (`test_core_road`), tiêu chí 2:
+
+| Phương án | Check trượt | Chi tiết |
+|---|---|---|
+| V0 | 0 | — |
+| V1 | 4 | Lane model gán nhầm làn 0,104 m (ngưỡng 0,1); hai gờ ngã tư 0,18 m ở cả ba lần chạy của test (ngưỡng 0,15) |
+| V2 | 11 | Gờ thật: có frame bị loại hoặc coast; hai gờ 0,34 m và 1,31 m; tâm suy từ vạch làn bên (PP-PR-129) lệch 14,6 m và không lần nào dùng tâm suy |
+
+`test_reference_line` qua ở cả hai chế độ. Test sẵn có của bộ ước lượng qua ở cả ba.
+
+Ca so sánh mới của `test_road_estimator` (chỉ báo cáo, không thuộc tiêu chí 2):
+
+| Ca | V0 | V1 | V2 |
+|---|---|---|---|
+| Một vạch loe hoặc vát, có cờ | đạt | đạt; vát 1° lệch tạm 0,2–0,6 m | đạt; loe c2 0,01 với cờ muộn lệch tạm 3,3 m |
+| Một vạch loe hoặc vát, không cờ | theo trung điểm, lệch 1–15,7 m | loe: giữ tâm; vát 5°: đúng; vát 1–3°: nhiễu quyết định, có lần lệch 3,5 m | như V0 |
+| Làn mở rộng đều 1,5 m trên 100 m, 25 m/s | đạt | trượt, chọn một vạch, 0,74 m | đạt |
+| Làn mở rộng đều, cờ sai một bên | trượt 0,78 m | trượt 0,78 m | trượt 0,78 m |
+| Cua R 300, 150, 80 m, cờ sai | đạt | đạt | đạt |
+
+Kết luận: V1, V2 bị loại theo tiêu chí 2. V2 trả lời câu hỏi của nó: lớp chọn vạch trong bộ ước lượng là cần thiết.
 
 ## 6. Đề xuất
 

@@ -65,7 +65,7 @@ def run_failures(run: dict) -> tuple[list[dict], list[dict], list[str]]:
 
 
 def system_failures(run: dict) -> list[dict]:
-    """Trượt ADAS-LE của hệ thống. Không tính vào mức lỗi hay kết luận của planner, nhưng luôn hiện."""
+    """Trượt cấp hệ thống được báo riêng với kết luận của planner."""
     if run.get("execution") or run.get("error"):
         return []
     return [{"requirement": s["requirement"], "case": run.get("case"), "profile": run.get("profile"),
@@ -124,7 +124,7 @@ def markdown(c: dict, planner: str = "", simulator: str | None = None) -> list[s
               "- Kết luận chỉ đúng trong phạm vi đã thử, không phải bằng chứng an toàn "
               "(Software Qualification Test Specification 3)."]
     if c.get("system_failures"):
-        lines.append(f"- Trượt cấp hệ thống (ADAS-LE, hết làn): {len(c['system_failures'])} lỗi ở "
+        lines.append(f"- Trượt cấp hệ thống: {len(c['system_failures'])} lỗi ở "
                      f"{c['system_failed_runs']} lần chạy; không tính vào kết luận của planner.")
     if c.get("over_sight_runs"):
         flagged = sum(f.get("over_sight_share", 0) > 0 for f in c["failures"])
@@ -150,8 +150,8 @@ def markdown(c: dict, planner: str = "", simulator: str | None = None) -> list[s
         lines += [f"| {n['case']} | {_fmt(n['seed'])} | {n['text'].splitlines()[0].replace('|', '/')} |"
                   for n in c["not_judged"]]
     if c.get("system_failures"):
-        lines += ["", "## Trượt cấp hệ thống (ADAS-LE), không tính vào kết luận của planner", "",
-                  "| Requirement | Ca | Profile | Seed | Trượt đầu tiên [s] | Chi tiết | MCAP |",
+        lines += ["", "## Trượt cấp hệ thống", "",
+                  "| Mã kiểm tra | Ca | Profile | Seed | Trượt đầu tiên [s] | Chi tiết | MCAP |",
                   "|---|---|---|---|---|---|---|"]
         lines += [f"| {f['requirement']} | {_fmt(f['case'])} | {_fmt(f['profile'])} | {_fmt(f['seed'])} | "
                   f"{_fmt(f['first_fail_s'])} | {f['text'].replace('|', '/')} | {f['mcap'] or '—'} |"

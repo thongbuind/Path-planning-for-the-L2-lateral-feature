@@ -143,15 +143,13 @@ def test_viewer_draws_a_junction_stream(junction_run, tmp_path):
     assert info["calls"]["fill"] > 0 and info["calls"]["arc"] > 0
 
 
-def test_viewer_still_plays_an_old_bundle(tmp_path):
-    import gzip
-    old = sorted((ROOT / "build" / "runs").glob("*/frames.ndjson.gz"))
-    if not old:
-        pytest.skip("no old run bundle")
-    lines = [json.loads(line) for line in gzip.open(old[0], "rt", encoding="utf-8")]
-    assert "jn" not in next(m for m in lines if m["type"] == "init")
-    info = _smoke(tmp_path, lines)
-    assert not info["junction"] and info["frames"] > 100 and info["raw"] == 0
+def test_viewer_still_plays_an_old_bundle(junction_run, tmp_path):
+    """Bundle định dạng cũ: không có lớp giao lộ (jn ở init, raw và sg ở frame)."""
+    _, _, _, init, frames = junction_run
+    old_init = {k: v for k, v in init.items() if k != "jn"}
+    old_frames = [{k: v for k, v in f.items() if k not in ("raw", "sg")} for f in frames]
+    info = _smoke(tmp_path, [old_init, *old_frames])
+    assert not info["junction"] and info["frames"] == len(frames) and info["raw"] == 0 and info["sg"] == 0
 
 
 def test_viewer_sources_parse():

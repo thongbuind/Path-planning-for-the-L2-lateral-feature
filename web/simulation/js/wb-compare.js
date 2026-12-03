@@ -19,7 +19,8 @@
   const stateCell = (s) => { const [t, c] = STATE[s.state] || [s.state, '']; return h('span', { class: c }, t + (s.failure ? ' · ' + s.failure : '')); };
   const verdictCell = (s) => {
     if (s.verdict === 'pass') return h('span', { class: 'wb-ico good' }, ico('i-check'), 'Đạt');
-    if (s.verdict === 'fail') return h('span', { class: 'wb-ico bad' }, ico('i-x'), 'Trượt' + (s.first_fail ? ' · ' + s.first_fail : ''));
+    if (s.verdict === 'fail') return h('span', { class: 'wb-ico bad' }, ico('i-x'),
+      s.system_fail ? 'Hệ thống trượt · ' + s.system_fail : 'Trượt' + (s.first_fail ? ' · ' + s.first_fail : ''));
     if (s.verdict === 'not_judged') return h('span', { class: 'dim' }, 'Không được chấm');
     return h('span', { class: 'dim' }, '—');
   };

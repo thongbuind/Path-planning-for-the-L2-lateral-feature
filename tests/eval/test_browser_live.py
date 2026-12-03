@@ -194,6 +194,53 @@ def test_browser_run_session_matches_live_determinism():
     assert session.set_lane_view(2.0) is None
 
 
+@pytest.mark.skipif(
+    not (PlannerLibraries.quintic().is_built() and PlannerLibraries.qp().is_built()),
+    reason="Chưa build đủ Quintic và QP trong build/planner_ver_{Quintic,QP}",
+)
+def test_browser_run_session_dual_quintic_and_qp():
+    q_libs = WasmPlannerLibraries(_NativeWasmMockBackend(PlannerLibraries.quintic()))
+    qp_libs = WasmPlannerLibraries(_NativeWasmMockBackend(PlannerLibraries.qp()))
+    cat = browser_live.catalog(q_libs, qp_libs)
+    assert [p["id"] for p in cat["planners"]] == ["quintic", "qp"]
+
+    cfg = {"scenario": {"sid": "S1", "v": "a"}, "faults": [], "vehicle": "VP-0", "seed": 1}
+    session = browser_live.BrowserRunSession(cfg, q_libs, "test-dual", planner_qp=qp_libs)
+    assert [p["id"] for p in session.init_msg["planners"]] == ["quintic", "qp"]
+    frames = []
+    done = False
+    while not done:
+        step_frames, done = session.step_cycle()
+        frames.extend(step_frames)
+    fin = session.finish()
+    assert frames and all("qp" in f and "traj" in f["qp"] for f in frames)
+    assert "res_qp" in fin["done"]
+    assert fin["behavior_checksum_qp"]
+    assert fin["evaluation_qp"]["criteria"]
+
+
+@pytest.mark.skipif(
+    not (PlannerLibraries.quintic().is_built() and PlannerLibraries.qp().is_built()),
+    reason="Chưa build đủ thư viện Quintic và QP",
+)
+def test_browser_run_session_pure_lka_runs_single_quintic():
+    q_libs = WasmPlannerLibraries(_NativeWasmMockBackend(PlannerLibraries.quintic()))
+    qp_libs = WasmPlannerLibraries(_NativeWasmMockBackend(PlannerLibraries.qp()))
+    cfg = {"scenario": {"sid": "S4", "v": "a"}, "faults": [], "vehicle": "VP-0", "seed": 1}
+    session = browser_live.BrowserRunSession(cfg, q_libs, "test-lka-single", planner_qp=qp_libs)
+    assert [p["id"] for p in session.init_msg["planners"]] == ["quintic"]
+    frames = []
+    done = False
+    while not done:
+        step_frames, done = session.step_cycle()
+        frames.extend(step_frames)
+    fin = session.finish()
+    assert frames and all("qp" not in f for f in frames)
+    assert "res_qp" not in fin["done"]
+    assert "behavior_checksum_qp" not in fin
+    assert "evaluation_qp" not in fin
+
+
 @pytest.mark.skipif(not _has_native_planner(), reason="Chưa build thư viện planner native trong build/planner")
 def test_isolated_browser_bundle_runs_full_session(tmp_path):
     """Giải nén py-bundle.zip vào thư mục tách biệt ngoài repo và chạy trọn catalog + S1/c + S44/b."""

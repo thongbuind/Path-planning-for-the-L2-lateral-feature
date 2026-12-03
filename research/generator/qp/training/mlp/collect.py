@@ -20,8 +20,8 @@ from common import OUT, TEACHER, TR, TR_DOUBLES
 
 RAW = OUT / "raw"
 TIMEOUT_S = 900
-EARLY = (1, 3, 6)
-RARE_STRIDE = 3  # Chu kỳ không nối path cũ (bắt đầu, override): lấy dày hơn để có trong miền.
+EARLY = (1, 2, 3, 5, 8)
+RARE_STRIDE = 2  # Chu kỳ quá độ / hiếm (không path cũ, recentering, follow, cua gắt, đổi d_target): lấy dày hơn.
 
 
 def build_teacher():
@@ -42,6 +42,7 @@ def run_one(spec: dict, lib_dir: str, out_file: str, stride: int) -> dict:
     phase = int(np.random.default_rng(spec["seed"]).integers(stride))
     kept, last = [], [None]
     calls = {"n": 0, "label_ok": 0, "drive_ok": 0}
+    prev_dt = [None]
 
     def capture(raw: bytes) -> None:
         rec = np.frombuffer(raw[:TR_DOUBLES * 8], dtype=np.float64)
@@ -55,8 +56,14 @@ def run_one(spec: dict, lib_dir: str, out_file: str, stride: int) -> dict:
         calls["n"] += 1
         calls["label_ok"] += int(rec[TR["LABEL_OK"]] == 1.0)
         calls["drive_ok"] += int(rec[TR["DRIVE_OK"]] == 1.0)
-        rare = rec[TR["FROM_OLD"]] == 0.0 and calls["n"] % RARE_STRIDE == 0
-        if calls["n"] in EARLY or rare or (calls["n"] + phase) % stride == 0:
+        dt = float(rec[common.TR_FEATURES + 3])
+        dt_jump = prev_dt[0] is not None and abs(dt - prev_dt[0]) > 0.05
+        prev_dt[0] = dt
+        ay_max = max(abs(float(rec[common.TR_FEATURES + i])) for i in range(21, 28))
+        is_rare = (rec[TR["FROM_OLD"]] == 0.0 or rec[TR["RECENTERING"]] == 1.0
+                   or rec[TR["FOLLOW"]] == 1.0 or ay_max > 1.8)
+        rare = is_rare and calls["n"] % RARE_STRIDE == 0
+        if calls["n"] in EARLY or dt_jump or rare or (calls["n"] + phase) % stride == 0:
             kept.append(np.array(rec, copy=True))
 
     t0, c0 = time.time(), time.process_time()
@@ -76,10 +83,13 @@ def run_one(spec: dict, lib_dir: str, out_file: str, stride: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Collect teacher records for the MLP data")
     parser.add_argument("--manifest", default=str(OUT / "manifest.json"))
-    parser.add_argument("--stride", type=int, default=14)
+    parser.add_argument("--stride", type=int, default=8)
+    parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--lib-dir", default=None, help="Use an already-built teacher library directory")
     parser.add_argument("--limit", type=int, help="Only the first N scenarios of each split (tiny run)")
     parser.add_argument("--log", default=str(OUT / "collect.jsonl"))
     args = parser.parse_args()
+    from pathlib import Path
     import slots
     from eval import isolation
     import scenarios
@@ -95,13 +105,13 @@ def main() -> None:
             chosen += [s for s in specs if s["split"] == split][:args.limit]
         specs = chosen
     with slots.hold(1, "mlp data"):
-        lib = build_teacher()
+        lib = Path(args.lib_dir) if args.lib_dir else build_teacher()
         tasks = [(s, str(lib), str(RAW / f"{s['id']}.npz"), args.stride) for s in specs
                  if not (RAW / f"{s['id']}.npz").exists()]
         print(f"{len(tasks)} scenarios to run ({len(specs) - len(tasks)} already done)", flush=True)
         start = time.time()
         with open(args.log, "a", encoding="utf-8") as log:
-            for (spec, *_), (status, value) in zip(tasks, isolation.map_isolated(run_one, tasks, 1, TIMEOUT_S)):
+            for (spec, *_), (status, value) in zip(tasks, isolation.map_isolated(run_one, tasks, args.jobs, TIMEOUT_S)):
                 row = value if status == "ok" else {"id": spec["id"], "status": status, "error": str(value)[:400]}
                 log.write(json.dumps(row) + "\n")
                 log.flush()

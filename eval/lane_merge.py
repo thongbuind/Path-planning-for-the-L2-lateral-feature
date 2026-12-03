@@ -1,13 +1,13 @@
 """Chấm hành vi hết làn từ chuyển động và hình học thật trong simulator."""
 
 from dataclasses import dataclass
-from math import cos, hypot, sin
+from math import cos, sin
 from typing import TYPE_CHECKING
 
 import numpy as np
 
+from eval.vehicle_contact import BODY_OVERHANG_M, first_vehicle_contact
 from sim.world.road import lane_boundaries
-from sim.world.traffic import Traffic
 
 if TYPE_CHECKING:
     from sim.harness import RunLog
@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 _TRUTH_SAMPLE_US = 10_000
 _STOP_SPEED_MPS = 0.05
 _JERK_WINDOW_S = 0.5  # UN R171 §6.2.3
-_BODY_OVERHANG_M = 1.0
 
 
 @dataclass(frozen=True)
@@ -64,14 +63,12 @@ def lane_merge_evidence(log: "RunLog", lane_margin_m: float = 0.10) -> LaneMerge
                 if left == source_right or right == source_left:
                     target_lanes.add(lane.id)
 
-    traffic = Traffic(road, log.scenario.traffic)
     sample_idx = np.unique(np.r_[np.searchsorted(log.t_us, np.arange(0, log.t_us[-1], _TRUTH_SAMPLE_US)),
                                  len(log.t_us) - 1])
     half = log.vehicle_width / 2
-    front = log.wheelbase + _BODY_OVERHANG_M
-    half_length = (front + _BODY_OVERHANG_M) / 2
+    front = log.wheelbase + BODY_OVERHANG_M
     best = float("inf")
-    edge_t = contact_t = late_t = completion_t = completion_station = None
+    edge_t = late_t = completion_t = completion_station = None
     stopped = False
     hint = start
     for i in sample_idx:
@@ -80,7 +77,7 @@ def lane_merge_evidence(log: "RunLog", lane_margin_m: float = 0.10) -> LaneMerge
         centre = road.project(x, y, hint)
         hint = centre.s
         corners = [road.project(x + a*c - b*s, y + a*s + b*c, hint)
-                   for a in (-_BODY_OVERHANG_M, front) for b in (-half, half)]
+                   for a in (-BODY_OVERHANG_M, front) for b in (-half, half)]
         clearance = min(min(p.d - low, high - p.d)
                         for p in corners for low, high in [geometry.section_at(p.s).extent(p.s)])
         best = min(best, clearance)
@@ -101,24 +98,12 @@ def lane_merge_evidence(log: "RunLog", lane_margin_m: float = 0.10) -> LaneMerge
         stopped = (log.speed[i] <= _STOP_SPEED_MPS and max_station < limit
                    and all(low + lane_margin_m <= p.d <= high - lane_margin_m
                            for p in corners for low, high in [geometry.section_at(p.s).bounds(source, p.s)]))
-        if contact_t is None:
-            cx, cy = x + log.wheelbase / 2*c, y + log.wheelbase / 2*s
-            for obj in traffic.at(time_s):
-                dx, dy = obj.x - cx, obj.y - cy
-                tc, ts = cos(obj.heading), sin(obj.heading)
-                if hypot(dx, dy) > hypot(half_length, half) + hypot(obj.length, obj.width) / 2:
-                    continue
-                if all(abs(ax*dx + ay*dy) <=
-                       half_length * abs(ax*c + ay*s) + half * abs(ay*c - ax*s)
-                       + obj.length / 2 * abs(ax*tc + ay*ts) + obj.width / 2 * abs(ay*tc - ax*ts)
-                       for ax, ay in ((c, s), (-s, c), (tc, ts), (-ts, tc))):
-                    contact_t = time_s
-                    break
 
     times = np.array(log.t_us) * 1e-6
     lateral_accel = np.asarray(log.a_y)
     after = times + _JERK_WINDOW_S <= times[-1]
     ay_after = np.interp(times[after] + _JERK_WINDOW_S, times, lateral_accel)
     average_jerk = np.abs(ay_after - lateral_accel[after]) / _JERK_WINDOW_S
-    return LaneMergeEvidence(limit, best, edge_t, contact_t, late_t, completion_t, completion_station, bool(stopped),
+    return LaneMergeEvidence(limit, best, edge_t, first_vehicle_contact(log), late_t,
+                             completion_t, completion_station, bool(stopped),
                              float(np.max(np.abs(lateral_accel))), float(np.max(average_jerk, initial=0.0)))

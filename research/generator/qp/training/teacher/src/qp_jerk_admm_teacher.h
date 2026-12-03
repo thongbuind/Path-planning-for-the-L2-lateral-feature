@@ -9,10 +9,10 @@
 #include "generators/qp.h"
 #include "mlp_features.h"
 
-#define PP_T7_SUPPORT_FLOOR (0)  /* Giống qp_jerk_admm. */
+#define PP_T7_SUPPORT_FLOOR (1)  /* Đồng bộ LCC với quintic_duration (PP-SWR-006). */
 
 #define TEACHER_REF_ITERS (1000U)  /* Số vòng của nghiệm nhãn. */
-#define TEACHER_LAYOUT (31001.0)  /* Mã bố cục bản ghi; đổi khi đổi bố cục (mlp/common.py). */
+#define TEACHER_LAYOUT (31002.0)  /* Mã bố cục bản ghi; đổi khi đổi bố cục (mlp/common.py). */
 
 /* Bố cục bản ghi: mảng double, chỉ số dưới đây. Bài toán QP chép nguyên để tính lại đặc trưng bằng Python và
  * để giải lại offline. */
@@ -40,15 +40,15 @@
 #define TR_LABEL (TR_FEATURES + MLP_FEATURES)  /* Jerk của nghiệm 1000 vòng, PP_QP_N phần tử. */
 #define TR_DRIVE (TR_LABEL + PP_QP_N)  /* Jerk của nghiệm lái. */
 #define TR_PROBLEM (TR_DRIVE + PP_QP_N)
-/* Bài toán: start (d, d', d'', heading), d_target, rồi v, kappa, dkappa, d_max, d_min, d_old, has_old (mỗi
- * khối PP_QP_N), ay_limit, jerk_limit. */
-#define TR_PROBLEM_SIZE (5U + (7U * PP_QP_N) + 2U)
+/* Bài toán: start (d, d', d'', heading), d_target, rồi v, kappa, dkappa, d_max, d_min, d_old, has_old, ax
+ * (mỗi khối PP_QP_N), ay_limit, jerk_limit, recentering, follow, from_old. */
+#define TR_PROBLEM_SIZE (5U + (8U * PP_QP_N) + 5U)
 #define TR_DOUBLES (TR_PROBLEM + TR_PROBLEM_SIZE)
 
 /* Phần warm start của chuỗi nhãn. Ma trận của pp_qp_ws_t tính lại mỗi lần giải, nên chuỗi nhãn giải trên
  * pp_qp_ws_t tạm trong stack: state của LCC nhỏ hơn 64 KB như test_lcc_step đòi. */
 typedef struct {
-    double x[3U * PP_QP_N];
+    double x[PP_QP_VARS];
     double z[PP_QP_ROWS];
     double y[PP_QP_ROWS];
     double rho;

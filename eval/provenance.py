@@ -15,7 +15,8 @@ from eval import credibility
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "research" / "runs"
 INDEX = RUNS_DIR / "INDEX.md"
-CALIBRATION = ROOT / "planner" / "calibration" / "calibration.yaml"
+CALIBRATION = ROOT / "planner_ver_Quintic" / "calibration" / "calibration.yaml"
+CALIBRATION_QP = ROOT / "planner_ver_QP" / "calibration" / "calibration.yaml"
 BENCHMARK = ROOT / "benchmark"
 SRS = ROOT / "docs" / "vi" / "path-planner-software-requirements-specification.md"
 
@@ -87,7 +88,8 @@ def _known_commit(commit: str | None) -> bool:
 
 def input_files() -> dict:
     files = sorted(p for p in BENCHMARK.rglob("*")
-                   if p.is_file() and p.suffix in {".yaml", ".json", ".xosc", ".xodr", ".xsd"}) + [CALIBRATION, SRS]
+                   if p.is_file() and p.suffix in {".yaml", ".json", ".xosc", ".xodr", ".xsd"}) + [
+                       p for p in (CALIBRATION, CALIBRATION_QP, SRS) if p.is_file()]
     return {_rel(p): sha256(p) for p in files}
 
 

@@ -19,7 +19,9 @@ from interfaces import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD_DIR = ROOT / "build" / "planner"
+QUINTIC_BUILD_DIR = ROOT / "build" / "planner_ver_Quintic"
+QP_BUILD_DIR = ROOT / "build" / "planner_ver_QP"
+BUILD_DIR = QUINTIC_BUILD_DIR
 STATE_ALIGNMENT = 8  # Đồng bộ với PP_STATE_ALIGNMENT trong pp_planner.h.
 
 
@@ -121,6 +123,19 @@ class PlannerLibraries:
     def default(cls) -> "PlannerLibraries":
         override = os.environ.get("PP_PLANNER_LIB")
         return cls.at(Path(override) if override else BUILD_DIR)
+
+    @classmethod
+    def quintic(cls) -> "PlannerLibraries":
+        override = os.environ.get("PP_PLANNER_QUINTIC_LIB")
+        return cls.at(Path(override) if override else QUINTIC_BUILD_DIR)
+
+    @classmethod
+    def qp(cls) -> "PlannerLibraries":
+        override = os.environ.get("PP_PLANNER_QP_LIB")
+        return cls.at(Path(override) if override else QP_BUILD_DIR)
+
+    def is_built(self) -> bool:
+        return all(path.is_file() for path, _ in self.paths())
 
     @property
     def path(self) -> Path:

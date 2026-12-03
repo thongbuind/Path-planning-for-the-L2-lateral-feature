@@ -89,3 +89,62 @@ def test_planner_crash_is_sut_execution(tmp_path, build_stub):
     assert ex["state"] == "FAILED" and ex["failure"] == "SUT_EXECUTION" and not ex["complete"], ex
     assert "adapters/sil" in (folder / "worker.log").read_text(errors="replace")
     assert (folder / "resolved-case.json").is_file()
+
+
+def test_dual_mode_live_worker_runs_quintic_and_qp(tmp_path):
+    from adapters.sil.sil_planner import PlannerLibraries
+    if not (PlannerLibraries.quintic().is_built() and PlannerLibraries.qp().is_built()):
+        import pytest
+        pytest.skip("Quintic/QP libraries not built")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    env.pop("PP_PLANNER_LIB", None)
+    sup = Supervisor(Settings(root=tmp_path / "runs", command=[sys.executable, "-m", "eval.live", "run"],
+                              cwd=ROOT, env=env, keep=None, max_bytes=None))
+    try:
+        folder, status = _wait(sup, sup.submit({"config": CONFIG}))
+        ex = status["execution"]
+        assert ex["state"] == "COMPLETED" and ex["complete"], ex
+        assert B.verify(folder) == []
+        manifest = status["manifest"]
+        assert manifest["qp_libraries"]
+        assert manifest["bundle"]["behavior_checksum_qp"]
+        assert (folder / "evaluation_qp.json").is_file()
+        msgs = [json.loads(line) for line in __import__("gzip").open(folder / "frames.ndjson.gz")]
+        init_msg = next(m for m in msgs if m["type"] == "init")
+        assert [p["id"] for p in init_msg["planners"]] == ["quintic", "qp"]
+        frames = [m for m in msgs if m["type"] == "f"]
+        assert frames and all("qp" in f and "traj" in f["qp"] for f in frames)
+        done_msg = next(m for m in msgs if m["type"] == "done")
+        assert "res" in done_msg and "res_qp" in done_msg
+    finally:
+        sup.shutdown(2.0)
+
+
+def test_pure_lka_live_worker_runs_single_quintic(tmp_path):
+    from adapters.sil.sil_planner import PlannerLibraries
+    if not (PlannerLibraries.quintic().is_built() and PlannerLibraries.qp().is_built()):
+        import pytest
+        pytest.skip("Quintic/QP libraries not built")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    env.pop("PP_PLANNER_LIB", None)
+    sup = Supervisor(Settings(root=tmp_path / "runs", command=[sys.executable, "-m", "eval.live", "run"],
+                              cwd=ROOT, env=env, keep=None, max_bytes=None))
+    try:
+        cfg_lka = {**CONFIG, "scenario": {"sid": "S4", "v": "a"}}
+        folder, status = _wait(sup, sup.submit({"config": cfg_lka}))
+        ex = status["execution"]
+        assert ex["state"] == "COMPLETED" and ex["complete"], ex
+        assert B.verify(folder) == []
+        manifest = status["manifest"]
+        assert "qp_libraries" not in manifest
+        assert "behavior_checksum_qp" not in manifest["bundle"]
+        assert not (folder / "evaluation_qp.json").exists()
+        msgs = [json.loads(line) for line in __import__("gzip").open(folder / "frames.ndjson.gz")]
+        init_msg = next(m for m in msgs if m["type"] == "init")
+        assert [p["id"] for p in init_msg["planners"]] == ["quintic"]
+        frames = [m for m in msgs if m["type"] == "f"]
+        assert frames and all("qp" not in f for f in frames)
+        done_msg = next(m for m in msgs if m["type"] == "done")
+        assert "res" in done_msg and "res_qp" not in done_msg
+    finally:
+        sup.shutdown(2.0)

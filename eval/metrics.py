@@ -5,8 +5,9 @@ from math import cos, hypot, isfinite, sin
 
 import numpy as np
 
-from eval.calibration import requirement_parameters
+from eval import calibration as calibration_io
 from eval.lane_merge import LaneMergeEvidence, lane_merge_evidence
+from eval.vehicle_contact import BODY_OVERHANG_M, VEHICLE_CONTACT_ID, first_vehicle_contact
 from interfaces import (
     FUNCTION_REQUESTS_MAX_AGE_US, FUNCTION_REQUESTS_TIMEOUT_US, PLANNER_PERIOD_US,
     TRAJECTORY_STEP_S, ElkReason, FunctionRequest, InterventionFunction, InterventionPhase, LccMode, LineStatus,
@@ -44,7 +45,6 @@ DLC_REVERSAL_MAX_M = 0.1
 DLC_RECOVERY_MIN_M = 0.02
 TRUCK_OFFSET_TARGET_M = 0.10
 OFFSET_TOLERANCE_M = 0.02
-BODY_OVERHANG_M = 1.0
 INTERVENTION_FUNCTIONS = (ActiveFunction.LKA, ActiveFunction.ELK)
 INTERVENTION_LIMITS = {ActiveFunction.LKA: (3.0, 1.5, 5.0),
                        ActiveFunction.ELK: (4.0, 3.0, 10.0)}
@@ -106,7 +106,7 @@ class Result:
     scored: bool = True
     # issues giữ loại lỗi, mã requirement và thời điểm trượt đầu tiên nếu xác định được.
     issues: list[dict] = field(default_factory=list)
-    # Tiêu chí cấp hệ thống ADAS-LE (ADAS Function Specification). Không vào issues và case_failures, nên
+    # Lỗi cấp hệ thống. Không vào issues và case_failures, nên
     # không đổi `passed`, mức lỗi hay độ phủ requirement của planner.
     system: list[dict] = field(default_factory=list)
 
@@ -1210,48 +1210,38 @@ def _end_condition(truth, prev, cur, side, edge, cal):
     return _valid(prev) and abs(_path_at(prev, cur.t0_us, truth)[2]) <= cal["ay_add_end"]
 
 
-def _target_geometry(truth, episodes):
+def _target_gap(truth, episodes):
     log = truth.log
     if not log.scenario.traffic:
-        return None, None
-    traffic = Traffic(log.road, log.scenario.traffic)
+        return None
     target_active = np.zeros(len(truth.t), dtype=bool)
     for e in episodes:
         if e.request and e.request.message.elk_reason in (ElkReason.ONCOMING, ElkReason.OVERTAKING):
             stop = log.cycles[e.stop].t0_us if e.stop < len(log.cycles) else truth.t[-1]
             target_active[truth.index(log.cycles[e.start].t0_us):truth.index(stop) + 1] = True
-    ego_length = log.wheelbase + 2 * BODY_OVERHANG_M
-    widths = (log.vehicle_width / 2, ego_length / 2)
+    traffic = Traffic(log.road, log.scenario.traffic)
+    half_width = log.vehicle_width / 2
+    half_length = log.wheelbase / 2 + BODY_OVERHANG_M
     min_gap = float("inf")
-    contact = False
     hint = None
-    for i, (t, rear) in enumerate(zip(truth.t, truth.rear)):
-        x, y, yaw = rear
+    for i in np.flatnonzero(target_active):
+        x, y, yaw = truth.rear[i]
         ex, ey = cos(yaw), sin(yaw)
         x += log.wheelbase / 2 * ex
         y += log.wheelbase / 2 * ey
-        if target_active[i]:
-            p = log.road.project(x, y, hint)
-            hint = p.s
-            nx, ny = -sin(p.heading), cos(p.heading)
-            ego_span = widths[0] * abs(nx * ey - ny * ex) + widths[1] * abs(nx * ex + ny * ey)
-        for target in traffic.at(t * 1e-6):
+        p = log.road.project(x, y, hint)
+        hint = p.s
+        nx, ny = -sin(p.heading), cos(p.heading)
+        ego_span = half_width * abs(nx * ey - ny * ex) + half_length * abs(nx * ex + ny * ey)
+        for target in traffic.at(truth.t[i] * 1e-6):
             tx, ty = cos(target.heading), sin(target.heading)
             dx, dy = target.x - x, target.y - y
             half_w, half_l = target.width / 2, target.length / 2
-            abreast = (target_active[i] and target.s + half_l >= p.s - widths[1]
-                       and target.s - half_l <= p.s + widths[1])
+            abreast = (target.s + half_l >= p.s - half_length and target.s - half_l <= p.s + half_length)
             if abreast:
                 span = half_w * abs(nx * ty - ny * tx) + half_l * abs(nx * tx + ny * ty)
                 min_gap = min(min_gap, abs(nx * dx + ny * dy) - ego_span - span)
-            if contact or hypot(dx, dy) > hypot(*widths) + hypot(half_l, half_w):
-                continue
-            # Kiểm va chạm bằng trục phân cách của hai hình chữ nhật.
-            contact = all(abs(ax * dx + ay * dy) <= (
-                widths[0] * abs(ax * ey - ay * ex) + widths[1] * abs(ax * ex + ay * ey)
-                + half_w * abs(ax * ty - ay * tx) + half_l * abs(ax * tx + ay * ty))
-                for ax, ay in ((ex, ey), (-ey, ex), (tx, ty), (-ty, tx)))
-    return (min_gap if np.isfinite(min_gap) else None), not contact
+    return min_gap if np.isfinite(min_gap) else None
 
 
 def _completion_errors(truth, episode, cal, edge):
@@ -1975,7 +1965,7 @@ def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_ti
         lower("PP-SWR-091", "DTLE mép khi EPS chậm tới 100 ms [m]", dtle_edge, EDGE_DTLE_MIN_M)
     upper("PP-SWR-089", "Số ELK REQUEST muộn đã khởi động", [accepted] if late_dlcs else [], 0)
     result.criteria.append(_unseen_line_criterion(cycles, episodes, requests, cal))
-    gap, no_impact = _target_geometry(truth, episodes)
+    gap = _target_gap(truth, episodes)
     lower("PP-SWR-088", "Khoảng cách ngang nhỏ nhất tới xe mục tiêu [m]",
           [] if gap is None else [gap], OTHER_CAR_GAP_MIN_M)
     result.info["interventions"] = details
@@ -1986,8 +1976,6 @@ def _score_interventions(result, truth, paths, episodes, requests, cal, cycle_ti
             truth, first["start_us"], first["end_us"] or int(truth.t[-1]), Side[first["side"]])
         if driveability is not None:
             result.info["ncap_driveability"] = driveability
-    if no_impact is not None:
-        result.info["no_impact"] = no_impact
     if dtle_lka:
         result.targets.append(Target("PP-SWR-087", "DTLE LKA nhỏ nhất", min(dtle_lka), "m"))
     for function in INTERVENTION_FUNCTIONS:
@@ -2301,8 +2289,14 @@ def _score_lane_merge(result: Result, evidence: LaneMergeEvidence | None, notes:
 
 
 def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result:
-    cal = calibration if calibration is not None else requirement_parameters()
+    cal = calibration if calibration is not None else calibration_io.for_version(log.planner_version)
     merge_evidence = lane_merge_evidence(log, cal["free_space_min"])
+    contact_checked = (log.scenario.loop == "closed" and log.scenario.adas_mode != "A"
+                       and bool(log.scenario.traffic) and bool(log.t_us) and bool(log.rear))
+    contact_s = None
+    if contact_checked:
+        contact_s = (merge_evidence.first_vehicle_contact_s if merge_evidence is not None
+                     else first_vehicle_contact(log))
     log = lane_relative(log)
     road, truth = log.road, _Truth(log)
     geometry = road.layout.geometry
@@ -2804,6 +2798,11 @@ def evaluate(log: RunLog, calibration: dict[str, float] | None = None) -> Result
             result.info["faults_not_injected"] = missing
     _score_fault_exposure(result, log)
     _score_lane_merge(result, merge_evidence, log.scenario.notes)
+    if contact_checked:
+        result.info["no_impact"] = contact_s is None
+        if contact_s is not None and merge_evidence is None:
+            add_system_issue(result, VEHICLE_CONTACT_ID, "Thân xe thử chạm phương tiện khác",
+                             first_fail_s=contact_s)
     if log.scenario.name.startswith("S27"):
         _score_lead_handover_exposure(result, truth, cal)
     if log.scenario.name.startswith("S28"):

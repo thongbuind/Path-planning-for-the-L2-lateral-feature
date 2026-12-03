@@ -94,6 +94,7 @@ def _bundle_record(folder: Path, label: str) -> dict | None:
     bundle = manifest.get("bundle") or {}
     criteria = [c for c in ev.get("criteria") or [] if c.get("applicable")]
     failed = {c["id"] for c in criteria if not c.get("passed")}
+    failed.update(issue["requirement"] for issue in evidence.run_system_issues(folder, ev))
     return _record(failed, set(), bundle.get("case_hash"), bundle.get("behavior_checksum"), criteria, label)
 
 

@@ -2,8 +2,12 @@
   'use strict';
   const PP = (window.PP = {});
 
+  PP.ALGS = [
+    { id: 'quintic', label: 'Quintic', short: 'Q', cssVar: '--alg-quintic', scrVar: '--scr-alg-quintic' },
+    { id: 'qp', label: 'QP (MLP)', short: 'QP', cssVar: '--alg-qp', scrVar: '--scr-alg-qp' },
+  ];
   PP.FN = ['NONE', 'LCC', 'LKA', 'ELK'];
-  PP.FN_VAR = ['--none', '--hwa', '--lka', '--elk'];
+  PP.FN_VAR = ['--fn-none', '--fn-lcc', '--fn-lka', '--fn-elk'];
 
   PP.clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   PP.lerp = (a, b, u) => a + (b - a) * u;

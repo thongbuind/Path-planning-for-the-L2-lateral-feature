@@ -366,7 +366,12 @@ def test_timing_is_not_comparable_when_the_machine_changed(regression):
 
 def test_regression_modules_stay_out_of_the_shipped_build():
     """Build giao không nhắc tới lab, và Quintic của lab biên dịch từ bản sao riêng."""
-    shipped = [ROOT / "planner" / "CMakeLists.txt", ROOT / "planner" / "cmake" / "build_planner.cmake"]
+    shipped = [
+        ROOT / "planner_ver_Quintic" / "CMakeLists.txt",
+        ROOT / "planner_ver_Quintic" / "cmake" / "planner.cmake",
+        ROOT / "planner_ver_QP" / "CMakeLists.txt",
+        ROOT / "planner_ver_QP" / "cmake" / "planner.cmake",
+    ]
     for path in shipped:
         text = path.read_text(encoding="utf-8")
         for line in text.splitlines():

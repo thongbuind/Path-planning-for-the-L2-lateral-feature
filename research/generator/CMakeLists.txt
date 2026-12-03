@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(pp_generator_lab VERSION 0.3.0 LANGUAGES C)
 
-get_filename_component(PP_PLANNER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../planner" ABSOLUTE)
+get_filename_component(PP_PLANNER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../planner_old" ABSOLUTE)
 set(PP_T7 "quintic_duration" CACHE STRING "LCC generator for the lab")
 set_property(CACHE PP_T7 PROPERTY STRINGS quintic_duration qp_jerk_admm_mlp_warmstart)
 option(PP_T7_TRAINING "Enable the internal training-data teacher" OFF)
@@ -32,7 +32,10 @@ elseif(PP_T7 STREQUAL "qp_jerk_admm_mlp_warmstart"
     include("${PP_T7_SOURCE_DIR}/generator.cmake")
     list(APPEND PP_T7_SOURCES
         "${PP_QP_SOLVER_DIR}/src/generators/qp.c"
-        "${PP_QP_SOLVER_DIR}/src/generators/t7_qp_problem.c")
+        "${PP_QP_SOLVER_DIR}/src/generators/t7_qp_problem.c"
+        "${PP_PLANNER_DIR}/src/curve_preview.c"
+        "${PP_PLANNER_DIR}/src/lane_history.c")
+    set(PP_LCC_QP_SOURCE "${PP_QP_SOLVER_DIR}/src/pp_lcc_qp.c")
     list(APPEND PP_T7_INCLUDE_DIRS "${PP_QP_SOLVER_DIR}/src")
     list(APPEND PP_T7_TESTS "${PP_QP_SOLVER_DIR}/tests/test_qp.c")
     if(PP_T7_QP_CALIBRATION)
@@ -71,6 +74,9 @@ endif()
 
 # Include the selected lab sources in the t7_src fingerprint reported by pp_version.
 set(PP_T7_FILES "${CMAKE_CURRENT_LIST_FILE}" ${PP_T7_SOURCES} ${PP_T7_QUINTIC_SEARCH_SOURCES})
+if(PP_LCC_QP_SOURCE)
+    list(APPEND PP_T7_FILES "${PP_LCC_QP_SOURCE}")
+endif()
 if(PP_T7_SOURCE_DIR)
     list(APPEND PP_T7_FILES "${PP_T7_SOURCE_DIR}/generator.cmake")
 endif()
@@ -85,3 +91,16 @@ set(PP_T7_FILES_LIST "${CMAKE_CURRENT_BINARY_DIR}/generated/pp_t7_files.txt")
 file(CONFIGURE OUTPUT "${PP_T7_FILES_LIST}" CONTENT "${files_text}\n")
 
 include("${PP_PLANNER_DIR}/cmake/build_planner.cmake")
+
+if(PP_LCC_QP_SOURCE)
+    foreach(tgt IN ITEMS pp_lcc test_lcc_step test_version)
+        if(TARGET ${tgt})
+            get_target_property(_srcs ${tgt} SOURCES)
+            if("${PP_PLANNER_DIR}/src/pp_lcc.c" IN_LIST _srcs)
+                list(REMOVE_ITEM _srcs "${PP_PLANNER_DIR}/src/pp_lcc.c")
+                list(PREPEND _srcs "${PP_LCC_QP_SOURCE}")
+                set_target_properties(${tgt} PROPERTIES SOURCES "${_srcs}")
+            endif()
+        endif()
+    endforeach()
+endif()

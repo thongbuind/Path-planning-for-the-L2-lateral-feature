@@ -792,7 +792,7 @@ class Report:
                  f'<br>{self.tr("lần chạy đạt / tổng số lần chạy")}</div></div>')
         system_runs = sum(bool((r.get("result") or {}).get("system")) for r in recs)
         if system_runs:
-            intro += (f'<div class="definitions"><b>{self.tr("Trượt cấp hệ thống (ADAS-LE, hết làn)")}:</b> '
+            intro += (f'<div class="definitions"><b>{self.tr("Trượt cấp hệ thống")}:</b> '
                       f'{self.tr("{n} lần chạy; không tính vào kết luận của planner", n=fmt_n(system_runs, lang=self.lang))}</div>')
         b0 = self.d["b0"]
         note = self.tr("Chưa chạy")
@@ -1536,7 +1536,7 @@ class Report:
                 (self.tr("Validation của model"), '; '.join(f"{self.tr(x['name'])}: {self.tr(x['validation'])}" for x in m['simulator']['models']) if m.get('simulator') else self.tr("Chưa ghi nhận cho lượt chạy này")),
                 ('Benchmark commit', (m.get('git') or {}).get('commit') or self.tr("Chưa ghi nhận cho lượt chạy này")),
                 (self.tr("Dấu vân tay bộ đầu vào"), fingerprint + self.tr(" (SHA-256 của danh sách hash trong generation)")),
-                ('Calibration', build.get('calibration') or self.d['generation'].get('inputs',{}).get('planner/calibration/calibration.yaml',self.tr("Chưa ghi nhận"))),
+                ('Calibration', build.get('calibration') or self.d['generation'].get('inputs',{}).get('planner_ver_Quintic/calibration/calibration.yaml') or self.d['generation'].get('inputs',{}).get('planner_ver_QP/calibration/calibration.yaml') or self.d['generation'].get('inputs',{}).get('planner/calibration/calibration.yaml',self.tr("Chưa ghi nhận"))),
                 ('CPU / OS / workers', f'{env.get("processor") or env.get("cpu") or self.tr("Chưa ghi nhận")} / {env.get("platform") or self.tr("Chưa ghi nhận")} / {m.get("jobs", self.tr("Chưa ghi nhận"))}'),
                 (self.tr("Phạm vi"), self.tr("Vòng kín SIL · dữ liệu kết quả hiện có; không tự bổ sung kết quả chưa chạy"))]
         body = table([self.tr("Trường"), self.tr("Giá trị / nguồn")], [[E(k),E(str(v))] for k,v in rows])

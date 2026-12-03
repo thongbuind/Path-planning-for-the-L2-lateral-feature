@@ -10,7 +10,7 @@ from sim.scenario import Scenario
 from sim.world.road import Segment
 
 pytestmark = pytest.mark.skipif(not (library_path("pp_lcc").exists() and library_path("pp_lkaelk").exists()),
-                                reason="planner libraries not built: build/planner")
+                                reason="planner libraries not built: build/planner_ver_Quintic")
 
 SHORT = Scenario(
     name="S1-short",

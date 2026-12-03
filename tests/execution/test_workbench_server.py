@@ -141,6 +141,21 @@ def test_case_not_judged_is_neither_pass_nor_fail(tmp_path):
     assert evidence.run_summary(tmp_path)["verdict"] == "not_judged"
 
 
+def test_qp_contact_fails_workbench_run_with_passing_planners(tmp_path):
+    from workbench import compare
+
+    (tmp_path / "execution.json").write_text('{"state":"COMPLETED"}')
+    passing = {"passed": True, "criteria": [{"id": "PP-SWR-153", "applicable": True, "passed": True}]}
+    (tmp_path / "evaluation.json").write_text(json.dumps(passing))
+    contact = {"requirement": "SIM-VEHICLE-CONTACT", "first_fail_s": 23.65}
+    (tmp_path / "evaluation_qp.json").write_text(json.dumps({**passing, "system": [contact]}))
+    result = evidence.run_summary(tmp_path)
+    assert result["verdict"] == "fail"
+    assert result["system_fail"] == contact["requirement"]
+    assert result["passed"] == result["applicable"] == 1
+    assert compare._bundle_record(tmp_path, "S11b")["failed"] == [contact["requirement"]]
+
+
 def test_foreign_origin_is_refused(api):
     status, _ = api("POST", "/api/runs", {"config": {"mode": "ok"}}, {"Origin": "http://evil.example"})
     assert status == 403

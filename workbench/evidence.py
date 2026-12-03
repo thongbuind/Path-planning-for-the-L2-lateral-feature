@@ -139,9 +139,16 @@ def golden() -> dict:
             "n_results": len(data.get("results", []))}
 
 
+def run_system_issues(folder: Path, evaluation: dict) -> list[dict]:
+    pair = folder / "evaluation_qp.json"
+    system = evaluation.get("system", [])
+    return [*system, *_read_json(pair).get("system", [])] if pair.is_file() else system
+
+
 def run_summary(folder: Path) -> dict:
     def build(_):
-        out = {"source": None, "target": None, "verdict": None, "applicable": None, "passed": None, "first_fail": None}
+        out = {"source": None, "target": None, "verdict": None, "applicable": None, "passed": None,
+               "first_fail": None, "system_fail": None}
         try:
             manifest = _read_json(folder / "manifest.json") if (folder / "manifest.json").is_file() else {}
             out["target"] = manifest.get("target")
@@ -155,6 +162,10 @@ def run_summary(folder: Path) -> dict:
                 out["applicable"] = len(crit)
                 out["passed"] = len(crit) - len(bad)
                 out["first_fail"] = bad[0]["id"] if bad else None
+                system = run_system_issues(folder, ev)
+                if system:
+                    first = min(system, key=lambda i: float("inf") if i.get("first_fail_s") is None else i["first_fail_s"])
+                    out.update(verdict="fail", system_fail=first["requirement"])
         except (ValueError, KeyError):
             pass
         return out

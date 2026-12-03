@@ -125,22 +125,47 @@
       <div class="hud hud-tl">
         <span class="chip" id="chip-fn" data-fn="NONE"><i class="dot"></i><span id="chip-fn-t">NONE</span><small id="chip-fn-s"></small></span>
         <span class="chip" id="chip-path"><span id="chip-path-t"></span></span>
+        <div class="hud-algs" id="hud-algs" hidden>
+          <div class="alg-badge" id="alg-quintic" data-alg="quintic">
+            <i class="dot"></i><span class="alg-name">Quintic</span><span class="alg-fn" id="alg-q-fn" data-fn="NONE">NONE</span><span class="alg-pv" id="alg-q-pv"></span>
+          </div>
+          <div class="alg-badge" id="alg-qp" data-alg="qp" hidden>
+            <i class="dot"></i><span class="alg-name">QP (MLP)</span><span class="alg-fn" id="alg-qp-fn" data-fn="NONE">NONE</span><span class="alg-pv" id="alg-qp-pv"></span>
+          </div>
+        </div>
         <span class="fault-flag" id="fault-flag"><svg><use href="#i-bolt"/></svg><span id="fault-flag-t"></span></span>
         <div class="layers" id="layers" hidden></div>
       </div>
       <div class="hud hud-tr"><canvas id="minimap" width="190" height="104" aria-label="Bản đồ lộ trình"></canvas></div>
       <div class="hud hud-bl">
-        <div class="steering-hud">
-          <svg class="steering-wheel" id="hud-steering" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Vô lăng">
-            <g id="hud-steering-rotor" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
-              <circle cx="24" cy="24" r="19"/>
-              <path d="M7 16l12 6m22-6-12 6m-5 7v14"/>
-              <circle cx="24" cy="24" r="5"/>
-            </g>
-          </svg>
-          <span class="steering-tag" id="hud-steering-tag" data-src="DRIVER" hidden><span id="hud-steering-tag-t">Người lái</span></span>
+        <div class="steering-col" id="hud-steering-q-wrap">
+          <div class="steering-hud">
+            <svg class="steering-wheel" id="hud-steering" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Vô lăng">
+              <g id="hud-steering-rotor" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+                <circle cx="24" cy="24" r="19"/>
+                <path d="M7 16l12 6m22-6-12 6m-5 7v14"/>
+                <circle cx="24" cy="24" r="5"/>
+              </g>
+            </svg>
+            <span class="steering-tag" id="hud-steering-tag" data-src="DRIVER" hidden><span id="hud-steering-tag-t">Người lái</span></span>
+          </div>
+          <span class="steering-cap" id="hud-steering-q-cap" hidden>Q</span>
+        </div>
+        <div class="steering-col" id="hud-steering-qp-wrap" hidden>
+          <div class="steering-hud">
+            <svg class="steering-wheel" id="hud-steering-qp" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Vô lăng QP (MLP)">
+              <g id="hud-steering-rotor-qp" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+                <circle cx="24" cy="24" r="19"/>
+                <path d="M7 16l12 6m22-6-12 6m-5 7v14"/>
+                <circle cx="24" cy="24" r="5"/>
+              </g>
+            </svg>
+            <span class="steering-tag" id="hud-steering-tag-qp" data-src="DRIVER" hidden><span id="hud-steering-tag-qp-t">Người lái</span></span>
+          </div>
+          <span class="steering-cap">QP</span>
         </div>
         <div class="speed"><span id="hud-v">0</span><small>km/h</small></div>
+        <div class="hud-dual-sub" id="hud-dual-sub" hidden></div>
       </div>
       <div class="hud hud-br" id="hud-br"></div>
       <div class="screen-msg" id="screen-msg"></div>

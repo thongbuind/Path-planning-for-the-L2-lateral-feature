@@ -1,4 +1,4 @@
-"""MLP 2 lớp ẩn × 32 (ReLU) đối xứng gương, bằng numpy: j(x) = σ_y ⊙ (g(x̃) − g(M x̃)) / 2.
+"""MLP 3 lớp ẩn × 64 (ReLU) đối xứng gương, bằng numpy: j(x) = σ_y ⊙ (g(x̃) − g(M x̃)) / 2.
 
 Bài toán QP đổi thành bài toán soi gương khi d → −d, κ → −κ, nên nghiệm jerk đổi dấu. Mô hình giữ đúng tính chất
 này theo cấu trúc: không cần nhân đôi dữ liệu, không có lệch hệ thống trên đường thẳng ở tâm làn. Bản C:
@@ -38,8 +38,10 @@ def in_domain(norm: dict, x: np.ndarray) -> np.ndarray:
 
 def init(rng: np.random.Generator) -> dict:
     he = lambda fan_in, shape: rng.normal(0.0, np.sqrt(2.0 / fan_in), shape)  # noqa: E731
-    return {"w1": he(F, (H, F)), "b1": np.zeros(H), "w2": he(H, (H, H)), "b2": np.zeros(H),
-            "w3": rng.normal(0.0, np.sqrt(1.0 / H), (N, H))}
+    return {"w1": he(F, (H, F)), "b1": np.zeros(H),
+            "w2": he(H, (H, H)), "b2": np.zeros(H),
+            "w3": he(H, (H, H)), "b3": np.zeros(H),
+            "w4": rng.normal(0.0, np.sqrt(1.0 / H), (N, H))}
 
 
 def _branch(p: dict, xn: np.ndarray):
@@ -47,7 +49,9 @@ def _branch(p: dict, xn: np.ndarray):
     h1 = np.maximum(z1, 0.0)
     z2 = h1 @ p["w2"].T + p["b2"]
     h2 = np.maximum(z2, 0.0)
-    return h2, (xn, z1, h1, z2)
+    z3 = h2 @ p["w3"].T + p["b3"]
+    h3 = np.maximum(z3, 0.0)
+    return h3, (xn, z1, h1, z2, h2, z3)
 
 
 def forward(p: dict, norm: dict, x: np.ndarray, out_scale: np.ndarray) -> np.ndarray:
@@ -61,7 +65,7 @@ def _forward_n(p, norm, x):
     hp, cp = _branch(p, xp)
     hm, cm = _branch(p, xm)
     diff = 0.5 * (hp - hm)
-    return diff @ p["w3"].T, (cp, cm, diff)
+    return diff @ p["w4"].T, (cp, cm, diff)
 
 
 def loss_and_grad(p: dict, norm: dict, x: np.ndarray, yn: np.ndarray, weights: np.ndarray, l2: float):
@@ -71,18 +75,21 @@ def loss_and_grad(p: dict, norm: dict, x: np.ndarray, yn: np.ndarray, weights: n
     n = x.shape[0]
     loss = float(np.mean(np.sum(weights * err * err, axis=1)))
     g_out = 2.0 * weights * err / n
-    grads = {"w3": g_out.T @ diff}
-    g_diff = g_out @ p["w3"]
-    for key in ("w1", "b1", "w2", "b2"):
+    grads = {"w4": g_out.T @ diff}
+    g_diff = g_out @ p["w4"]
+    for key in ("w1", "b1", "w2", "b2", "w3", "b3"):
         grads[key] = 0.0
-    for sign, (xn, z1, h1, z2) in ((0.5, cp), (-0.5, cm)):
-        g_z2 = sign * g_diff * (z2 > 0.0)
+    for sign, (xn, z1, h1, z2, h2, z3) in ((0.5, cp), (-0.5, cm)):
+        g_z3 = sign * g_diff * (z3 > 0.0)
+        grads["w3"] = grads["w3"] + g_z3.T @ h2
+        grads["b3"] = grads["b3"] + g_z3.sum(axis=0)
+        g_z2 = (g_z3 @ p["w3"]) * (z2 > 0.0)
         grads["w2"] = grads["w2"] + g_z2.T @ h1
         grads["b2"] = grads["b2"] + g_z2.sum(axis=0)
         g_z1 = (g_z2 @ p["w2"]) * (z1 > 0.0)
         grads["w1"] = grads["w1"] + g_z1.T @ xn
         grads["b1"] = grads["b1"] + g_z1.sum(axis=0)
-    for key in ("w1", "w2", "w3"):
+    for key in ("w1", "w2", "w3", "w4"):
         loss += l2 * float(np.sum(p[key] ** 2))
         grads[key] = grads[key] + 2.0 * l2 * p[key]
     return loss, grads
@@ -106,5 +113,7 @@ def forward_c(model: dict, x: np.ndarray) -> np.ndarray:
     so = xo @ model["w_odd"].astype(f32).T
     hp, hm = np.maximum(se + so, 0), np.maximum(se - so, 0)
     w2, b2 = model["w2"].astype(f32), model["b2"].astype(f32)
-    diff = f32(0.5) * (np.maximum(hp @ w2.T + b2, 0) - np.maximum(hm @ w2.T + b2, 0))
-    return (diff @ model["w3"].astype(f32).T) * model["out_scale"].astype(f32)
+    hp2, hm2 = np.maximum(hp @ w2.T + b2, 0), np.maximum(hm @ w2.T + b2, 0)
+    w3, b3 = model["w3"].astype(f32), model["b3"].astype(f32)
+    diff = f32(0.5) * (np.maximum(hp2 @ w3.T + b3, 0) - np.maximum(hm2 @ w3.T + b3, 0))
+    return (diff @ model["w4"].astype(f32).T) * model["out_scale"].astype(f32)

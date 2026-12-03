@@ -13,12 +13,15 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt matplotlib
 python -m eval.fetch_schemas
-cmake -S planner -B build/planner -DCMAKE_BUILD_TYPE=Release \
+cmake -S planner_ver_Quintic -B build/planner_ver_Quintic -DCMAKE_BUILD_TYPE=Release \
   -DPython3_EXECUTABLE="$VIRTUAL_ENV/bin/python"
-cmake --build build/planner
+cmake --build build/planner_ver_Quintic
+cmake -S planner_ver_QP -B build/planner_ver_QP -DCMAKE_BUILD_TYPE=Release \
+  -DPython3_EXECUTABLE="$VIRTUAL_ENV/bin/python"
+cmake --build build/planner_ver_QP
 ```
 
-Hai thư viện `libpp_lcc` và `libpp_lkaelk` nằm trong `build/planner/`. [C API](interfaces/c/pp_planner.h) · [Calibration](planner/calibration/calibration.yaml)
+Hai thư viện `libpp_lcc` và `libpp_lkaelk` của từng bản nằm trong `build/planner_ver_Quintic/` và `build/planner_ver_QP/`. [C API](interfaces/c/pp_planner.h) · [Calibration Quintic](planner_ver_Quintic/calibration/calibration.yaml) · [Calibration QP](planner_ver_QP/calibration/calibration.yaml)
 
 ## 2. Chạy smoke
 
@@ -41,7 +44,7 @@ Mở [Workbench cục bộ](http://127.0.0.1:8793/) để chạy một ca, phát
 
 | Đường dẫn | Nội dung |
 |---|---|
-| [`planner/`](planner/) · [`interfaces/`](interfaces/) | Planner C11, calibration và giao diện C/Python |
+| [`planner_ver_Quintic/`](planner_ver_Quintic/) · [`planner_ver_QP/`](planner_ver_QP/) · [`interfaces/`](interfaces/) | Hai planner C11 độc lập (Quintic, QP MLP warmstart), calibration và giao diện C/Python |
 | [`sim/`](sim/) · [`adapters/sil/`](adapters/sil/) | Simulator và cầu nối tới hai thư viện planner |
 | [`benchmark/`](benchmark/) · [`eval/`](eval/) | Định nghĩa ca, tiêu chí chấm và báo cáo |
 | [`execution/`](execution/) · [`workbench/`](workbench/) · [`web/`](web/) | Thực thi run, bundle, Workbench và trang dự án |

@@ -8,7 +8,7 @@ Web một khung để present Path Planner. Mỗi lần bấm **Chạy planner**
 python3 -m workbench.server
 ```
 
-Chạy từ thư mục gốc của repo, rồi mở http://127.0.0.1:8793/ (đổi cổng bằng `--port`). Cần Python có numpy, scipy, pyyaml (đã đủ nếu chạy được benchmark của repo) và hai thư viện `libpp_lcc`, `libpp_lkaelk` đã build trong `build/planner`. Trang không chạy khi mở thẳng file `index.html`, vì cần server.
+Chạy từ thư mục gốc của repo, rồi mở http://127.0.0.1:8793/ (đổi cổng bằng `--port`). Cần Python có numpy, scipy, pyyaml (đã đủ nếu chạy được benchmark của repo) và hai bộ thư viện `libpp_lcc`, `libpp_lkaelk` đã build trong `build/planner_ver_Quintic` và `build/planner_ver_QP`. Trang không chạy khi mở thẳng file `index.html`, vì cần server.
 
 Trang mô phỏng trong web tài liệu (`python3 web/serve.py`, http://127.0.0.1:8770/simulation/) dùng cùng workbench: `serve.py` chuyển tiếp `/simulation/api/*` qua HTTP, nên workbench phải đang chạy.
 

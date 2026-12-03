@@ -41,7 +41,8 @@ def arrays(m: dict) -> dict:
     we, wo = mlp.even_odd_weights(m["params"])
     norm = m["norm"]
     return {"mean": norm["mean"], "sigma": norm["sigma"], "inv_std": norm["inv_std"], "w_even": we, "w_odd": wo,
-            "b1": m["params"]["b1"], "w2": m["params"]["w2"], "b2": m["params"]["b2"], "w3": m["params"]["w3"],
+            "b1": m["params"]["b1"], "w2": m["params"]["w2"], "b2": m["params"]["b2"],
+            "w3": m["params"]["w3"], "b3": m["params"]["b3"], "w4": m["params"]["w4"],
             "out_scale": m["out_scale"]}
 
 
@@ -53,7 +54,7 @@ def weights_header(m: dict, model_hash: str, data_hash: str, model_name: str = "
     for key, values in a.items():
         parts.append(_floats(f"mlp_{key}", values))
     parts.append("\nstatic const mlp_model_t MLP_MODEL = {\n    mlp_mean, mlp_sigma, mlp_inv_std, mlp_w_even, mlp_w_odd, "
-                 "mlp_b1, mlp_w2, mlp_b2, mlp_w3, mlp_out_scale,\n};\n\n#endif\n")
+                 "mlp_b1, mlp_w2, mlp_b2, mlp_w3, mlp_b3, mlp_w4, mlp_out_scale,\n};\n\n#endif\n")
     return "".join(parts)
 
 
@@ -63,7 +64,7 @@ def fixture_header(m: dict, data: dict) -> str:
     va = np.flatnonzero(data["split"] == "validation")
     inside = mlp.in_domain(m["norm"], data["x"][va].astype(float))
     va = va[inside]
-    curve = va[np.argmax(np.abs(data["x"][va, 13]))]
+    curve = va[np.argmax(np.abs(data["x"][va, 21]))]
     no_old = va[np.flatnonzero(data["x"][va, 6] == 0.0)[0]] if np.any(data["x"][va, 6] == 0.0) else va[1]
     pick = [int(curve), int(no_old), int(va[len(va) // 2])]
     problems = data["problem"][pick]
@@ -71,7 +72,7 @@ def fixture_header(m: dict, data: dict) -> str:
     x = np.concatenate([feats, common.mirror(feats[:1])])
     jerk = mlp.forward(m["params"], m["norm"], x, m["out_scale"])
     ood = feats[2].copy()
-    ood[9] = m["norm"]["mean"][9] + 6.0 * m["norm"]["sigma"][9]  # v tại k = 0 lệch 6 σ.
+    ood[13] = m["norm"]["mean"][13] + 6.0 * m["norm"]["sigma"][13]  # v tại k = 0 lệch 6 σ.
     parts = ["/* Sinh bởi research/generator/qp/training/mlp/export.py, không sửa tay: dữ liệu kiểm L0 của đặc trưng và suy luận. */\n",
              "#ifndef LAB_MLP_FIXTURE_H\n#define LAB_MLP_FIXTURE_H\n\n",
              f"#define FIX_PROBLEMS ({len(pick)}U)\n#define FIX_VECTORS ({len(x)}U)\n",
@@ -112,7 +113,7 @@ def main() -> None:
                                          common.sha256_file(manifest_file), common.sha256_file(weights))
     weights.with_name("training_provenance.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {weights} and training_provenance.json")
-    assert F == 28 and N == 30
+    assert F == 45 and N == 30
 
 
 if __name__ == "__main__":

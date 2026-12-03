@@ -89,7 +89,7 @@ def read(folder: Path) -> dict:
     """Đọc các tệp JSON cấp cao đã có trong bundle; bỏ qua tệp tùy chọn bị thiếu."""
     folder = Path(folder)
     out = {}
-    for name in ("manifest", "resolved-case", "execution", "evaluation", "request"):
+    for name in ("manifest", "resolved-case", "execution", "evaluation", "evaluation_qp", "request"):
         path = folder / f"{name}.json"
         if path.is_file():
             out[name] = json.loads(path.read_text(encoding="utf-8"))

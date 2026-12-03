@@ -215,6 +215,9 @@ class RunLog:
     # Không phải trường dataclass (không vào behavior_checksum): phát hiện thô của camera giao lộ,
     # danh sách RawFrame; None khi không có giao lộ.
     raw_detections = None
+    # Không phải trường dataclass: chuỗi pp_version() của planner đang chấm (Interface Control Document),
+    # để bên chấm chọn đúng bộ calibration; None khi planner không khai báo.
+    planner_version = None
 
 
 def _lane_view_end(lane: LaneModel) -> float | None:
@@ -429,6 +432,8 @@ class Harness:
         )
         if scenario.junction is not None:
             self.log.raw_detections = []
+        version = getattr(planner_factory, "version", None)
+        self.log.planner_version = version() if callable(version) else None
         self.scheduler = self._build_scheduler()
 
 

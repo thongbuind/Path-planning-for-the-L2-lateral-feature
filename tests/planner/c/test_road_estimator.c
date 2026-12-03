@@ -22,7 +22,7 @@ static double road_theta[POINTS];
 static pp_road_t road;
 
 /* PP-TS-037: cách chọn vạch mà run() dùng. */
-enum { SELECT_CURRENT = 0, SELECT_HYPOTHESIS = 1, SELECT_FLAG = 2, SELECTORS = 3 };
+enum { SELECT_CURRENT = 0, SELECT_HYPOTHESIS = 1, SELECTORS = 2 };
 static uint32_t selector = SELECT_CURRENT;
 static pp_road_hyps_t hyps;
 
@@ -225,8 +225,6 @@ static errors_t run(const scene_t *sc)
             }
             if (selector == SELECT_HYPOTHESIS) {
                 pp_road_hyps_update(&hyps, &road, &frame, &pp_calibration);
-            } else if (selector == SELECT_FLAG) {
-                pp_road_update_flag(&road, &frame, &pp_calibration);
             } else {
                 pp_road_update(&road, &frame, &pp_calibration);
             }
@@ -820,7 +818,7 @@ static void test_covariance_stays_valid(void)
 
 /* PP-TS-037: các ca chung cho mọi cách chọn vạch. Ngưỡng là sai số tâm làn chấp nhận được, không phải
  * hành vi bên trong của một phương án. */
-static const char *const SELECTOR_NAMES[SELECTORS] = {"V0", "V1", "V2"};
+static const char *const SELECTOR_NAMES[SELECTORS] = {"V0", "V3"};
 static double flare_c2 = 0.0;
 static double curve_radius = 1.0;
 
@@ -865,7 +863,7 @@ static void report(const char *name, uint32_t sel, const errors_t *err)
     (void)printf("%-36s %s  e_max %6.3f  e_end %+7.3f  kappa_max %.5f", name, SELECTOR_NAMES[sel], err->e_max,
                  err->e_end, err->kappa_max);
     if (sel == SELECT_HYPOTHESIS) {
-        static const char *const HYP[PP_ROAD_HYPS] = {"H2", "HL", "HR"};
+        static const char *const HYP[PP_ROAD_HYPS] = {"H2", "HL", "HR", "H0"};
         (void)printf("  thắng %s", HYP[hyps.best]);
     }
     (void)printf("\n");
@@ -1023,7 +1021,7 @@ int main(void)
     test_selection_exit_taper();
     test_selection_even_widening();
     test_selection_curve_with_wrong_flag();
-    (void)printf("PP-TS-037 ca trượt: V1 %u, V2 %u\n", selection_failures[SELECT_HYPOTHESIS],
-                 selection_failures[SELECT_FLAG]);
+    (void)printf("PP-TS-037 ca trượt: V0 %u, V3 %u\n", selection_failures[SELECT_CURRENT],
+                 selection_failures[SELECT_HYPOTHESIS]);
     return PP_TEST_RESULT();
 }

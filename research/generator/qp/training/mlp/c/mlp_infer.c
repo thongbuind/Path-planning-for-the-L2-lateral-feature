@@ -8,9 +8,11 @@
 #define O MLP_OUTPUTS
 
 /* Chỉ số đặc trưng theo nhóm gương (mlp_features.h). */
-static const size_t even_idx[MLP_EVEN] = {6U, 9U, 10U, 11U, 12U, 27U};
-static const size_t odd_idx[MLP_ODD] = {0U, 1U, 2U, 3U, 7U, 8U, 13U, 14U, 15U, 16U, 17U, 18U, 19U, 20U};
-static const size_t pair_idx[MLP_PAIRS][2] = {{4U, 5U}, {21U, 22U}, {23U, 24U}, {25U, 26U}};
+static const size_t even_idx[MLP_EVEN] = {6U, 13U, 14U, 15U, 16U, 17U, 18U, 19U, 20U, 41U, 42U, 43U, 44U};
+static const size_t odd_idx[MLP_ODD] = {0U, 1U, 2U, 3U, 7U, 8U, 9U, 10U, 11U, 12U,
+                                        21U, 22U, 23U, 24U, 25U, 26U, 27U,
+                                        28U, 29U, 30U, 31U, 32U, 33U, 34U};
+static const size_t pair_idx[MLP_PAIRS][2] = {{4U, 5U}, {35U, 36U}, {37U, 38U}, {39U, 40U}};
 
 static float relu(float v)
 {
@@ -68,7 +70,8 @@ uint32_t mlp_jerk(const mlp_model_t *model, const double features[MLP_FEATURES],
             hp[h] = relu(se + so);
             hm[h] = relu(se - so);
         }
-        float diff[H];
+        float hp2[H];
+        float hm2[H];
         for (size_t h = 0U; h < H; h++) {
             const float *w = &model->w2[h * H];
             float sp = model->b2[h];
@@ -77,11 +80,23 @@ uint32_t mlp_jerk(const mlp_model_t *model, const double features[MLP_FEATURES],
                 sp += w[i] * hp[i];
                 sm += w[i] * hm[i];
             }
+            hp2[h] = relu(sp);
+            hm2[h] = relu(sm);
+        }
+        float diff[H];
+        for (size_t h = 0U; h < H; h++) {
+            const float *w = &model->w3[h * H];
+            float sp = model->b3[h];
+            float sm = model->b3[h];
+            for (size_t i = 0U; i < H; i++) {
+                sp += w[i] * hp2[i];
+                sm += w[i] * hm2[i];
+            }
             diff[h] = 0.5F * (relu(sp) - relu(sm));
         }
         /* Lớp ra trên hiệu hai nhánh: bias và trung bình nhãn triệt tiêu. */
         for (size_t k = 0U; k < O; k++) {
-            const float *w = &model->w3[k * H];
+            const float *w = &model->w4[k * H];
             float s = 0.0F;
             for (size_t h = 0U; h < H; h++) {
                 s += w[h] * diff[h];
@@ -99,7 +114,8 @@ uint32_t mlp_clamp_jerk(const pp_qp_problem_t *pb, double jerk[MLP_OUTPUTS])
 {
     uint32_t clamped = 0U;
     for (size_t k = 0U; k < O; k++) {
-        const double jerk_ref = pb->v[k] * pb->v[k] * pb->v[k] * pb->dkappa[k];
+        const double jerk_ref = (pb->v[k] * pb->v[k] * pb->v[k] * pb->dkappa[k])
+                                + (2.0 * pb->v[k] * pb->ax[k] * pb->kappa[k]);
         const double lo = -pb->jerk_limit - jerk_ref;
         const double hi = pb->jerk_limit - jerk_ref;
         if (jerk[k] < lo) {

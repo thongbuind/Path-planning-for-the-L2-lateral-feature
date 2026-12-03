@@ -87,9 +87,10 @@ static void test_continuity_with_old_path(void)
     }
     pp_qp_reset(&ws);
     PP_CHECK(pp_generate_qp(&ws, &pp_calibration, &pb, &p));
-    for (size_t k = 1U; k < PP_TRAJECTORY_POINTS; k++) {
+    for (size_t k = 1U; k <= 5U; k++) {
         PP_CHECK(fabs(p.d[k] - 0.3) <= 0.05);
     }
+    PP_CHECK(fabs(p.d[N]) < 0.1);
 }
 
 static void test_deterministic(void)

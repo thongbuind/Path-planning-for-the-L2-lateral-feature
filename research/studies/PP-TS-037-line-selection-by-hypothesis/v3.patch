@@ -1,0 +1,344 @@
+diff --git a/planner/calibration/calibration.yaml b/planner/calibration/calibration.yaml
+index 264464f..0f9fab9 100644
+--- a/planner/calibration/calibration.yaml
++++ b/planner/calibration/calibration.yaml
+@@ -57,7 +57,7 @@ parameters:
+   sigma_r:          {value: 0.002, unit: rad/s, gt: 0, source: "Software Detailed Design 15; T5"}
+   # Floor of the camera curvature sigma: a lane model may report c2, c3 variance 0.
+   sigma_kappa_min:  {value: 1.0e-4, unit: 1/m, gt: 0, source: "nhóm tự thống nhất; T5"}
+-  # PP-TS-037 V1 (build PP_ROAD_SELECT=hypothesis): line selection by three hypotheses. Unused otherwise.
++  # PP-TS-037 V3 (build PP_ROAD_SELECT=hypothesis): line selection by four hypotheses. Unused otherwise.
+   road_hyp_tau_s:   {value: 1.0, unit: s, gt: 0, source: "PP-TS-037 plan"}
+   road_hyp_switch_per_s: {value: 0.05, unit: 1/s, gt: 0, source: "PP-TS-037 plan"}
+   road_hyp_sigma_out_m: {value: 2.75, unit: m, gt: 0, source: "PP-TS-037 plan; half of the widest lane 5.5 m"}
+diff --git a/planner/cmake/build_planner.cmake b/planner/cmake/build_planner.cmake
+index 89e4bb9..3a6a547 100644
+--- a/planner/cmake/build_planner.cmake
++++ b/planner/cmake/build_planner.cmake
+@@ -66,16 +66,14 @@ else()
+     add_compile_definitions(PP_USE_ROAD_ESTIMATOR=0)
+ endif()
+ # PP-TS-037: cách bộ ước lượng đường chọn vạch, bỏ khi study được quyết định. Mặc định là bản hiện tại.
+-set(PP_ROAD_SELECT "current" CACHE STRING "How the road estimator selects lane lines: current, hypothesis or flag")
+-set_property(CACHE PP_ROAD_SELECT PROPERTY STRINGS current hypothesis flag)
++set(PP_ROAD_SELECT "current" CACHE STRING "How the road estimator selects lane lines: current or hypothesis")
++set_property(CACHE PP_ROAD_SELECT PROPERTY STRINGS current hypothesis)
+ if(PP_ROAD_SELECT STREQUAL "current")
+     add_compile_definitions(PP_ROAD_SELECT_MODE=0)
+ elseif(PP_ROAD_SELECT STREQUAL "hypothesis")
+     add_compile_definitions(PP_ROAD_SELECT_MODE=1)
+-elseif(PP_ROAD_SELECT STREQUAL "flag")
+-    add_compile_definitions(PP_ROAD_SELECT_MODE=2)
+ else()
+-    message(FATAL_ERROR "PP_ROAD_SELECT must be current, hypothesis or flag, got '${PP_ROAD_SELECT}'")
++    message(FATAL_ERROR "PP_ROAD_SELECT must be current or hypothesis, got '${PP_ROAD_SELECT}'")
+ endif()
+ 
+ set(PP_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
+diff --git a/planner/src/pp_core.c b/planner/src/pp_core.c
+index 474faf6..2ee72e5 100644
+--- a/planner/src/pp_core.c
++++ b/planner/src/pp_core.c
+@@ -320,7 +320,7 @@ static void fuse_curvature(pp_core_state_t *s, const pp_usable_inputs_t *in, dou
+ }
+ 
+ #else
+-/* PP-TS-037 V1 giữ ba giả thuyết bên cạnh road; road luôn là bản chép của giả thuyết thắng. */
++/* PP-TS-037 V3 giữ bốn giả thuyết bên cạnh road; road luôn là bản chép của giả thuyết thắng. */
+ static void road_start(pp_core_state_t *s, const pp_reference_line_t *ref)
+ {
+     pp_road_start(&s->road, ref);
+diff --git a/planner/src/pp_core.h b/planner/src/pp_core.h
+index 1bcb52f..dadb36f 100644
+--- a/planner/src/pp_core.h
++++ b/planner/src/pp_core.h
+@@ -67,7 +67,7 @@ typedef struct {
+     bool road_lost;             /* Đường dự báo sai mà chưa đủ căn cứ để bắt đầu lại. */
+     bool road_inferred;      /* Từ lúc bắt đầu, đường chỉ mới dựa vào tâm suy từ biên ngoài. */
+ #if PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_HYPOTHESIS
+-    pp_road_hyps_t road_hyps;  /* PP-TS-037 V1; road là bản chép của giả thuyết thắng. */
++    pp_road_hyps_t road_hyps;  /* PP-TS-037 V3; road là bản chép của giả thuyết thắng. */
+ #endif
+ #endif
+ } pp_core_state_t;
+diff --git a/planner/src/road_estimator.c b/planner/src/road_estimator.c
+index 9d5818c..416abfc 100644
+--- a/planner/src/road_estimator.c
++++ b/planner/src/road_estimator.c
+@@ -882,7 +882,7 @@ static void update_current(pp_road_t *road, const pp_road_frame_t *frame, const
+     road->valid = finite_state(road);
+ }
+ 
+-/* Cập nhật bằng mọi vạch được đưa vào, không chọn vạch (PP-TS-037 V1, V2). */
++/* Cập nhật bằng mọi vạch được đưa vào, không chọn vạch (một giả thuyết của PP-TS-037 V3). */
+ static void update_plain(pp_road_t *road, const pp_boundary_t *left, const pp_boundary_t *right,
+                          const pp_road_frame_t *frame, const pp_calibration_t *cal)
+ {
+@@ -918,26 +918,12 @@ static void update_plain(pp_road_t *road, const pp_boundary_t *left, const pp_bo
+     road->valid = finite_state(road);
+ }
+ 
+-void pp_road_update_flag(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal)
+-{
+-    const pp_boundary_t *side[2] = {frame->side[0], frame->side[1]};
+-    if ((side[0] != NULL) && (side[1] != NULL) && (frame->flaring[0] != frame->flaring[1])) {
+-        side[frame->flaring[0] ? 0U : 1U] = NULL;
+-    }
+-    update_plain(road, side[0], side[1], frame, cal);
+-}
+-
+ void pp_road_update(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal)
+ {
+-    /* Hằng lúc biên dịch; viết bằng if để mọi phương án đều được biên dịch và kiểm cảnh báo. */
+-    if (PP_ROAD_SELECT_MODE == PP_ROAD_SELECT_FLAG) {
+-        pp_road_update_flag(road, frame, cal);
+-    } else {
+-        update_current(road, frame, cal);
+-    }
++    update_current(road, frame, cal);
+ }
+ 
+-/* PP-TS-037 V1. */
++/* PP-TS-037 V3. */
+ #define PP_HYP_SPEED_MIN_MPS (1.0)  /* Chặn chia cho tốc độ khi xe gần đứng yên. */
+ #define PP_HYP_FLAG_LOG (0.69314718055994531)  /* ln 2: cờ loe nghiêng tỉ số hai giả thuyết một vạch. */
+ #define PP_LOG_2PI (1.8378770664093453)
+@@ -987,8 +973,11 @@ void pp_road_hyps_predict(pp_road_hyps_t *hyps, pp_road_t *out, const pp_motion_
+     *out = hyps->hyp[hyps->best];
+ }
+ 
+-/* Log mật độ Gauss của v với hiệp phương sai s (n×n), qua Cholesky. */
+-static bool gauss_log(const pp_mat4_t *s, const double v[PP_MAX_TERMS], uint32_t n, double *out)
++/* Log mật độ Gauss của v với hiệp phương sai s (n×n), qua Cholesky, chặn ở cổng như apply: trong cổng
++ * tính bình phương khoảng cách, vượt cổng chỉ tăng tuyến tính theo khoảng cách. Một frame vượt cổng vì
++ * thế kéo điểm một lượng có chặn theo cùng luật với phép cập nhật. */
++static bool gauss_log(const pp_mat4_t *s, const double v[PP_MAX_TERMS], uint32_t n,
++                      const pp_calibration_t *cal, double *out)
+ {
+     double l[PP_MAX_TERMS][PP_MAX_TERMS] = {{0.0}};
+     double y[PP_MAX_TERMS] = {0.0};
+@@ -1018,42 +1007,49 @@ static bool gauss_log(const pp_mat4_t *s, const double v[PP_MAX_TERMS], uint32_t
+         y[i] = sum / l[i][i];
+         q += y[i] * y[i];
+     }
+-    *out = -0.5 * (q + log_det + ((double)n * PP_LOG_2PI));
++    const double limit = gate(n, cal);
++    const double robust = (q > limit) ? ((2.0 * sqrt(limit * q)) - limit) : q;
++    *out = -0.5 * (robust + log_det + ((double)n * PP_LOG_2PI));
+     return ok && (isfinite(*out) != 0);
+ }
+ 
+ /* Log độ hợp lý của phép đo z theo đường dự báo của road. */
+-static bool line_log(const pp_road_t *road, const pp_road_measure_t *z, double *out)
++static bool line_log(const pp_road_t *road, const pp_road_measure_t *z, const pp_calibration_t *cal,
++                     double *out)
+ {
+     double ph[PP_ROAD_N][PP_MAX_TERMS];
+     pp_mat4_t total;
+     predicted_cov(road, z, ph, &total);
+-    return gauss_log(&total, z->nu, z->n, out);
++    return gauss_log(&total, z->nu, z->n, cal, out);
+ }
+ 
+-/* Một vạch theo giả thuyết chỉ tin vạch đó, trên đoạn [lo, hi] chung với vạch kia. */
++/* Một vạch theo đường dự báo của road, trên đoạn [lo, hi] chung với vạch kia. Vạch thuộc làn: thêm
++ * nhiễu bề rộng nhớ. Vạch lạ (foreign): thêm sigma_out ở mọi điểm của đoạn. */
+ static bool single_log(const pp_road_t *road, const pp_boundary_t *b, double lo, double hi, double offset,
+-                       uint32_t n, const pp_calibration_t *cal, double *out)
++                       uint32_t n, bool foreign, const pp_calibration_t *cal, double *out)
+ {
+     pp_road_measure_t z;
+     if (!measure(road, b, lo, hi, offset, &z)) {
+         return false;
+     }
+     const double var_width = 0.25 * (double)cal->sigma_mem0 * (double)cal->sigma_mem0;
++    const double var_out = (double)cal->road_hyp_sigma_out_m * (double)cal->road_hyp_sigma_out_m;
+     z.n = n;
+     for (uint32_t i = 0U; i < n; i++) {
+         for (uint32_t j = 0U; j < n; j++) {
+             z.r[i][j] += var_width * z.width[i] * z.width[j];
+         }
++        z.r[i][i] += foreign ? (var_out * ((2.0 * (double)i) + 1.0)) : 0.0;
+     }
+-    return line_log(road, &z, out);
++    return line_log(road, &z, cal, out);
+ }
+ 
+ /* Log độ hợp lý của hai vạch theo từng giả thuyết, trên cùng dữ liệu: (trái, phải) đổi biến sang (trung
+  * bình, khe) cho H2 và sang (vạch tin, khe) cho HL, HR, cả hai phép đổi có định thức 1.
+  * - Khe theo H2: bề rộng nhớ của T2 cộng độ dốc của bề rộng dọc đường, độ lệch chuẩn sigma_wdot / v.
+  *   Mỗi thành phần hình dạng của khe được mang cả độ dốc đó.
+- * - Khe theo HL, HR: vạch kia là vạch lạ, độ lệch chuẩn sigma_out ở mọi điểm của đoạn. */
++ * - Khe theo HL, HR: vạch kia là vạch lạ, độ lệch chuẩn sigma_out ở mọi điểm của đoạn.
++ * - H0: cả hai vạch là vạch lạ quanh đường dự báo của H0, độc lập với nhau. */
+ static bool hyps_log(const pp_road_hyps_t *hyps, const pp_road_frame_t *frame,
+                      const pp_calibration_t *cal, double ll[PP_ROAD_HYPS])
+ {
+@@ -1063,7 +1059,8 @@ static bool hyps_log(const pp_road_hyps_t *hyps, const pp_road_frame_t *frame,
+     double lo = 0.0;
+     double hi = 0.0;
+     pp_road_measure_t z[2];
+-    if (!both->valid || !hyps->hyp[PP_ROAD_HL].valid || !hyps->hyp[PP_ROAD_HR].valid
++    const pp_road_t *none = &hyps->hyp[PP_ROAD_H0];
++    if (!both->valid || !hyps->hyp[PP_ROAD_HL].valid || !hyps->hyp[PP_ROAD_HR].valid || !none->valid
+         || !overlap(left, right, &lo, &hi) || !measure(both, left, lo, hi, 0.5 * both->width, &z[0])
+         || !measure(both, right, lo, hi, -0.5 * both->width, &z[1])) {
+         return false;
+@@ -1094,17 +1091,21 @@ static bool hyps_log(const pp_road_hyps_t *hyps, const pp_road_frame_t *frame,
+     double gap_lane = 0.0;
+     double gap_foreign = 0.0;
+     double keep[2] = {0.0, 0.0};
+-    bool ok = gauss_log(&lane, gap, n, &gap_lane) && gauss_log(&foreign, gap, n, &gap_foreign)
+-              && single_log(&hyps->hyp[PP_ROAD_HL], left, lo, hi, 0.5 * hyps->hyp[PP_ROAD_HL].width, n, cal,
+-                            &keep[0])
+-              && single_log(&hyps->hyp[PP_ROAD_HR], right, lo, hi, -0.5 * hyps->hyp[PP_ROAD_HR].width, n, cal,
+-                            &keep[1]);
++    double drop[2] = {0.0, 0.0};
++    bool ok = gauss_log(&lane, gap, n, cal, &gap_lane) && gauss_log(&foreign, gap, n, cal, &gap_foreign)
++              && single_log(&hyps->hyp[PP_ROAD_HL], left, lo, hi, 0.5 * hyps->hyp[PP_ROAD_HL].width, n, false,
++                            cal, &keep[0])
++              && single_log(&hyps->hyp[PP_ROAD_HR], right, lo, hi, -0.5 * hyps->hyp[PP_ROAD_HR].width, n, false,
++                            cal, &keep[1])
++              && single_log(none, left, lo, hi, 0.5 * none->width, n, true, cal, &drop[0])
++              && single_log(none, right, lo, hi, -0.5 * none->width, n, true, cal, &drop[1]);
+     average_lines(z);
+     z[0].n = n;
+     double mean = 0.0;
+-    ok = ok && line_log(both, &z[0], &mean);
++    ok = ok && line_log(both, &z[0], cal, &mean);
+     if (ok) {
+         ll[PP_ROAD_H2] = mean + gap_lane;
++        ll[PP_ROAD_H0] = drop[0] + drop[1];
+         for (uint32_t i = 0U; i < 2U; i++) {
+             /* Cờ loe chỉ ở vạch i: giả thuyết chỉ tin vạch i kém đi. */
+             const bool flagged = frame->flaring[i] && !frame->flaring[1U - i];
+@@ -1124,7 +1125,7 @@ void pp_road_hyps_update(pp_road_hyps_t *hyps, pp_road_t *out, const pp_road_fra
+     const double dt = fmin(hyps->hyp[hyps->best].frame_s, PP_ROAD_FRAME_MAX_S);
+     const pp_boundary_t *left = frame->side[0];
+     const pp_boundary_t *right = frame->side[1];
+-    double ll[PP_ROAD_HYPS] = {0.0, 0.0, 0.0};
++    double ll[PP_ROAD_HYPS] = {0.0, 0.0, 0.0, 0.0};
+     const bool compared = (left != NULL) && (right != NULL) && hyps_log(hyps, frame, cal, ll);
+     const double decay = exp(-dt / (double)cal->road_hyp_tau_s);
+     for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+@@ -1134,6 +1135,7 @@ void pp_road_hyps_update(pp_road_hyps_t *hyps, pp_road_t *out, const pp_road_fra
+     update_plain(&hyps->hyp[PP_ROAD_H2], left, right, frame, cal);
+     update_plain(&hyps->hyp[PP_ROAD_HL], left, NULL, frame, cal);
+     update_plain(&hyps->hyp[PP_ROAD_HR], NULL, right, frame, cal);
++    update_plain(&hyps->hyp[PP_ROAD_H0], NULL, NULL, frame, cal);
+ 
+     /* Giả thuyết thắng chỉ đổi khi giả thuyết khác vượt hẳn. */
+     uint32_t best = hyps->best;
+@@ -1151,12 +1153,12 @@ void pp_road_hyps_update(pp_road_hyps_t *hyps, pp_road_t *out, const pp_road_fra
+     const double top = hyps->score[best];
+     for (uint32_t k = 0U; k < PP_ROAD_HYPS; k++) {
+         hyps->score[k] = fmax(hyps->score[k] - top, -cost);
+-        /* Giả thuyết yếu lấy lại trạng thái của giả thuyết thắng để ba trạng thái không trôi xa nhau.
+-         * Khi H2 thắng, HL và HR giữ trạng thái riêng theo vạch của mình, trừ khi vạch đó vắng. */
++        /* Giả thuyết chỉ lấy trạng thái của giả thuyết thắng khi không còn dữ liệu của mình: trạng thái
++         * hỏng, vạch nó tin vắng (HL, HR). H0 không có vạch nào; nó đi theo giả thuyết thắng khi nằm ở sàn,
++         * và chỉ chạy theo dự báo riêng khi đang lên, nên thời gian không thấy vạch của nó tính từ lúc đó. */
+         const bool weak = hyps->score[k] <= (1.0e-9 - cost);
+-        const bool idle = (k != PP_ROAD_H2) && (frame->side[k - 1U] == NULL);
+-        const bool reseed = !hyps->hyp[k].valid
+-                            || ((best != PP_ROAD_H2) && weak) || ((best == PP_ROAD_H2) && idle);
++        const bool idle = ((k == PP_ROAD_HL) || (k == PP_ROAD_HR)) && (frame->side[k - 1U] == NULL);
++        const bool reseed = !hyps->hyp[k].valid || idle || ((k == PP_ROAD_H0) && weak);
+         if ((k != best) && reseed) {
+             hyps->hyp[k] = hyps->hyp[best];
+         }
+diff --git a/planner/src/road_estimator.h b/planner/src/road_estimator.h
+index afe7e5c..06151ea 100644
+--- a/planner/src/road_estimator.h
++++ b/planner/src/road_estimator.h
+@@ -17,8 +17,7 @@
+ 
+ /* PP-TS-037: cách chọn vạch, bỏ khi study được quyết định. */
+ #define PP_ROAD_SELECT_CURRENT (0)
+-#define PP_ROAD_SELECT_HYPOTHESIS (1)  /* V1: ba giả thuyết, chọn theo độ hợp lý cộng dồn. */
+-#define PP_ROAD_SELECT_FLAG (2)        /* V2: chỉ theo line_ok và cờ loe của T2. */
++#define PP_ROAD_SELECT_HYPOTHESIS (1)  /* V3: bốn giả thuyết, chọn theo độ hợp lý cộng dồn. */
+ #ifndef PP_ROAD_SELECT_MODE
+ #define PP_ROAD_SELECT_MODE PP_ROAD_SELECT_CURRENT
+ #endif
+@@ -81,17 +80,13 @@ void pp_road_update(pp_road_t *road, const pp_road_frame_t *frame, const pp_cali
+ /* Ghi node và cubic khớp node vào ref, không vượt đoạn đã quan sát. Cờ và bề rộng giữ nguyên. */
+ void pp_road_write(const pp_road_t *road, pp_reference_line_t *ref);
+ 
+-/* PP-TS-037 V2: như pp_road_update nhưng không tự chọn vạch. Khi thấy cả hai vạch và T2 gắn cờ loe
+- * đúng một vạch thì bỏ vạch đó; còn lại dùng mọi vạch được đưa vào. */
+-void pp_road_update_flag(pp_road_t *road, const pp_road_frame_t *frame, const pp_calibration_t *cal);
+-
+-/* PP-TS-037 V1: ba giả thuyết về vạch nào thuộc làn, mỗi giả thuyết là một trạng thái đầy đủ. Đường
++/* PP-TS-037 V3: bốn giả thuyết về vạch nào thuộc làn, mỗi giả thuyết là một trạng thái đầy đủ. Đường
+  * đưa ra (out) luôn là bản chép của giả thuyết thắng. */
+-#define PP_ROAD_HYPS (3U)
+-enum { PP_ROAD_H2 = 0, PP_ROAD_HL = 1, PP_ROAD_HR = 2 };
++#define PP_ROAD_HYPS (4U)
++enum { PP_ROAD_H2 = 0, PP_ROAD_HL = 1, PP_ROAD_HR = 2, PP_ROAD_H0 = 3 };
+ 
+ typedef struct {
+-    pp_road_t hyp[PP_ROAD_HYPS];   /* Cả hai vạch, chỉ vạch trái, chỉ vạch phải. */
++    pp_road_t hyp[PP_ROAD_HYPS];   /* Cả hai vạch, chỉ vạch trái, chỉ vạch phải, không vạch nào. */
+     double score[PP_ROAD_HYPS];    /* Log độ hợp lý cộng dồn có quên, trừ đi của giả thuyết thắng. */
+     uint32_t best;
+     double speed;                  /* [m/s] Từ ego-motion của lần dự báo gần nhất. */
+@@ -103,7 +98,7 @@ void pp_road_hyps_reset(pp_road_hyps_t *hyps);
+  * khi pp_road_change_lane đổi làn. */
+ void pp_road_hyps_seed(pp_road_hyps_t *hyps, const pp_road_t *road, const pp_calibration_t *cal);
+ 
+-/* Như pp_road_predict cho cả ba. out không hợp lệ thì cả ba không hợp lệ. */
++/* Như pp_road_predict cho mọi giả thuyết. out không hợp lệ thì mọi giả thuyết không hợp lệ. */
+ void pp_road_hyps_predict(pp_road_hyps_t *hyps, pp_road_t *out, const pp_motion_t *motion, double dt,
+                           const pp_calibration_t *cal);
+ 
+diff --git a/tests/planner/c/test_road_estimator.c b/tests/planner/c/test_road_estimator.c
+index e879938..29cfb73 100644
+--- a/tests/planner/c/test_road_estimator.c
++++ b/tests/planner/c/test_road_estimator.c
+@@ -22,7 +22,7 @@ static double road_theta[POINTS];
+ static pp_road_t road;
+ 
+ /* PP-TS-037: cách chọn vạch mà run() dùng. */
+-enum { SELECT_CURRENT = 0, SELECT_HYPOTHESIS = 1, SELECT_FLAG = 2, SELECTORS = 3 };
++enum { SELECT_CURRENT = 0, SELECT_HYPOTHESIS = 1, SELECTORS = 2 };
+ static uint32_t selector = SELECT_CURRENT;
+ static pp_road_hyps_t hyps;
+ 
+@@ -225,8 +225,6 @@ static errors_t run(const scene_t *sc)
+             }
+             if (selector == SELECT_HYPOTHESIS) {
+                 pp_road_hyps_update(&hyps, &road, &frame, &pp_calibration);
+-            } else if (selector == SELECT_FLAG) {
+-                pp_road_update_flag(&road, &frame, &pp_calibration);
+             } else {
+                 pp_road_update(&road, &frame, &pp_calibration);
+             }
+@@ -820,7 +818,7 @@ static void test_covariance_stays_valid(void)
+ 
+ /* PP-TS-037: các ca chung cho mọi cách chọn vạch. Ngưỡng là sai số tâm làn chấp nhận được, không phải
+  * hành vi bên trong của một phương án. */
+-static const char *const SELECTOR_NAMES[SELECTORS] = {"V0", "V1", "V2"};
++static const char *const SELECTOR_NAMES[SELECTORS] = {"V0", "V3"};
+ static double flare_c2 = 0.0;
+ static double curve_radius = 1.0;
+ 
+@@ -865,7 +863,7 @@ static void report(const char *name, uint32_t sel, const errors_t *err)
+     (void)printf("%-36s %s  e_max %6.3f  e_end %+7.3f  kappa_max %.5f", name, SELECTOR_NAMES[sel], err->e_max,
+                  err->e_end, err->kappa_max);
+     if (sel == SELECT_HYPOTHESIS) {
+-        static const char *const HYP[PP_ROAD_HYPS] = {"H2", "HL", "HR"};
++        static const char *const HYP[PP_ROAD_HYPS] = {"H2", "HL", "HR", "H0"};
+         (void)printf("  thắng %s", HYP[hyps.best]);
+     }
+     (void)printf("\n");
+@@ -1023,7 +1021,7 @@ int main(void)
+     test_selection_exit_taper();
+     test_selection_even_widening();
+     test_selection_curve_with_wrong_flag();
+-    (void)printf("PP-TS-037 ca trượt: V1 %u, V2 %u\n", selection_failures[SELECT_HYPOTHESIS],
+-                 selection_failures[SELECT_FLAG]);
++    (void)printf("PP-TS-037 ca trượt: V0 %u, V3 %u\n", selection_failures[SELECT_CURRENT],
++                 selection_failures[SELECT_HYPOTHESIS]);
+     return PP_TEST_RESULT();
+ }

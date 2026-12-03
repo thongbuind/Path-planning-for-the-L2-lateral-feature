@@ -12,7 +12,7 @@
 
 #include "generators/qp.h"
 
-#define PP_T7_SUPPORT_FLOOR (0)  /* Giống qp_jerk_admm. */
+#define PP_T7_SUPPORT_FLOOR (1)  /* Đồng bộ LCC với quintic_duration (PP-SWR-006). */
 
 typedef struct {
     pp_qp_ws_t qp;

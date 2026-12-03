@@ -16,7 +16,7 @@ from eval import loader, provenance
 ROOT = Path(__file__).resolve().parents[1]
 SUITE_DIR = ROOT / "benchmark" / "suites"
 SWEEP_DIR = ROOT / "build" / "sweep"
-BASE_CALIBRATION = ROOT / "planner" / "calibration" / "calibration.yaml"
+BASE_CALIBRATION = ROOT / "planner_ver_Quintic" / "calibration" / "calibration.yaml"
 
 RANK_TARGETS = ("PP-SWR-050", "PP-SWR-125", "PP-SWR-002", "PP-SWR-053")
 JERK = "PP-SWR-003"
@@ -174,7 +174,7 @@ def _build(cal_set: CalSet, folder: Path, *, source: Path | None = None) -> Path
         flags = dict(cal_set.cmake)
         lab_flags = ("PP_REF_SAMPLED", "PP_AY_MARGIN_GATE", "PP_T7_TELEMETRY")
         lab = any(flags.get(key) == "ON" for key in lab_flags) or flags.get("PP_T7", "quintic_duration") != "quintic_duration"
-        source = LAB_DIR if lab else ROOT / "planner"
+        source = LAB_DIR if lab else ROOT / "planner_ver_Quintic"
     params = yaml.safe_load(BASE_CALIBRATION.read_text(encoding="utf-8"))
     lab_values = {}
     for name, value in cal_set.values.items():

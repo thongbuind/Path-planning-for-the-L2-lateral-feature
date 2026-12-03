@@ -29,8 +29,8 @@ CATALOG = [sys.executable, "-m", "eval.live", "catalog"]
 STATIC_FILES = {"index.html", "app.css", "js/i18n.js", "js/catalog-en.js", "js/core.js", "js/scene.js",
                 "js/charts.js", "js/browser-api.js", "js/wasm-worker.js", "js/ui.js", "wb.css", "js/wb.js",
                 "js/wb-runs.js", "js/wb-evidence.js", "js/wb-compare.js"}
-BUNDLE_FILES = {"manifest.json", "resolved-case.json", "execution.json", "evaluation.json", "request.json",
-                "trace.mcap", "frames.ndjson.gz", "worker.log", "SHA256SUMS"}
+BUNDLE_FILES = {"manifest.json", "resolved-case.json", "execution.json", "evaluation.json", "evaluation_qp.json",
+                "request.json", "trace.mcap", "frames.ndjson.gz", "worker.log", "SHA256SUMS"}
 RUN_PATH = re.compile(r"^/api/runs/([0-9]{8}-[0-9]{6}-[0-9a-f]{6})(/events|/control|/cancel|/bundle|/pin|/rerun|/files/[A-Za-z0-9._-]+)?$")
 SUITE_PATH = re.compile(r"^/api/suites/([A-Za-z0-9][A-Za-z0-9._-]{0,80})(/report|/reopen)?$")
 CAMPAIGN_PATH = re.compile(r"^/api/campaigns/([0-9]{8}-[0-9]{6}-[0-9a-f]{6})(/cancel|/repeat|/delete)?$")

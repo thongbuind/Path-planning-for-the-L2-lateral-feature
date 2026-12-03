@@ -77,8 +77,8 @@ static void test_mlp_seed_and_exact_iterations(void)
     }
 }
 
-/* Ngoài miền (216 km/h): không dùng MLP, không có phép nhân của MLP; không dịch được (khởi động lạnh) nên kết
- * quả trùng từng bit với qp_jerk_admm. */
+/* Ngoài miền (288 km/h > mean + 5σ): không dùng MLP, không có phép nhân của MLP; không dịch được (khởi động
+ * lạnh) nên kết quả trùng từng bit với qp_jerk_admm. */
 static void test_out_of_domain_falls_back(void)
 {
     fixture_t fx;
@@ -87,7 +87,7 @@ static void test_out_of_domain_falls_back(void)
     pp_ref_samples_t samples;
     pp_qp_problem_t pb;
     pp_lateral_path_t lateral;
-    setup(&fx, 0.3, 0.0, 60.0);
+    setup(&fx, 0.3, 0.0, 80.0);
     pp_calibration_t cal = pp_calibration;
     cal.qp_iters = 25.0F;
     pp_t7_reset(&ws);
@@ -113,7 +113,7 @@ static void test_out_of_domain_shift_fallback(void)
     pp_ref_samples_t samples;
     pp_qp_problem_t pb;
     pp_lateral_path_t lateral;
-    setup(&fx, 0.3, 0.0, 60.0);
+    setup(&fx, 0.3, 0.0, 80.0);
     pp_calibration_t cal = pp_calibration;
     cal.qp_iters = 25.0F;
     pp_t7_reset(&ws);
@@ -127,7 +127,7 @@ static void test_out_of_domain_shift_fallback(void)
     PP_CHECK(pp_t7_generate(&ws, &cal, &fx.in, mine, &samples));
     PP_CHECK(ws.fallback == MLP_OUT_OF_DOMAIN);
     PP_CHECK(ws.shifted);
-    for (size_t b = 0U; b < 3U; b++) {
+    for (size_t b = 0U; b < PP_QP_BLOCKS; b++) {
         PP_CHECK(sws_shift_hold(&plain.x[b * PP_QP_N], &plain.x[b * PP_QP_N], PP_QP_N, PP_GRID_STEP_S, 0.05));
     }
     pp_t7_qp_problem(&cal, &fx.in, &pb);

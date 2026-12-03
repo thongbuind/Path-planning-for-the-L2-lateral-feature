@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.7 |
+| Phiên bản | 1.9 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-02 |
+| Cập nhật | 2026-12-03 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -81,7 +81,7 @@ Nguồn chi tiết của từng tham số nằm ở cột Nguồn tham số củ
 | Nhiễu camera, ObjectList, tốc độ, góc lái, v_y | nhóm tự thống nhất | Chưa có số đo camera thật (PP-ASM-020) |
 | Điều kiện kịch bản LKA, ELK | Euro NCAP LSS Test Protocol v4.3, EU 2021/646 Annex I Part 2, UN R79 Annex 8, UN R171 Annex 4 | Bản đã tải ở `docs/reference/standards/` |
 | Hành vi ACC chạy thử | ISO 15622:2018 | Phần còn lại: nhóm tự thống nhất |
-| Calibration của planner | `planner/calibration/calibration.yaml`, sha256 ghi trong manifest | |
+| Calibration | Bên chấm đọc tham số mà requirement trỏ tới từ `calibration.yaml` có mã khớp mã calibration trong `pp_version()` của thư viện đang chấm; build ngoài repo khai báo tệp qua `PP_CALIBRATION`. Planner không khai báo mã (planner giả) dùng bộ của Quintic. Tham số calibration trong kịch bản (`value_between`, F21 e) đọc lúc nạp kịch bản, trước khi biết planner, nên dùng `PP_CALIBRATION` hoặc bộ của Quintic. Manifest ghi SHA-256 của `calibration.yaml` của cả hai bản | |
 | Kịch bản, đường, lỗi | `benchmark/` (OpenSCENARIO 1.3.1, OpenDRIVE 1.8.1), sha256 ghi trong manifest | |
 
 Tham số không có nguồn ngoài nhóm: độ cứng lốp, I_z, tỉ số lái, trễ chấp hành, hằng số EPS, tầm nhìn camera 0 đến 80 m, mọi tham số của stand-in. Quét nhiều mức khi có thể (Q1 đến Q4) và ghi ở mục 16.
@@ -340,7 +340,7 @@ Hai việc đã làm ở mục 13 và 14 (hội tụ bộ giải, độ nhạy t
 | Hạng mục (Annex 5 §3.6.2) | Bằng chứng | Kết quả |
 |---|---|---|
 | Unit test của simulator, bên chấm, lõi thực thi, workbench | `python -m pytest` | 548 test trong 53 file, đạt hết (cả trên clone sạch) |
-| Unit test của planner | `ctest --test-dir build/planner` | 17/17 đạt |
+| Unit test của planner | `ctest --test-dir <build>` | Mọi test của bản build đạt. Gói Quintic có 3 test và gói QP có 4 test |
 | Ca giải tích | `test_steady_state_yaw_rate`: r = v·δ / (L + K·v²) và a_y = v·r | Khớp trong sai số tương đối 1e-3 (r) và 2e-3 (a_y) |
 | Hội tụ bộ giải | Mục 13 | Bậc 4,0 ở tốc độ quay và a_y |
 | Ranh giới giữa các package | `tests/test_import_rules.py` | Đạt |
@@ -534,3 +534,5 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 | 1.5 | 2026-12-01 | Mục 9.11: thêm mô hình vạch cong dần T-3 đến T+0 cho S44 (PP-PR-130) |
 | 1.6 | 2026-12-01 | Mục 9.11: nhiễu của vạch cong dùng luồng riêng; thêm lượt đối chứng của PP-SWR-072 (PP-PR-130) |
 | 1.7 | 2026-12-02 | Mục 9.6: camera báo vạch sơn gần nhất theo hình học, không theo số hiệu làn, để dựng S46 (PP-TS-037) |
+| 1.8 | 2026-12-03 | Ghi nguồn calibration của bên chấm và cách kiểm unit theo bản build. |
+| 1.9 | 2026-12-03 | Mục 5: bên chấm đọc calibration của bản đang chấm theo mã trong `pp_version()` (PP-ADR-023) |
