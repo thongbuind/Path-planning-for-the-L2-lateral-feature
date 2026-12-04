@@ -1,7 +1,27 @@
 cmake_minimum_required(VERSION 3.20)
 project(pp_generator_lab VERSION 0.3.0 LANGUAGES C)
 
-get_filename_component(PP_PLANNER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../planner_old" ABSOLUTE)
+# Pin the lab's non-generator units and contract tests to the last unsplit planner.
+set(PP_LAB_BASELINE_COMMIT e8867b3e319f28c73bc42c44eba22b458ff9902e)
+set(PP_LAB_BASELINE_DIR "${CMAKE_CURRENT_BINARY_DIR}/baseline-${PP_LAB_BASELINE_COMMIT}")
+set(PP_PLANNER_DIR "${PP_LAB_BASELINE_DIR}/planner")
+if(NOT EXISTS "${PP_LAB_BASELINE_DIR}/.complete")
+    find_package(Git REQUIRED)
+    get_filename_component(PP_REPO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+    file(MAKE_DIRECTORY "${PP_LAB_BASELINE_DIR}")
+    set(archive "${PP_LAB_BASELINE_DIR}/source.tar")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" archive --format=tar "--output=${archive}"
+                "${PP_LAB_BASELINE_COMMIT}" planner interfaces/c tests/planner/c tests/interfaces/pp_layout_probe.c
+        WORKING_DIRECTORY "${PP_REPO_DIR}"
+        RESULT_VARIABLE archive_status)
+    if(NOT archive_status STREQUAL "0")
+        message(FATAL_ERROR "Generator lab needs Git history containing ${PP_LAB_BASELINE_COMMIT}")
+    endif()
+    file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${PP_LAB_BASELINE_DIR}")
+    file(REMOVE "${archive}")
+    file(TOUCH "${PP_LAB_BASELINE_DIR}/.complete")
+endif()
 set(PP_T7 "quintic_duration" CACHE STRING "LCC generator for the lab")
 set_property(CACHE PP_T7 PROPERTY STRINGS quintic_duration qp_jerk_admm_mlp_warmstart)
 option(PP_T7_TRAINING "Enable the internal training-data teacher" OFF)

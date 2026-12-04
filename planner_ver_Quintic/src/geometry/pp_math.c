@@ -103,7 +103,7 @@ static void eliminate_below(double m[PP_CUBIC_TERMS][PP_CUBIC_TERMS + 1U], uint3
     }
 }
 
-static void back_substitute(const double m[PP_CUBIC_TERMS][PP_CUBIC_TERMS + 1U],
+static void back_substitute(double m[PP_CUBIC_TERMS][PP_CUBIC_TERMS + 1U],
                             double x[PP_CUBIC_TERMS])
 {
     for (uint32_t k = PP_CUBIC_TERMS; k > 0U; k--) {

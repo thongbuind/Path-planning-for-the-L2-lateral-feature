@@ -952,7 +952,7 @@ static bool gap_opens(const pp_road_measure_t *left, const pp_road_measure_t *ri
     const uint32_t n = (left->n < right->n) ? left->n : right->n;
     const double var_width = (double)cal->sigma_mem0 * (double)cal->sigma_mem0;
     double gap[PP_MAX_TERMS] = {0.0};
-    pp_mat4_t total;
+    pp_mat4_t total = {0};
     double end = 0.0;
     pp_mat4_t inverse;
     for (uint32_t i = 0U; i < n; i++) {
