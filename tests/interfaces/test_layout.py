@@ -1,14 +1,18 @@
 """So sizeof và offsetof của ctypes với probe C từ bản build planner."""
 
 import ctypes
+import os
+from pathlib import Path
 
 import pytest
 
 from adapters.sil import pp_ctypes
 from adapters.sil.sil_planner import library_path
 
-PROBE = library_path("pp_layout_probe")
-pytestmark = pytest.mark.skipif(not PROBE.exists(), reason=f"layout probe not built: {PROBE}")
+PROBE_OVERRIDE = os.environ.get("PP_LAYOUT_PROBE")
+PROBE = Path(PROBE_OVERRIDE).resolve() if PROBE_OVERRIDE else library_path("pp_layout_probe")
+pytestmark = pytest.mark.skipif(not PROBE_OVERRIDE and not PROBE.exists(),
+                                reason=f"layout probe not built: {PROBE}")
 
 STRUCTS = sorted(name[:-1] for name, value in vars(pp_ctypes).items()
                  if name.endswith("C") and isinstance(value, type)

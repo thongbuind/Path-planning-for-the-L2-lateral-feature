@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-ICD` |
-| Phiên bản | 1.14 |
+| Phiên bản | 1.17 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-30 |
+| Cập nhật | 2026-12-04 |
 
 ## 1. Purpose and scope {#icd-scope}
 
@@ -100,7 +100,7 @@ Arbitrator của hệ thống chọn Trajectory của một planner rồi gửi 
 | Lớn hơn MaxDeltaCounter | WRONGSEQUENCE | Bỏ, như mất message; message sau có bước 1 thì dùng lại |
 | Lớn hơn MaxDeltaCounter, khi message đang giữ đã quá timeout | Đồng bộ lại | Dùng: input đã coi như mất, bỏ thêm chỉ làm chậm hồi phục (như MaxDeltaCounter tăng dần của E2E Profile 1, 2) |
 
-- Message pub/sub có `valid = false` bị bỏ như mất message; counter của nó vẫn được theo dõi.
+- Message pub/sub có `valid = false` bị bỏ như mất message; counter của nó vẫn được theo dõi. Riêng LeadTarget, frame đúng thứ tự có `valid = false` báo mất mục tiêu và thu hồi target đang giữ ngay khi nhận (mục 5.9, PP-SWR-176).
 
 **Contract gọi hàm của planner.** Mỗi planner là một thư viện C11 (PP-ADR-013, PP-ADR-016). Bên gọi cấp vùng nhớ trạng thái; planner không cấp phát động, không đọc file, không đọc đồng hồ hệ thống. Hai planner có bốn hàm cùng contract, khác tiền tố: `pp_lcc_` cho LCC planner, `pp_lkaelk_` cho LKA/ELK planner. Hai planner không chia sẻ trạng thái lúc chạy.
 
@@ -122,6 +122,20 @@ Interface được định nghĩa một lần trong `interfaces/schema/` của m
 - Mỗi vạch và mép đường: y(x) = c0 + c1·x + c2·x² + c3·x³, κ ≈ 2·c2, trong đoạn tầm nhìn đã thật sự quan sát.
 - Lane Model báo đúng `status` của từng vạch, không tự dựng vạch làn mình từ vạch làn bên.
 - Tầm nhìn báo riêng cho từng vạch và mép đường, đổi theo từng frame. Planner nhận mọi `view_range_end > view_range_start` và dùng tối đa 126 m; phần xa hơn bỏ qua, không làm input không hợp lệ (PP-SWR-017).
+- Lane Model đảm bảo bốn điều sau cho từng vạch và mép đường có `status` MEASURED (PP-PR-126):
+  - **P1. Chỉ báo phần đã quan sát.** Đầu xa của đoạn báo ra dừng khi vạch ra khỏi FOV hoặc khi vạch quay ngược (x giảm theo chiều dài cung). Không nối thêm đoạn hiện lại phía sau. Đầu gần theo `view_range_start` của camera.
+  - **P2. Chỉ báo phần cubic biểu diễn được.** Nếu y(x) không biểu diễn được vạch, Lane Model cắt `view_range_end` tại đoạn dài nhất mà cubic còn khớp theo P3. Không gửi đa thức sai với `status` MEASURED.
+  - **P3. Báo đúng sai số.** Trong `[view_range_start, view_range_end]`, đa thức lệch khỏi vạch thật không quá 3·σ_c0.
+  - **P4. Không đủ dữ liệu thì báo mất.** Vạch không có phần nào trong FOV, hoặc đoạn còn lại sau khi cắt ngắn hơn độ dài tối thiểu, thì báo `status` LOST, không đoán.
+
+| Giá trị | Mức | Nguồn |
+|---|---|---|
+| FOV ngang | 100° | nhóm tự thống nhất (như camera giao lộ) |
+| σ_c0 | 0,03 m, nên P3 cho phép 0,09 m | nhóm tự thống nhất (mức F01 a) |
+| Độ dài tối thiểu của đoạn bị cắt (P4) | 4 m | nhóm tự thống nhất |
+
+- Planner tin các trường `view_range_*`, `variance`, `confidence` theo đúng giá trị nhận được. Planner không tự phát hiện vạch quay ngược.
+- Simulator mặc định mô phỏng Lane Model đúng P1–P4. Lane Model vi phạm P1–P4 chỉ dùng trong ca lỗi có chủ đích.
 
 | Trường | Kiểu [đơn vị] | Ý nghĩa |
 |---|---|---|
@@ -161,6 +175,7 @@ Interface được định nghĩa một lần trong `interfaces/schema/` của m
 - Planner đọc yaw rate, a_x, a_y (bản đã lọc), góc và tốc độ quay vô lăng, tốc độ xe và chiều chạy. Mô-men tài xế đi tới khối Chức năng ADAS; tốc độ từng bánh, odometer đi tới Ego-motion.
 - ID, vị trí byte và hệ số dưới đây là của simulator. Trên xe thật, lớp nhận đọc DBC của xe và đổi sang cùng đơn vị SI; planner không đổi.
 - Bus 500 kbit/s, khung 8 byte. Tải khoảng 250 khung/s, khoảng 7 % băng thông.
+- Khi `Direction = STANDSTILL` trong khung `ESC_Speed` hợp lệ, tốc độ đo dùng để lập path là 0 m/s, kể cả khi `VehicleSpeed` có số dư lượng tử hóa.
 
 | Khung | Tín hiệu | Chu kỳ |
 |---|---|---|
@@ -219,7 +234,7 @@ Stamp là thời điểm ước lượng.
 |---|---|---|
 | `mode` | uint8 enum { OFF, CRUISE, FOLLOW, CURVE_LIMIT } | Chế độ của khối dọc |
 | `points[31].v` | float32 [m/s] | Tốc độ dự kiến, bước 0,1 s, cùng lưới với Trajectory. Dải 0–182,04 m/s, bằng dải tốc độ của `ESC_Speed` (mục 5.3) |
-| `points[31].a` | float32 [m/s²] | Gia tốc dự kiến. Dải ±32,767 m/s², bằng dải AccelX của `IMU_Data` (mục 5.3) |
+| `points[31].a` | float32 [m/s²] | Gia tốc dự kiến. ±32,767 m/s² là dải kiểm tra dữ liệu theo mã hóa AccelX của `IMU_Data` (mục 5.3) |
 | `target_id` | uint32 | Vật thể đang bám; 0 nếu không có. LCC planner so với `LeadTarget.id` để biết xe trước có là mục tiêu ACC (PP-SWR-170) |
 
 ### 5.8 VehicleConfig {#vehicle-config}
@@ -321,3 +336,6 @@ LCC planner gửi, kể cả khi LKA/ELK planner đang được chọn.
 | 1.11–1.12 | 2026-11-14 | Làm rõ kiểm counter và nhận lại message sau timeout theo AUTOSAR E2E Profile 5 (PP-PR-035, 047). |
 | 1.13 | 2026-11-18 | Hai planner. Mục 3, 4: contract gọi hàm theo từng planner (`pp_lcc_`, `pp_lkaelk_`), arbitrator nhận Trajectory của cả hai. Mục 5: thêm LeadTarget (5.9); ObjectList chỉ cho LCC planner; FunctionRequests đổi tên HWA thành LCC. Mục 6: PathStatus tách thành LccStatus (có `lcc_mode`, `follow_distance`) và InterventionStatus (`active_function` chỉ NONE, LKA, ELK); Trajectory thêm `planner_id`; LateralLimits chỉ từ LCC planner. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24, PP-ADR-016). Ảnh hưởng: PP-SWR-009, 019, 150, 170 đến 178, 180, 181; schema trong `interfaces/schema/` và C API cần sinh lại |
 | 1.14 | 2026-11-30 | Làm rõ cách công bố tầm quan sát khi FOLLOW và lane model vẫn báo tầm nhìn (PP-SWR-018, PP-PR-114) |
+| 1.15 | 2026-12-02 | Mục 5.1: thêm bốn đảm bảo P1–P4 của Lane Model về FOV, đoạn cubic biểu diễn được, sai số và báo mất, kèm mức. Planner tin các trường đó; simulator mặc định mô phỏng đúng P1–P4 (PP-PR-126) |
+| 1.16 | 2026-12-04 | Mục 4: làm rõ ngữ nghĩa xác nhận mất LeadTarget đã có ở PP-SWR-176. Giữ schema và chu kỳ truyền. |
+| 1.17 | 2026-12-04 | Mục 5.3 quy định tốc độ đo khi STANDSTILL (PP-PR-138). Mục 5.7 làm rõ dải kiểm tra gia tốc dọc (PP-PR-140). |

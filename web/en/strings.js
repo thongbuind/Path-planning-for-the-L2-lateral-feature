@@ -97,8 +97,6 @@ window.SPEC_EN = {
   "Xem bảng chi tiết trong tài liệu": "View the detailed table in the document",
   "Không vẽ được sơ đồ: {reason}": "Could not draw the diagram. {reason}",
 
-  "Mentor Report tuần 3": "Week 3 Mentor Report",
-  "Tổng quan dự án từ tài liệu kỹ thuật đến framework, SIL, path planner, kết quả benchmark và các hướng nghiên cứu đang mở.": "Project overview covering the technical documents, framework, SIL, path planner, benchmark results, and open research questions.",
   "Requirement, performance target, ODD, giả định và giới hạn calibration parameter; căn cứ để chấm planner.": "Requirements, performance targets, ODD, assumptions, and calibration parameter limits; the basis for evaluating the planner.",
   "Thành phần, chu kỳ, reference line, arbitration, path HWA, LKA, ELK, fault handling và calibration parameter.": "Components, execution cycle, reference line, arbitration, HWA, LKA, and ELK paths, fault handling, and calibration parameters.",
   "Các quyết định thiết kế, bối cảnh, phương án đã xét và hệ quả.": "Design decisions with their context, alternatives considered, and consequences.",

@@ -233,7 +233,11 @@
   pollFoot();
   window.addEventListener('pp-wasm-status', () => { pollFoot(); });
   setInterval(() => { if (!document.hidden) pollFoot(); }, 5000);
-  WB.catalog().then((cat) => { document.getElementById('wb-ver').textContent = cat.pp.replace(/ calibration.*/, '').replace('commit ', '· '); }).catch(() => {});
+  WB.catalog().then((cat) => {
+    const el = document.getElementById('wb-ver');
+    if (cat.planners && cat.planners.length > 1) el.textContent = cat.planners.map((p) => p.label).join(' + ');
+    else el.textContent = String(cat.pp || '').replace(/ calibration.*/, '').replace('commit ', '· ');
+  }).catch(() => {});
   // Chỉ dispatch route sau khi các mô-đun màn hình đã đăng ký.
   window.addEventListener('load', () => route());
 })();

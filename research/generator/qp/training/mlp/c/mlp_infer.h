@@ -1,4 +1,4 @@
-/* Suy luận MLP 2 lớp ẩn × 32 (ReLU) của luồng C, đối xứng gương: j(x) = (g(x) − g(Mx)) / 2, nên
+/* Suy luận MLP 3 lớp ẩn × 64 (ReLU) của luồng C, đối xứng gương: j(x) = (g(x) − g(Mx)) / 2, nên
  * j(Mx) = −j(x) đúng từng bit (bài toán QP đối xứng khi soi gương, mlp_features.h). Không dùng heap,
  * không có biến toàn cục ngoài weights const của generator, cùng input cho cùng output. Bản numpy tham
  * chiếu: research/generator/qp/training/mlp/model.py (forward). */
@@ -11,14 +11,14 @@
 
 #include "mlp_features.h"
 
-#define MLP_HIDDEN (32U)
-#define MLP_EVEN_IN (MLP_EVEN + MLP_PAIRS)  /* Đầu vào chẵn của lớp 1: 6 đặc trưng chẵn, 4 nửa hiệu của cặp. */
-#define MLP_ODD_IN (MLP_ODD + MLP_PAIRS)  /* Đầu vào lẻ: 14 đặc trưng lẻ, 4 nửa tổng của cặp. */
+#define MLP_HIDDEN (64U)
+#define MLP_EVEN_IN (MLP_EVEN + MLP_PAIRS)  /* Đầu vào chẵn của lớp 1: 13 đặc trưng chẵn, 4 nửa hiệu của cặp. */
+#define MLP_ODD_IN (MLP_ODD + MLP_PAIRS)  /* Đầu vào lẻ: 24 đặc trưng lẻ, 4 nửa tổng của cặp. */
 
 /* Số phép nhân cộng mỗi lần suy luận: chuẩn hóa, lớp 1 (một lần cho cả hai nhánh), lớp 2 (hai nhánh),
- * lớp ra (một lần trên hiệu hai nhánh), nhân thang ra. */
+ * lớp 3 (hai nhánh), lớp ra (một lần trên hiệu hai nhánh), nhân thang ra. */
 #define MLP_OPS (MLP_FEATURES + (MLP_FEATURES * MLP_HIDDEN) + (2U * MLP_HIDDEN * MLP_HIDDEN) \
-                 + (MLP_HIDDEN * MLP_OUTPUTS) + MLP_OUTPUTS)
+                 + (2U * MLP_HIDDEN * MLP_HIDDEN) + (MLP_HIDDEN * MLP_OUTPUTS) + MLP_OUTPUTS)
 
 /* Ngưỡng ngoài miền: |x − mean| > 5 σ của train ở bất kỳ đặc trưng nào. */
 #define MLP_OOD_SIGMA (5.0)
@@ -32,7 +32,9 @@ typedef struct {
     const float *b1;  /* [MLP_HIDDEN] */
     const float *w2;  /* [MLP_HIDDEN][MLP_HIDDEN] */
     const float *b2;  /* [MLP_HIDDEN] */
-    const float *w3;  /* [MLP_OUTPUTS][MLP_HIDDEN]; bias lớp ra triệt tiêu trong phép đối xứng. */
+    const float *w3;  /* [MLP_HIDDEN][MLP_HIDDEN] */
+    const float *b3;  /* [MLP_HIDDEN] */
+    const float *w4;  /* [MLP_OUTPUTS][MLP_HIDDEN]; bias lớp ra triệt tiêu trong phép đối xứng. */
     const float *out_scale;  /* [MLP_OUTPUTS] σ của nhãn jerk [m/s³]. */
 } mlp_model_t;
 

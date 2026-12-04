@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "công trường vạch tạm".
+# Overlapping old and temporary markings shifting 0.5 m every 0.5 s (F27 c), lane noise x 1.5 (F01 b),
+# curvature error +0.0005 1/m (F06 a), object perception noise x 1.5. Fixed code: never renumbered.
+id: G04
+title: Công trường vạch tạm
+hosts: [[S3, d], [S15, e]]
+faults: [[F27, c], [F01, b], [F06, a]]
+sim: {perception_noise_scale: 1.5}

@@ -78,10 +78,14 @@ def load(folder: Path, name: str | None = None) -> dict:
             r["scope"] = _scope(case)
         records[(r["case"], r["seed"])] = r
     lib = manifest["libraries"][0]
+    summary = manifest.get("summary", {})
+    planned_runs = summary.get("planned")
+    if planned_runs is None and not manifest.get("aspects") and "runs" in generation:
+        planned_runs = len(generation["runs"])
     return {"folder": str(folder), "name": name or lib.get("pp_version") or folder.name,
             "pp_version": lib.get("pp_version"), "sha256": lib.get("sha256"), "b0": b0,
             "generation_sha256": manifest.get("generation", {}).get("sha256"),
-            "partial": manifest.get("summary", {}).get("partial", False),
+            "partial": summary.get("partial", False), "planned_runs": planned_runs,
             "cases": cases, "records": records}
 
 
@@ -98,7 +102,9 @@ def check_same_benchmark(planners: list[dict]) -> None:
 
 
 def tier1(p: dict) -> dict:
-    c = conclusion.conclude(list(p["records"].values()), p["b0"])
+    c = conclusion.conclude(list(p["records"].values()), p["b0"], planned_runs=p.get("planned_runs"))
+    if c["errors"] or c["missing_runs"] or not c["runs"]:
+        raise SystemExit(f"{p['folder']}: suite has missing results or evaluator errors and cannot be compared")
     blocker_reqs = sorted({f["requirement"] for f in c["failures"] if f["level"] == severity.BLOCKER})
     rank = {conclusion.NO_BLOCKER: 0, conclusion.NOT_APPROVED: 1, conclusion.BLOCKED: 2}[c["verdict"]]
     return {"verdict": c["verdict"], "rank": rank, "blocker_requirements": blocker_reqs,

@@ -12,7 +12,7 @@ from sim.sensors.line_fit import fit_line, lateral_sigma
 
 KINDS = ("noise", "c0_jump", "lose_line", "fade_line", "c2_error", "c3_error",
          "view_short", "view_flicker", "view_extend", "lose_all", "confidence", "lane_change_late",
-         "adopt_outer", "line_type", "fit_noise")
+         "adopt_outer", "line_type", "fit_noise", "fit_unchecked")
 # Vạch làn mình và vạch ngoài cùng phía mà camera có thể nhận nhầm thành vạch làn mình.
 OUTER_OF_EGO = {1: 0, 2: 3}
 VIEW_LIMIT_KINDS = ("view_short", "view_flicker")
@@ -109,6 +109,11 @@ class LaneFaultInjector:
             for i in fault.lines:
                 limits[i] = fault.value if limits[i] is None else min(limits[i], fault.value)
         return tuple(limits)
+
+    def fit_checked(self, stamp_us: int) -> bool:
+        """Sai khi có lỗi `fit_unchecked`: camera bỏ P1 đến P4 và gửi cubic khớp trên mọi điểm trong tầm nhìn."""
+        t_s = stamp_us * 1e-6
+        return not any(f.kind == "fit_unchecked" and f.active(t_s) for f in self.faults)
 
     def apply(self, message: LaneModel) -> LaneModel:
         t_s = message.header.stamp_us * 1e-6

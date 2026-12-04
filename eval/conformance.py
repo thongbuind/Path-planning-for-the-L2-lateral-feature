@@ -458,6 +458,8 @@ def main() -> None:
     )
     planner_choice.add_argument(parser)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--require-integrable", action="store_true",
+                        help="Exit with failure unless C1, C2 and C3 allow integration")
     parser.add_argument("--record", action="store_true",
                         help="Official run: clean working tree; copy to research/runs")
     args = parser.parse_args()
@@ -491,7 +493,7 @@ def main() -> None:
         dest = provenance.record(manifest, {"conformance.json": path, "conformance.txt": out / "conformance.txt"},
                                  report.splitlines()[0])
         print(f"Recorded: {dest}")
-    if result["blocked"]:
+    if result["blocked"] or (args.require_integrable and not result["integrable"]):
         raise SystemExit(1)
 
 

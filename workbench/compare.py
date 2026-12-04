@@ -72,7 +72,8 @@ def load_suite(suite_id: str) -> dict:
     summary = evidence._read_json(suite / "summary.json") if (suite / "summary.json").is_file() else {}
     runs = evidence._cached(suite / "results.jsonl", _read_suite_runs)
     return {"kind": "suite", "id": suite_id, "target": manifest.get("target"), "finished": manifest.get("finished"),
-            "verdict": digest.get("verdict"), "counts": digest.get("counts"), "runs_total": len(runs),
+            "verdict": digest.get("verdict"), "verdict_passed": digest["verdict_passed"],
+            "counts": digest.get("counts"), "runs_total": len(runs),
             "planned": summary.get("planned"), "scope": "requirement",
             **_environment(manifest), "runs": runs}
 
@@ -94,6 +95,7 @@ def _bundle_record(folder: Path, label: str) -> dict | None:
     bundle = manifest.get("bundle") or {}
     criteria = [c for c in ev.get("criteria") or [] if c.get("applicable")]
     failed = {c["id"] for c in criteria if not c.get("passed")}
+    failed.update(issue["requirement"] for issue in evidence.run_system_issues(folder, ev))
     return _record(failed, set(), bundle.get("case_hash"), bundle.get("behavior_checksum"), criteria, label)
 
 
@@ -107,7 +109,8 @@ def load_campaign(doc: dict, runs_root: Path) -> dict:
                                     if (runs_root / item["run_id"] / "manifest.json").is_file() else {})
     failing = sum(1 for r in runs.values() if r["failed"])
     return {"kind": "campaign", "id": doc["id"], "target": doc.get("name"), "finished": None,
-            "verdict": "Không đạt" if failing else "Đạt", "counts": {"failed_runs": failing},
+            "verdict": "Không đạt" if failing else "Đạt", "verdict_passed": failing == 0,
+            "counts": {"failed_runs": failing},
             "runs_total": len(runs), "planned": len(doc.get("items") or []), "scope": "all",
             **_environment(manifest), "runs": runs}
 
@@ -195,8 +198,8 @@ def compare(base: dict, cand: dict) -> dict:
 
 
 def _meta(side: dict) -> dict:
-    return {k: side[k] for k in ("kind", "id", "target", "finished", "verdict", "counts", "runs_total", "planned",
-                                 "commit", "dirty", "libraries")}
+    return {k: side[k] for k in ("kind", "id", "target", "finished", "verdict", "verdict_passed",
+                                 "counts", "runs_total", "planned", "commit", "dirty", "libraries")}
 
 
 def parse_ref(text: str) -> tuple[str, str]:

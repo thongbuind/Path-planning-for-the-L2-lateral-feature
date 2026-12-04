@@ -75,9 +75,9 @@ class LeadSelector:
         self.half = vehicle_width / 2
         self.front = wheelbase / 2 + EGO_LENGTH_M / 2
         self._moving: set[int] = set()
-        self._target: int | None = None
+        self._target: Lead | None = None
+        self._target_us = 0
         self._outside_since: int | None = None
-        self._no_objects_since: int | None = None
         self._missing_since: int | None = None
 
     @staticmethod
@@ -98,67 +98,73 @@ class LeadSelector:
 
     @property
     def target_id(self) -> int | None:
+        return self._target.id if self._target is not None else None
+
+    def _observe(self, lead: Lead | None, now_us: int) -> Lead | None:
+        if lead is None or lead.id != self.target_id:
+            self._outside_since = None
+        self._target, self._target_us = lead, now_us
+        self._missing_since = None
+        return lead
+
+    def _coast(self, now_us: int, v: float) -> Lead | None:
+        lead = self._target
+        if lead is None:
+            return None
+        if self._missing_since is None:
+            self._missing_since = now_us
+        dt = (now_us - self._target_us) * 1e-6
+        gap = lead.gap + (lead.speed - v) * dt
+        if gap <= 0.0 or now_us - self._missing_since > KEEP_S * 1e6:
+            return self._observe(None, now_us)
+        self._target, self._target_us = Lead(gap, lead.speed, lead.id), now_us
         return self._target
 
     def update(self, now_us: int, objects: ObjectList | None, trajectory: Trajectory | None,
                lane: LaneModel | None, v: float) -> Lead | None:
         if objects is None:
-            # Một khung ObjectList trễ không làm mất mục tiêu; mất quá KEEP_S mới bỏ (PP-PR-083).
-            if self._no_objects_since is None:
-                self._no_objects_since = now_us
-            if now_us - self._no_objects_since > KEEP_S * 1e6:
-                self._target = None
-            return None
-        self._no_objects_since = None
+            return self._coast(now_us, v)
+        target_id = self.target_id
+        target_seen = False
         path = ([(p.pose.x, p.pose.y) for p in trajectory.points] if trajectory is not None else [])
         age = max(0.0, (now_us - objects.header.stamp_us) * 1e-6)
         best, chosen = None, None
         for obj in objects.objects[:objects.num_objects]:
-            if obj.vx > 0 and hypot(obj.vx, obj.vy) >= MOVING_MPS:
-                self._moving.add(obj.id)
-            if obj.id not in self._moving or obj.vx <= 0:
-                continue
+            is_target = obj.id == target_id
+            target_seen |= is_target
             # Xe đang cắt ngang rõ rệt (giao lộ) không thành mục tiêu mới, kể cả khi nhiễu từng đánh dấu
             # nó "đang tiến" ở khung trước. Mục tiêu hiện có giữ luật giữ và bỏ cũ.
-            if obj.id != self._target and abs(obj.vy) >= MOVING_MPS and abs(obj.vy) > obj.vx:
+            if not is_target and abs(obj.vy) >= MOVING_MPS and abs(obj.vy) > obj.vx:
                 continue
-            x = obj.x + (obj.vx - v) * age
+            if obj.vx > 0 and hypot(obj.vx, obj.vy) >= MOVING_MPS:
+                self._moving.add(obj.id)
+            if obj.id not in self._moving or obj.vx <= -MOVING_MPS:
+                continue
+            speed = max(0.0, obj.vx)
+            x = obj.x + (speed - v) * age
             y = obj.y + obj.vy * age
             gap = x - obj.length / 2 - self.front
             if gap <= 0:
                 continue
             inside = min(self._offset(obj, x, y, path, lane),
-                         self._offset(obj, x + (obj.vx - v) * LOOK_AHEAD_S, y + obj.vy * LOOK_AHEAD_S, path, lane))
-            lead = Lead(gap, obj.vx, obj.id)
-            if obj.id == self._target:
+                         self._offset(obj, x + (speed - v) * LOOK_AHEAD_S, y + obj.vy * LOOK_AHEAD_S, path, lane))
+            lead = Lead(gap, speed, obj.id)
+            if is_target:
                 chosen = (inside, lead)
-            if inside < self.half + CORRIDOR_MARGIN_M and (best is None or gap < best[1].gap):
-                best = (obj.id, lead)
+            if inside < self.half + CORRIDOR_MARGIN_M and (best is None or gap < best.gap):
+                best = lead
         if chosen is not None:
-            self._missing_since = None
-        if chosen is not None and self._target is not None:
             if chosen[0] < self.half + CORRIDOR_MARGIN_M + KEEP_MARGIN_M:
                 self._outside_since = None
             elif self._outside_since is None:
                 self._outside_since = now_us
             if self._outside_since is None or now_us - self._outside_since <= KEEP_S * 1e6:
-                if best is None or chosen[1].gap <= best[1].gap:
-                    return chosen[1]
-        elif self._target is not None and chosen is None:
-            # Cảm biến bỏ sót mục tiêu vài khung: giữ track tới KEEP_S nếu không có ứng viên khác,
-            # như bộ track của ACC thật (PP-PR-083).
-            if self._missing_since is None:
-                self._missing_since = now_us
-            if best is None and now_us - self._missing_since <= KEEP_S * 1e6:
-                return None
-            self._target = None
-            self._missing_since = None
-        if best is None:
-            self._target = None
-            return None
-        if best[0] != self._target:
-            self._target, self._outside_since = best[0], None
-        return best[1]
+                if best is None or chosen[1].gap <= best.gap:
+                    return self._observe(chosen[1], now_us)
+        elif best is None and not target_seen:
+            # Khung sót mục tiêu và ObjectList trễ dùng chung cửa sổ giữ track (PP-PR-083).
+            return self._coast(now_us, v)
+        return self._observe(best, now_us)
 
 
 @dataclass

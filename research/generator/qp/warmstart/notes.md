@@ -59,6 +59,26 @@ Tổng 17 lần quick bench cho generator này (giới hạn 20).
 
 ## Vấn đề còn mở
 
-- Ở K ≤ 25, rho chỉ đổi theo lịch của qp.c; ADMM với y cũ và x mới cần cả hai đều mới (ví dụ dự đoán thêm y) mới có hy
-  vọng. Ngoài phạm vi đã giao.
-- Bản dịch K = 75 của luồng A chưa chạy lại sau 28c4995.
+- Ở trạng thái ổn định, nghiệm `mlp_hybrid` dùng `pp_qp_prefer_seed` giữ warm start dịch + đối ngẫu `y` khi điểm `J(x_shift) ≤ J(x_mlp)` và chuyển sang `MLP + slack nhất quán` khi khởi động lạnh, nhảy `d_target` (> 0,05 m), đổi mode hoặc khi `J(x_mlp) < J(x_shift)`.
+
+## Kết quả Giai đoạn 2 (Model vòng 2 + QP v4, 2026-12-02)
+
+### So sánh A/B tại `qp_iters = 10` (Tier 1, `n = 44`, `telem = True`, 35 509 chu kỳ)
+
+| Chế độ | Fails (vs Quintic 8) | Fallback OOD | Primal max_all | p99_ms (med) |
+|---|---|---|---|---|
+| `m0_no_mlp` | 4/44 | 0,00 % | 9,99e-01 | 1,413 ms |
+| `m1_shift_only` | 4/44 | 0,00 % | 9,99e-01 | 1,400 ms |
+| `m2_mlp_pure_keep_y` (Phương án A) | 5/44 (lỗi mới `S44-c`) | 0,00 % | 1,08e+00 | 1,364 ms |
+| `m3_mlp_pure_reset_y` (Phương án A) | 5/44 (lỗi mới `S44-c`) | 0,00 % | 9,33e-01 | 1,350 ms |
+| **`m4_mlp_hybrid` (Phương án B, chốt)** | **4/44 (0 lỗi mới)** | **0,00 %** | **2,88e-01** | **1,465 ms** |
+
+### Quét `qp_iters` với `mlp_hybrid` & Lý do chốt `qp_iters = 50`
+
+- Trên Tier 1 (`n=44`): `K = 15, 25, 35, 50, 75` đều đạt `fails = 4/44`; `K = 25` trên Tier 2 (`n=92`) đạt `fails = 2/92`.
+- Tuy nhiên `lab_test_qp` (`test_curve_beyond_limit_assists_at_the_limit`) kiểm tra `pp_generate_qp` khởi động lạnh (fallback khi ngoài miền) cần `qp_iters ≥ 50` để đạt biên `a_y ± 1e-2` không dùng MLP.
+- Chốt **`qp_iters = 50`** (giảm 3× từ 150 vòng, 20× từ 1000 vòng); đối chiếu với `quintic_duration` nâng cấp trên cùng commit `e8867b3-dirty` (28 ca parity 0/12 400 lệch):
+  - **Tier 1 (`n=44`)**: `fails = 4/44` (vs Quintic mới `5/44`, sửa `S14e`/`S44-p`/`S36-c`), `compute_p99 med = 1,066 ms` (vs Quintic mới `1,175 ms`, `qp_1000` `7,917 ms`).
+  - **Tier 2 (`n=92`)**: `fails = 2/92` (vs Quintic mới `4/92`, 0 lỗi mới, sửa `S14e` ×2), `compute_p99 med = 1,109 ms` (vs Quintic mới `2,175 ms`, `qp_1000` `4,564 ms`).
+  - **Tier 3 (`n=303`)**: `fails = 18/303` (vs Quintic mới `17/303`; Quintic mới đã sửa các ca `S43-*` `051` so với mức `23` cũ), QP thắng phần lớn chỉ số êm/liên tục (`068` +88,9 %, `069` +95,8 %, `004` steer +93,5 %, `003` +89,5 %, `102` +68,3 %), `compute_p99 med = 1,117 ms` (vs Quintic mới `2,295 ms`, `qp_1000` `5,636 ms`).
+  - Cổng kiểm: `ctest` 22/22 (`qp_jerk_admm_mlp_warmstart`), 21/21 (`teacher`), 20/20 (`quintic_duration`), `pytest` 33/33, `conformance` Đạt C1/C2, Tích hợp được.

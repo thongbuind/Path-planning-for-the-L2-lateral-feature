@@ -41,7 +41,8 @@ def test_manifest_hashes_benchmark_inputs():
     m = provenance.make("run", "S1a")
     assert m["run_id"].startswith(tuple("0123456789")) and "-run-S1a-" in m["run_id"]
     assert "benchmark/suites/M1.yaml" in m["inputs"]
-    assert "planner/calibration/calibration.yaml" in m["inputs"]
+    assert "planner_ver_Quintic/calibration/calibration.yaml" in m["inputs"]
+    assert "planner_ver_QP/calibration/calibration.yaml" in m["inputs"]
 
 
 def test_study_variants_become_build_sets():

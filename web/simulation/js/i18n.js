@@ -44,7 +44,10 @@
     'a_y xe, lọc R79':'Vehicle a_y, R79-filtered', 'mép làn':'lane boundary', 'chu kỳ 25 ms':'25 ms cycle',
     'Chức năng':'Function', 'Lỗi đang tiêm':'Active injected faults', 'Giới hạn':'Limit', 'Thời điểm':'Time',
     'Lệch tâm (cm)':'Lane offset (cm)', 'DLC nhỏ nhất (cm)':'Minimum DLC (cm)', 'a_y lọc (m/s²)':'Filtered a_y (m/s²)',
-    'Vô lăng (°)':'Steering wheel (°)', 'Thời gian tính (ms)':'Computation time (ms)', 'Không có chức năng':'No active function'
+    'Vô lăng (°)':'Steering wheel (°)', 'Thời gian tính (ms)':'Computation time (ms)', 'Không có chức năng':'No active function',
+    'Hợp lệ':'Valid', 'Không hợp lệ':'Invalid', 'Cả hai đều đạt tiêu chí':'Both planners passed all criteria',
+    'Bấm để neo camera theo xe Quintic':'Click to anchor camera to Quintic vehicle',
+    'Bấm để neo camera theo xe QP (MLP)':'Click to anchor camera to QP (MLP) vehicle'
   };
   function translate(value) {
     const trimmed = value.trim();

@@ -59,6 +59,19 @@ def test_aspect_verdict_from_failure_levels(tmp_path):
     assert report_html.aspect_stats([_record("c1", ["B1"])])["verdict"] == conclusion.NO_BLOCKER
 
 
+def test_overview_and_aspect_do_not_pass_an_evaluator_error(tmp_path):
+    case = _case("bad", "S1")
+    error = {"case": "bad", "seed": 1, "aspects": ["B1"], "labels": {}, "error": "UnknownCalibration"}
+    folder = tmp_path / "suite"
+    _suite(folder, [error], [case], b0=False)
+    html = report_html.write(folder).read_text(encoding="utf-8")
+    overview = html.split('<section class="page" id="overview">', 1)[1].split("</section>", 1)[0]
+    b1 = html.split('<section class="page" id="B1">', 1)[1].split("</section>", 1)[0]
+    assert "<b>0 / 1</b>" in overview
+    assert "KHÔNG KẾT LUẬN ĐƯỢC" in overview and "KHÔNG KẾT LUẬN ĐƯỢC" in b1
+    assert 'Tình huống thành công toàn bộ</div><div class="v">0 / 1</div>' in b1
+
+
 def test_overview_shows_passing_runs_over_executed_runs(tmp_path):
     folder = tmp_path / "s"
     passed = _record("passed", ["B1", "B5"], failed=["PP-SWR-051"])

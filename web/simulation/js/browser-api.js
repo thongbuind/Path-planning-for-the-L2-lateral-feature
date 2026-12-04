@@ -101,18 +101,22 @@
     rec.subscribers.clear();
   }
 
-  function summarizeEvaluation(ev) {
+  function summarizeEvaluation(ev, qp) {
     if (!ev) return { verdict: null, passed: 0, applicable: 0, first_fail: null };
     const app = (ev.criteria || []).filter((c) => c.applicable);
     const fail = app.filter((c) => !c.passed);
     let verdict = 'not_judged';
-    if (ev.passed === true) verdict = 'pass';
+    const system = [...(ev.system || []), ...(qp?.system || [])].sort((a, b) =>
+      (a.first_fail_s ?? Infinity) - (b.first_fail_s ?? Infinity));
+    if (system.length) verdict = 'fail';
+    else if (ev.passed === true) verdict = 'pass';
     else if (ev.passed === false) verdict = 'fail';
     return {
       verdict,
       passed: app.length - fail.length,
       applicable: app.length,
       first_fail: fail[0] ? fail[0].id : null,
+      system_fail: system[0]?.requirement ?? null,
     };
   }
 
@@ -120,15 +124,17 @@
     rec.state = state;
     rec.ended = Date.now() / 1000;
     rec.evaluation = summary.evaluation;
+    rec.evaluation_qp = summary.evaluation_qp;
     rec.case_hash = summary.case_hash;
     rec.behavior_checksum = summary.behavior_checksum;
     rec.recipe = summary.recipe;
     rec.pp_version = summary.pp_version;
-    const sum = summarizeEvaluation(summary.evaluation);
+    const sum = summarizeEvaluation(rec.evaluation, rec.evaluation_qp);
     rec.verdict = sum.verdict;
     rec.passed = sum.passed;
     rec.applicable = sum.applicable;
     rec.first_fail = sum.first_fail;
+    rec.system_fail = sum.system_fail;
     pushEvent(rec, { type: 'state', state: 'COMPLETED' });
     closeSubscribers(rec);
   }
@@ -230,6 +236,7 @@
       passed: r.passed,
       applicable: r.applicable,
       first_fail: r.first_fail,
+      system_fail: r.system_fail ?? null,
       failure: r.failure,
       message: r.message,
     };
@@ -253,6 +260,7 @@
         label: r.label,
       },
       evaluation: r.evaluation,
+      evaluation_qp: r.evaluation_qp,
       manifest: {
         bundle: {
           case_hash: r.case_hash,

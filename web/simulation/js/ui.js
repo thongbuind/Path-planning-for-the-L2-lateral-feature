@@ -33,7 +33,14 @@
   const R = {};
   const TRIG = { lka_active: 'LKA can thiệp', elk_active: 'ELK can thiệp', intervention_active: 'LKA hoặc ELK can thiệp', lcc_follow: 'LCC vào FOLLOW' };
   const curScen = () => (S.playback && !S.playCfg ? null : S.cat.scenarios.find((x) => x.id === S.sel.scen));
-  const resText = (res) => (res.passed ? 'Đạt' : res.judged === false ? 'Không được chấm' : 'Không đạt');
+  const plannerResText = (res) => (res.passed ? 'Đạt' : res.judged === false ? 'Không được chấm' : 'Không đạt');
+  const systemFailed = (res) => Boolean(res?.system?.length);
+  const resText = (res) => (systemFailed(res) ? 'Hệ thống trượt' : plannerResText(res));
+  const dualResText = (d) => {
+    if (!d || !d.res) return '—';
+    if (!d.res_qp) return resText(d.res);
+    return `Q: ${resText(d.res)} | QP: ${resText(d.res_qp)}`;
+  };
 
   const apiFetch = (path, opts) => (window.PP_FETCH_API ? window.PP_FETCH_API(path, opts) : fetch('api/' + path, opts));
   const post = (path, body) => apiFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).catch(() => null);
@@ -146,7 +153,7 @@
   };
   const scenarioVariantNames = {
     S3: { a:'Xe tải rộng 2,5 m · chậm hơn 5 m/s', b:'Xe tải chậm hơn 2 m/s', c:'Xe tải chậm hơn 10 m/s', d:'Xe tải chậm hơn 5 m/s · cách vạch 0,1 m', e:'Xe tải chậm hơn 5 m/s · lấn vạch 0,3 m' },
-    S44: { a:'Perception sạch', b:'Nhánh ngang nhiễu hơn', c:'Perception suy giảm', d:'Có vạch dẫn qua giao lộ', e:'Tầm nhìn ngắn, mất mọi biên', f:'Vạch trái cong ở dải phân cách', g:'Vạch phải cong theo bó vỉa', h:'Như f, vạch cong giảm confidence', i:'Xe trước đi thẳng', j:'Xe trước rẽ trái', k:'Xe trước rẽ phải', l:'Xe trước chờ đèn đỏ', m:'Xe ngược chiều rẽ trái', n:'Xe cắt ngang hai phía', o:'Xe rẽ phải nhập làn ra', p:'Xe tải và xe máy chạy cạnh', q:'Người đi bộ và xe đạp sang đường', r:'Đèn đổi màu khi xe ở trong giao lộ', s:'Tài xế can thiệp trong giao lộ' },
+    S44: { b:'Vạch thẳng, nhánh ngang nhiễu hơn', f:'Vạch trái cong ở đầu dải phân cách', g:'Vạch phải cong theo bó vỉa', t:'Đối chứng: vạch thẳng rồi mất hết', u:'Vạch trái cong dần, vạch phải còn suốt ngã tư', v:'Vạch trái cong dần rồi mất hết vạch', w:'Vạch phải cong dần rồi mất hết vạch', x:'Như v, vạch phải chập chờn' },
     S42: { a:'Làn trái kết thúc sau 110 m · 72 km/h', b:'Làn trái kết thúc sau 60 m · 72 km/h', c:'Làn trái kết thúc sau 110 m · 90 km/h', d:'Làn đích bị tắc · giảm tốc và dừng trước đoạn thu hẹp', e:'Có xe chạy nhanh áp sát từ sau trên làn đích', f:'Xe từ làn thứ ba chen vào làn đích khi xe mình chuẩn bị nhập' }
   };
   const scenarioFallback = { S25:'LCC vượt xe máy trên dải bên phải của hành lang hỗn hợp', S26:'Xe con nhập từ phải khi làn bên thu về 0', S27:'Xe dẫn rời làn để lộ xe con trong đoạn mất vạch', S28:'LKA trôi ra ngoài cua thứ nhất qua điểm đổi chiều cong' };
@@ -176,12 +183,12 @@
       bySid.get(s.sid).push(s);
     });
     const list = $('m-scen');
-    const dotCls = { LCC: 'hwa', LKA: 'lka', ELK: 'elk', 'LKA+ELK': 'mix' };
+    const fnBadge = { LCC: 'LCC', LKA: 'LKA', ELK: 'ELK', 'LKA+ELK': 'L+E' };
     bySid.forEach((variants, sid) => {
       const base = variants.find((s) => s.v === 'a') || variants[0];
       const id = 'scen-options-' + sid;
       const trigger = h('button', { class: 'srow', type: 'button', 'aria-controls': id, 'aria-expanded': 'false' },
-        h('i', { class: 'dot ' + (dotCls[base.fn] || ''), 'aria-hidden': 'true' }),
+        h('span', { class: 'fn-tag', 'data-fn': base.fn, text: fnBadge[base.fn] || '—', 'aria-hidden': 'true' }),
         h('span', { class: 'code', text: sid }), h('span', { class: 'desc', text: document.documentElement.lang === 'vi' ? (scenarioGroupNames[sid] || PP.vn(base.desc)) : PP.vn(base.desc) }));
       const panel = h('section', { class: 'scen-options', id, popover: 'manual', 'aria-labelledby': id + '-title' },
         h('h3', { id: id + '-title' }, h('b', { text: sid }), h('span', { text: document.documentElement.lang === 'vi' ? (scenarioGroupNames[sid] || 'Biến thể') : 'Variants' })));
@@ -306,8 +313,13 @@
     $('acc').addEventListener('change', (e) => { S.sel.acc = e.target.value; const select = document.querySelector('.acc-control'); if (select && S.d) select.value = S.sel.acc || S.d.acc; syncUrl(); });
 
     $('foot').textContent = '';
-    $('foot').appendChild(h('div', { text: 'Planner thật (libpp_planner) chạy trong simulator SIL của repo, mỗi lần bấm Chạy. ' + cat.pp.replace('pp_planner ', 'Bản ').split(' calibration')[0] + '.' }));
-    $('ver').textContent = cat.pp.replace(/ calibration.*/, '').replace('commit ', '· ');
+    const verSummary = (cat.planners && cat.planners.length > 1)
+      ? cat.planners.map((p) => p.label + ' (' + String(p.version || '').split(' calibration')[0] + ')').join(' · ')
+      : String(cat.pp || '').split(' calibration')[0];
+    $('foot').appendChild(h('div', { text: 'Hai planner C11 (Quintic & QP MLP warmstart) chạy song song trong simulator SIL mỗi lần bấm Chạy. ' + verSummary + '.' }));
+    $('ver').textContent = (cat.planners && cat.planners.length > 1)
+      ? cat.planners.map((p) => p.label).join(' + ')
+      : String(cat.pp || '').replace(/ calibration.*/, '').replace('commit ', '· ');
   }
 
   function filterScen() {
@@ -323,11 +335,16 @@
     $('n-scen').textContent = n + ' / ' + scenarioGroups.size;
   }
 
+  function comboEnv(c) {
+    const sim = c.sim || {};
+    return { mu: (sim.road_mu ?? 1) < 1, cam: (sim.camera_latency_ms ?? 100) !== 100, noise: (sim.perception_noise_scale ?? 1) > 1 };
+  }
+
   function applyCombo(c) {
     S.sel.faults = {};
     c.faults.forEach(([id, l]) => { S.sel.faults[id] = l; });
-    const sim = c.sim || {};
-    S.sel.env = { mu: (sim.road_mu ?? 1) < 1, cam: (sim.camera_latency_ms ?? 100) !== 100, noise: (sim.perception_noise_scale ?? 1) > 1 };
+    S.sel.trigger = '';
+    S.sel.env = comboEnv(c);
     if (!c.hosts.some(([a, b]) => a + '/' + b === S.sel.scen)) S.sel.scen = c.hosts[0][0] + '/' + c.hosts[0][1];
     syncMenu(true);
   }
@@ -357,7 +374,11 @@
     $('trigger').value = S.sel.trigger;
     $('seed').value = S.sel.seed;
     $('acc').value = S.sel.acc;
-    const combo = S.cat.combos.find((c) => c.faults.length === Object.keys(S.sel.faults).length && c.faults.every(([a, b]) => S.sel.faults[a] === b));
+    const combo = !S.sel.trigger && S.cat.combos.find((c) => {
+      if (c.faults.length !== Object.keys(S.sel.faults).length || !c.faults.every(([a, b]) => S.sel.faults[a] === b)) return false;
+      const env = comboEnv(c);
+      return env.mu === S.sel.env.mu && env.cam === S.sel.env.cam && env.noise === S.sel.env.noise;
+    });
     document.querySelectorAll('#m-combo .combo:not(.ghost)').forEach((b, i) => b.classList.toggle('on', !!combo && S.cat.combos[i] === combo));
     $('trigger').closest('label').hidden = !nf;
     if (!S.playback) syncUrl();
@@ -495,16 +516,28 @@
       running: () => `Đang chạy · ${PP.f(t, 1)} / ${PP.f(d.dur, 0)} s · ${S.rate ? PP.vn(S.rate) + '×' : 'tối đa'}`,
       paused: () => `Tạm dừng ở ${PP.f(S.review != null ? d.t[S.review] : t, 1)} s`,
       finishing: () => 'Đang chấm kết quả…',
-      done: () => (S.playback ? 'Phát lại · ' : 'Xong · ') + resText(d.res),
+      done: () => (S.playback ? 'Phát lại · ' : 'Xong · ') + dualResText(d),
       stopped: () => `Đã dừng ở ${PP.f(t, 1)} s`,
       error: () => S.err,
     }[S.phase]();
     if (el.lastChild.textContent !== txt) el.lastChild.textContent = txt;
   }
 
-  function newData(m) {
+  function newStream() {
     return {
-      name: m.name, desc: m.desc, dur: m.dur, dt: m.dt, seed: m.seed, pp: m.pp, veh: m.veh, road: m.road,
+      ego: { x: [], y: [], yaw: [] }, v: [], ay: [], ayf: [], whl: [], off: [], dl: [], dr: [],
+      steeringAngle: [], steeringSystemShare: [], fn: [], lk: [], el: [],
+      pv: [], tv: [], lim: [], nar: [], vmax: [], dist: [], hor: [], cms: [], traj: [],
+      ch: [], alt: [], merge: [], lcc: [], ka: [], cl: [], ck: [],
+      pre: { off: [], dlc: [], ay: [], cms: [] }, run: { mo: 0, md: Infinity, ma: 0, mc: 0 },
+    };
+  }
+
+  function newData(m) {
+    const dual = Array.isArray(m.planners) && m.planners.length > 1;
+    return {
+      name: m.name, desc: m.desc, dur: m.dur, dt: m.dt, seed: m.seed, pp: m.pp, planners: m.planners || [],
+      veh: m.veh, road: m.road,
       tr: { dims: m.tr.dims, kinds: m.tr.kinds, pos: [] }, jn: m.jn || null, sg: [], sgk: [], raw: [], rawk: [], faults: m.faults.map((f) => Object.assign({}, f, { t0: null, t1: null })),
       conds: m.conds, env: m.env, acc: m.acc, trigger: m.trigger,
       n: 0, t: [], ego: { x: [], y: [], yaw: [] }, v: [], ay: [], ayf: [], whl: [], off: [], dl: [], dr: [], fn: [], lk: [], el: [],
@@ -512,23 +545,38 @@
       pv: [], tv: [], lim: [], nar: [], vmax: [], dist: [], hor: [], cms: [], view: [], age: [], rq: [], tlc: [], ovr: [], traj: [], fa: [], lm: [], lmk: [],
       ch: [], alt: [], merge: [], lcc: [], ka: [], lead: [], cl: [], ck: [],
       enums: { phase: ['NONE'], rq: ['OFF'] }, pre: { off: [], dlc: [], ay: [], cms: [] }, run: { mo: 0, md: Infinity, ma: 0, mc: 0 },
-      res: null, lim_ay: null,
+      qp: dual ? newStream() : null,
+      res: null, lim_ay: null, res_qp: null, lim_ay_qp: null,
     };
   }
   const idx = (list, v) => { let i = list.indexOf(v); if (i < 0) { list.push(v); i = list.length - 1; } return i; };
 
+  function pushStream(s, src, enums, sr) {
+    s.ego.x.push(src.x); s.ego.y.push(src.y); s.ego.yaw.push(src.yaw);
+    s.v.push(src.v); s.ay.push(src.ay); s.ayf.push(src.ayf); s.whl.push(src.whl); s.off.push(src.off); s.dl.push(src.dl); s.dr.push(src.dr);
+    s.steeringAngle.push(src.steering_angle ?? src.whl * sr);
+    s.steeringSystemShare.push(src.steering_system_share);
+    s.fn.push(Math.max(0, PP.FN.indexOf(src.fn === 'LANE_MERGE' ? 'LCC' : src.fn)));
+    s.lk.push(idx(enums.phase, src.lk)); s.el.push(idx(enums.phase, src.el));
+    s.pv.push(src.pv); s.tv.push(src.tv); s.lim.push(src.lim); s.nar.push(src.nar); s.vmax.push(src.vmax); s.dist.push(src.dist);
+    s.hor.push(src.hor); s.cms.push(src.cms);
+    for (const v of src.traj) s.traj.push(v);
+    s.merge.push(src.merge ?? null);
+    s.ch.push(src.ch ?? null); s.alt.push(src.alt ?? null); s.lcc.push(src.lcc ?? null); s.ka.push(src.ka ?? null);
+    s.cl.push(src.cl ?? null); s.ck.push(src.ck ?? null);
+    const r = s.run;
+    r.mo = Math.max(r.mo, Math.abs(src.off)); r.md = Math.min(r.md, src.dl, src.dr); r.ma = Math.max(r.ma, Math.abs(src.ayf)); r.mc = Math.max(r.mc, src.cms);
+    s.pre.off.push(r.mo * 100); s.pre.dlc.push(r.md * 100); s.pre.ay.push(r.ma); s.pre.cms.push(r.mc);
+  }
+
   function pushFrame(m) {
     const d = S.d;
-    d.t.push(m.t); d.ego.x.push(m.x); d.ego.y.push(m.y); d.ego.yaw.push(m.yaw);
-    d.v.push(m.v); d.ay.push(m.ay); d.ayf.push(m.ayf); d.whl.push(m.whl); d.off.push(m.off); d.dl.push(m.dl); d.dr.push(m.dr);
-    d.steeringAngle.push(m.steering_angle ?? m.whl * (d.veh.sr || 15));
-    d.steeringSystemShare.push(m.steering_system_share);
-    d.fn.push(Math.max(0, PP.FN.indexOf(m.fn === 'LANE_MERGE' ? 'LCC' : m.fn))); d.lk.push(idx(d.enums.phase, m.lk)); d.el.push(idx(d.enums.phase, m.el));
-    d.pv.push(m.pv); d.tv.push(m.tv); d.lim.push(m.lim); d.nar.push(m.nar); d.vmax.push(m.vmax); d.dist.push(m.dist);
-    d.hor.push(m.hor); d.cms.push(m.cms); d.view.push(m.view); d.age.push(m.age);
+    const sr = d.veh.sr || 15;
+    d.t.push(m.t);
+    pushStream(d, m, d.enums, sr);
+    d.view.push(m.view); d.age.push(m.age);
     m.rq.forEach((r) => d.rq.push(idx(d.enums.rq, r)));
     d.tlc.push(m.tlc[0], m.tlc[1]); d.ovr.push(m.ovr);
-    for (const v of m.traj) d.traj.push(v);
     for (const v of m.tr) d.tr.pos.push(v);
     for (const v of m.fa) d.fa.push(v);
     if (m.lm) d.lm.push(m.lm);          // Dùng lại lane model của frame camera mới nhất khi planner chạy nhanh hơn camera.
@@ -537,12 +585,11 @@
     d.rawk.push(d.raw.length - 1);
     if (m.sg) d.sg.push(m.sg);
     d.sgk.push(d.sg.length - 1);
-    d.merge.push(m.merge ?? null);
-    d.ch.push(m.ch ?? null); d.alt.push(m.alt ?? null); d.lcc.push(m.lcc ?? null); d.ka.push(m.ka ?? null);
-    d.lead.push(m.lead ?? null); d.cl.push(m.cl ?? null); d.ck.push(m.ck ?? null);
-    const r = d.run;
-    r.mo = Math.max(r.mo, Math.abs(m.off)); r.md = Math.min(r.md, m.dl, m.dr); r.ma = Math.max(r.ma, Math.abs(m.ayf)); r.mc = Math.max(r.mc, m.cms);
-    d.pre.off.push(r.mo * 100); d.pre.dlc.push(r.md * 100); d.pre.ay.push(r.ma); d.pre.cms.push(r.mc);
+    d.lead.push(m.lead ?? null);
+    if (m.qp) {
+      if (!d.qp) d.qp = newStream();
+      pushStream(d.qp, m.qp, d.enums, sr);
+    }
     d.n++;
     if (d.n === 1) $('screen').classList.remove('idle');
     PP.charts.push(d.n - 1);
@@ -592,6 +639,7 @@
     if (id !== S.runId) return;
     if (m.type === 'init') {
       const d = (S.d = newData(m));
+      PP.sceneState.focus = 'quintic';
       PP.scene.setCase(d);
       PP.charts.init(d);
       buildPanel(d);
@@ -608,8 +656,10 @@
     } else if (m.type === 'done') {
       const d = S.d;
       d.res = m.res; d.lim_ay = m.lim_ay;
+      d.res_qp = m.res_qp || null; d.lim_ay_qp = m.lim_ay_qp || null;
       if (document.documentElement.lang === 'en') {
-        [...d.res.criteria, ...d.res.targets].forEach((item) => { item.metric = window.PP_METRICS_EN[item.metric] || item.metric; });
+        [...(d.res.criteria || []), ...(d.res.targets || []), ...(d.res_qp?.criteria || []), ...(d.res_qp?.targets || [])]
+          .forEach((item) => { item.metric = window.PP_METRICS_EN[item.metric] || item.metric; });
       }
       PP.charts.finish();
       buildResultsFinal(d);
@@ -803,6 +853,20 @@
     return h('div', {}, h('dt', { text: label }), dd);
   }));
 
+  const kvDual = (rows, showCols) => h('dl', { class: 'kv dual' },
+    showCols ? h('div', {}, h('span', { class: 'alg-col', text: '' }),
+      h('span', { class: 'alg-col quintic' }, h('i', { class: 'dot quintic' }), 'Q'),
+      h('span', { class: 'alg-col qp' }, h('i', { class: 'dot qp' }), 'QP')) : null,
+    rows.map(([k, label, unit]) => {
+      const ddQ = h('dd', { 'data-k': k, class: 'val-q' }, h('span', { class: 'v' }), unit ? h('small', { text: unit }) : null);
+      const ddQp = h('dd', { 'data-k': k + '_qp', class: 'val-qp' }, h('span', { class: 'v' }), unit ? h('small', { text: unit }) : null);
+      R[k] = ddQ.querySelector('.v');
+      R[k + '_dd'] = ddQ;
+      R[k + '_qp'] = ddQp.querySelector('.v');
+      R[k + '_qp_dd'] = ddQp;
+      return h('div', {}, h('dt', { text: label }), ddQ, ddQp);
+    }));
+
   function resetPanels() {
     $('pane-live').replaceChildren(h('p', { class: 'note', text: 'Thông số của planner và của xe sẽ cập nhật theo từng chu kỳ 25 ms khi lượt chạy bắt đầu.' }));
     $('pane-res').replaceChildren(h('p', { class: 'note', text: 'Chưa có lượt chạy.' }));
@@ -813,10 +877,17 @@
     const root = $('pane-live');
     root.textContent = '';
     const sc = curScen();
+    const dual = Boolean(d.qp);
+    const kvRows = (rows, showCols) => (dual ? kvDual(rows, showCols) : kv(rows));
     R.pill = h('span', { class: 'pill run' });
     R.pillState = '';
     root.appendChild(h('div', { class: 'case-head' }, h('div', { class: 'case-title', text: sc ? PP.vn(displayScenario(sc, S.cat.scenarios.filter((item) => item.sid === sc.sid))) : d.name }), R.pill));
     root.appendChild(h('div', { class: 'case-sub', text: (sc ? sc.code : d.name) + ' · ' + d.veh.name + ' · seed ' + d.seed + ' · ' + PP.f(d.dur, 0) + ' s' }));
+    if (dual) {
+      root.appendChild(h('div', { class: 'alg-legend-bar' },
+        h('span', { class: 'val-q' }, h('i', { class: 'dot quintic' }), 'Quintic'),
+        h('span', { class: 'val-qp' }, h('i', { class: 'dot qp' }), 'QP (MLP)')));
+    }
 
     const accNames = { off: 'Tắt', on: 'Bật · có phối hợp', ignore_limits: 'Bật · bỏ qua giới hạn ngang' };
     const accSelect = h('select', { class: 'acc-control', 'aria-label': 'Chế độ ACC cho lượt chạy tiếp theo' },
@@ -831,9 +902,9 @@
       h('div', { class: 'acc-current' }, 'Lượt hiện tại: ', h('strong', { text: accNames[d.acc] || d.acc || '—' })),
       h('label', { class: 'field' }, 'Chế độ cho lượt chạy tiếp theo', accSelect)));
 
-    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Xe', h('em', { text: 'ground truth' })), kv([
+    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Xe', h('em', { text: 'ground truth' })), kvRows([
       ['v', 'Tốc độ', 'km/h'], ['off', 'Lệch tâm làn, + trái', 'cm'], ['dl', 'DLC trái', 'cm'], ['dr', 'DLC phải', 'cm'],
-      ['ay', 'a_y, lọc R79', 'm/s²'], ['st', 'Góc vô lăng', '°']])));
+      ['ay', 'a_y, lọc R79', 'm/s²'], ['st', 'Góc vô lăng', '°']], true)));
 
     root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Vào', h('em', { text: 'planner nhận, mỗi 25 ms' })), kv([
       ['rq', 'Yêu cầu chức năng', ''], ['tlc', 'TLC của LKA, ELK', 's'], ['view', 'Tầm nhìn lane model', 'm'], ['age', 'Tuổi dữ liệu camera', 'ms'], ['lead', 'LeadTarget', '']])));
@@ -841,14 +912,14 @@
     R.rq_dd.replaceChildren(rq);
     R.rq_chips = [...rq.children];
 
-    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Path được chọn', h('em', { text: 'arbitrator chạy thử' })), kv([
-      ['ch', 'Planner được chọn', ''], ['fn', 'Chức năng đang lái', ''], ['pv', 'Path hợp lệ', ''], ['lim', 'Giới hạn ngang', ''], ['hor', 'Horizon quan sát', 's']])));
+    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Path được chọn', h('em', { text: 'arbitrator chạy thử' })), kvRows([
+      ['ch', 'Planner được chọn', ''], ['fn', 'Chức năng đang lái', ''], ['pv', 'Path hợp lệ', ''], ['lim', 'Giới hạn ngang', ''], ['hor', 'Horizon quan sát', 's']], false)));
 
-    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'LCC planner', h('em', { text: 'output LccStatus' })), kv([
-      ['lcm', 'Chế độ', ''], ['lcv', 'Path hợp lệ', ''], ['lcd', 'Quãng đã bám xe', 'm'], ['lct', 'Thời gian tính', 'ms']])));
+    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'LCC planner', h('em', { text: 'output LccStatus' })), kvRows([
+      ['lcm', 'Chế độ', ''], ['lcv', 'Path hợp lệ', ''], ['lcd', 'Quãng đã bám xe', 'm'], ['lct', 'Thời gian tính', 'ms']], false)));
 
-    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'LKA/ELK planner', h('em', { text: 'output InterventionStatus' })), kv([
-      ['kaf', 'Chức năng', ''], ['kap', 'Pha', ''], ['kav', 'Path hợp lệ', ''], ['kat', 'Thời gian tính', 'ms']])));
+    root.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'LKA/ELK planner', h('em', { text: 'output InterventionStatus' })), kvRows([
+      ['kaf', 'Chức năng', ''], ['kap', 'Pha', ''], ['kav', 'Path hợp lệ', ''], ['kat', 'Thời gian tính', 'ms']], false)));
 
     const cs = h('ul', { class: 'conds' });
     R.conds = [];
@@ -872,38 +943,134 @@
     root.textContent = '';
     R.sumT = h('em', { text: '' });
     R.sum = [];
+    const dual = Boolean(d.qp);
     const cells = [['cm', 'Lệch tâm lớn nhất'], ['cm', 'DLC nhỏ nhất'], ['m/s²', 'a_y lớn nhất, lọc R79'], ['ms', 'Thời gian tính lớn nhất']]
-      .map(([u, l]) => { const b = h('b', { text: '—' }); R.sum.push([b, u]); return h('div', {}, b, h('span', { text: l })); });
+      .map(([u, l]) => {
+        if (!dual) {
+          const b = h('b', { text: '—' });
+          R.sum.push([b, null, u]);
+          return h('div', {}, b, h('span', { text: l }));
+        }
+        const bq = h('b', { class: 'val-q', text: '—' });
+        const bqp = h('b', { class: 'val-qp', text: '—' });
+        R.sum.push([bq, bqp, u]);
+        return h('div', {}, h('div', { class: 'dual-summary-pair' }, bq, h('span', { class: 'sep', text: '/' }), bqp), h('span', { text: l + ' (' + u + ')' }));
+      });
     root.appendChild(h('div', { class: 'sec', style: 'margin-top:0' }, h('h4', {}, 'Số liệu đến giờ', R.sumT), h('div', { class: 'summary' }, cells)));
     R.resBody = h('div', {}, h('p', { class: 'note', text: 'Kết luận của evaluator (tiêu chí, chỉ tiêu hiệu năng) có sau khi lượt chạy kết thúc.' }));
     root.appendChild(R.resBody);
   }
 
   const sig = (v) => PP.f(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : Math.abs(v) >= 1 ? 2 : Math.abs(v) >= 0.1 ? 3 : 4);
+  function makeVerdictPill(res, prefix) {
+    const unjudged = res.judged === false && !res.criteria.some((c) => !c.passed);
+    const cls = res.passed ? 'ok' : unjudged ? 'idle' : 'bad';
+    const ico = res.passed ? 'i-check' : unjudged ? 'i-warn' : 'i-x';
+    return h('span', { class: 'pill ' + cls }, use(ico), prefix + ': ' + plannerResText(res));
+  }
   function buildResultsFinal(d) {
-    const crit = d.res.criteria, bad = crit.filter((c) => !c.passed);
-    const unjudged = d.res.judged === false && !bad.length;
+    const crit = d.res.criteria;
+    const qpRes = d.res_qp;
     const body = h('div', {});
-    body.appendChild(h('div', { class: 'case-head', style: 'margin-top:14px' },
-      h('div', { class: 'case-title', text: d.res.passed ? 'Đạt toàn bộ tiêu chí áp dụng' : unjudged ? 'Ca không được chấm' : 'Trượt ' + bad.length + ' tiêu chí' }),
-      h('span', { class: 'pill ' + (d.res.passed ? 'ok' : unjudged ? 'idle' : 'bad') }, use(d.res.passed ? 'i-check' : unjudged ? 'i-warn' : 'i-x'), resText(d.res))));
-    body.appendChild(h('div', { class: 'case-sub', text: crit.length + ' tiêu chí áp dụng cho ca này' + (bad.length ? '. Trượt: ' + bad.map((c) => c.id).join(', ') : '') }));
-    (d.res.not_judged || []).forEach((t) => body.appendChild(h('p', { class: 'note', text: t })));
-    const list = h('ul', { class: 'crit' });
-    [...bad, ...crit.filter((c) => c.passed)].forEach((c) => {
-      const info = h('span', {}, h('span', { class: 'm', text: c.metric }), h('span', { class: 'd', text: c.id + ' · đo ' + sig(c.value) + ' · giới hạn ' + PP.limit(c.limit) }));
-      if (!c.passed && c.first_fail_s != null) {
-        const jump = h('button', { class: 'jump', type: 'button', text: 'Tới lần trượt đầu, t = ' + PP.f(c.first_fail_s, 2) + ' s' });
-        jump.addEventListener('click', () => seekTime(c.first_fail_s));
-        info.appendChild(jump);
+    const systemResults = qpRes ? [['Quintic', d.res], ['QP', qpRes]] : [['', d.res]];
+    const systemItems = systemResults.flatMap(([label, result]) => {
+      const prefix = label ? label + ' · ' : '';
+      if (systemFailed(result)) {
+        return result.system.map((issue) => {
+          const detail = h('span', {}, prefix + issue.text, h('span', { class: 'd', text: issue.requirement }));
+          if (issue.first_fail_s != null) {
+            const jump = h('button', { class: 'jump', type: 'button', text: 't = ' + PP.f(issue.first_fail_s, 3) + ' s' });
+            jump.addEventListener('click', () => seekTime(issue.first_fail_s));
+            detail.appendChild(jump);
+          }
+          return h('li', { class: 'bad' }, use('i-x'), detail);
+        });
       }
-      list.appendChild(h('li', { class: c.passed ? 'ok' : 'bad' }, use(c.passed ? 'i-check' : 'i-x'), info));
+      return result.info?.no_impact === true
+        ? [h('li', { class: 'ok' }, use('i-check'), h('span', { text: prefix + 'Không ghi nhận va chạm' }))] : [];
     });
-    body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Tiêu chí', h('em', { text: 'cả lượt chạy, trượt xếp trước' })), list));
-    const tg = h('dl', { class: 'kv' });
-    d.res.targets.forEach((t) => tg.appendChild(h('div', {}, h('dt', { text: t.metric }), h('dd', {}, sig(t.value), h('small', { text: t.unit })))));
-    body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Chỉ tiêu hiệu năng', h('em', { text: 'cả lượt chạy' })), tg));
-    body.appendChild(h('p', { class: 'note', text: d.pp + '. Thời gian tính là đồng hồ thật của máy, gồm cả adapter SIL (ctypes), đo trong lúc chạy thời gian thực.' }));
+    if (systemItems.length) {
+      body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Cấp hệ thống'), h('ul', { class: 'crit' }, ...systemItems)));
+    }
+    if (!qpRes) {
+      const bad = crit.filter((c) => !c.passed);
+      const unjudged = d.res.judged === false && !bad.length;
+      body.appendChild(h('div', { class: 'case-head', style: 'margin-top:14px' },
+        h('div', { class: 'case-title', text: d.res.passed ? 'Đạt toàn bộ tiêu chí áp dụng' : unjudged ? 'Ca không được chấm' : 'Trượt ' + bad.length + ' tiêu chí' }),
+        makeVerdictPill(d.res, 'Planner')));
+      body.appendChild(h('div', { class: 'case-sub', text: crit.length + ' tiêu chí áp dụng cho ca này' + (bad.length ? '. Trượt: ' + bad.map((c) => c.id).join(', ') : '') }));
+      (d.res.not_judged || []).forEach((t) => body.appendChild(h('p', { class: 'note', text: t })));
+      const list = h('ul', { class: 'crit' });
+      [...bad, ...crit.filter((c) => c.passed)].forEach((c) => {
+        const info = h('span', {}, h('span', { class: 'm', text: c.metric }), h('span', { class: 'd', text: c.id + ' · đo ' + sig(c.value) + ' · giới hạn ' + PP.limit(c.limit) }));
+        if (!c.passed && c.first_fail_s != null) {
+          const jump = h('button', { class: 'jump', type: 'button', text: 'Tới lần trượt đầu, t = ' + PP.f(c.first_fail_s, 2) + ' s' });
+          jump.addEventListener('click', () => seekTime(c.first_fail_s));
+          info.appendChild(jump);
+        }
+        list.appendChild(h('li', { class: c.passed ? 'ok' : 'bad' }, use(c.passed ? 'i-check' : 'i-x'), info));
+      });
+      body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Tiêu chí', h('em', { text: 'cả lượt chạy, trượt xếp trước' })), list));
+      const tg = h('dl', { class: 'kv' });
+      d.res.targets.forEach((t) => tg.appendChild(h('div', {}, h('dt', { text: t.metric }), h('dd', {}, sig(t.value), h('small', { text: t.unit })))));
+      body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Chỉ tiêu hiệu năng', h('em', { text: 'cả lượt chạy' })), tg));
+    } else {
+      const qpMap = new Map(qpRes.criteria.map((c) => [c.id, c]));
+      const qMap = new Map(crit.map((c) => [c.id, c]));
+      const allIds = [...new Set([...crit.map((c) => c.id), ...qpRes.criteria.map((c) => c.id)])];
+      const merged = allIds.map((id) => ({ id, q: qMap.get(id) || null, qp: qpMap.get(id) || null }));
+      const anyFail = (r) => (r.q && !r.q.passed) || (r.qp && !r.qp.passed);
+      merged.sort((a, b) => (anyFail(a) ? 0 : 1) - (anyFail(b) ? 0 : 1));
+      const badQ = crit.filter((c) => !c.passed).length;
+      const badQp = qpRes.criteria.filter((c) => !c.passed).length;
+      body.appendChild(h('div', { class: 'sec', style: 'margin-top:12px' },
+        h('div', { class: 'case-title', text: `Tiêu chí planner trượt · Q ${badQ} · QP ${badQp}` }),
+        h('div', { class: 'dual-pills' }, makeVerdictPill(d.res, 'Quintic'), makeVerdictPill(qpRes, 'QP (MLP)'))));
+      body.appendChild(h('div', { class: 'case-sub', text: allIds.length + ' tiêu chí áp dụng cho ca này' }));
+      [...(d.res.not_judged || []), ...(qpRes.not_judged || [])].filter((v, i, a) => a.indexOf(v) === i)
+        .forEach((t) => body.appendChild(h('p', { class: 'note', text: t })));
+      const list = h('ul', { class: 'crit' });
+      merged.forEach(({ id, q, qp }) => {
+        const ref = q || qp;
+        const fail = anyFail({ q, qp });
+        const pair = h('span', { class: 'crit-pair' },
+          h('span', { class: 'val-q', text: 'Q ' + (q ? sig(q.value) + (q.passed ? ' ✓' : ' ✕') : '—') }),
+          h('span', { class: 'val-qp', text: 'QP ' + (qp ? sig(qp.value) + (qp.passed ? ' ✓' : ' ✕') : '—') }));
+        const info = h('span', {},
+          h('span', { class: 'm', text: ref.metric }),
+          h('span', { class: 'd', text: id + ' · giới hạn ' + PP.limit(ref.limit) }),
+          pair);
+        if (q && !q.passed && q.first_fail_s != null) {
+          const jumpQ = h('button', { class: 'jump', type: 'button', text: 'Q trượt lúc t = ' + PP.f(q.first_fail_s, 2) + ' s' });
+          jumpQ.addEventListener('click', () => seekTime(q.first_fail_s));
+          info.appendChild(jumpQ);
+        }
+        if (qp && !qp.passed && qp.first_fail_s != null) {
+          const jumpQp = h('button', { class: 'jump', type: 'button', text: 'QP trượt lúc t = ' + PP.f(qp.first_fail_s, 2) + ' s' });
+          jumpQp.addEventListener('click', () => seekTime(qp.first_fail_s));
+          info.appendChild(jumpQp);
+        }
+        list.appendChild(h('li', { class: fail ? 'bad' : 'ok' }, use(fail ? 'i-x' : 'i-check'), info));
+      });
+      body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Tiêu chí', h('em', { text: 'Quintic · QP (MLP)' })), list));
+      const tg = h('dl', { class: 'kv dual' });
+      const qpTgMap = new Map(qpRes.targets.map((t) => [t.id, t]));
+      tg.appendChild(h('div', {}, h('span', { class: 'alg-col', text: '' }),
+        h('span', { class: 'alg-col quintic' }, h('i', { class: 'dot quintic' }), 'Q'),
+        h('span', { class: 'alg-col qp' }, h('i', { class: 'dot qp' }), 'QP')));
+      d.res.targets.forEach((t) => {
+        const tqp = qpTgMap.get(t.id);
+        tg.appendChild(h('div', {},
+          h('dt', { text: t.metric }),
+          h('dd', { class: 'val-q' }, sig(t.value), h('small', { text: t.unit })),
+          h('dd', { class: 'val-qp' }, tqp ? sig(tqp.value) : '—', h('small', { text: t.unit }))));
+      });
+      body.appendChild(h('div', { class: 'sec' }, h('h4', {}, 'Chỉ tiêu hiệu năng', h('em', { text: 'cả lượt chạy' })), tg));
+    }
+    const verTxt = d.planners && d.planners.length > 1
+      ? d.planners.map((p) => p.label + ': ' + p.pp).join(' | ')
+      : d.pp;
+    body.appendChild(h('p', { class: 'note', text: verTxt + '. Thời gian tính là đồng hồ thật của máy, gồm cả adapter SIL (ctypes), đo trong lúc chạy thời gian thực.' }));
     R.resBody.replaceWith(body);
     R.resBody = body;
   }
@@ -914,91 +1081,173 @@
   function refreshPill() {
     if (!R.pill) return;
     const d = S.d;
-    const st = S.phase === 'done' ? (d.res.passed ? 'ok' : 'bad') : S.phase === 'stopped' ? 'stop' : S.phase === 'paused' ? 'pause' : S.phase === 'finishing' ? 'run' : 'run';
-    const txt = { ok: 'Đạt', bad: S.phase === 'done' ? resText(d.res) : 'Không đạt', stop: 'Đã dừng', pause: 'Tạm dừng', run: S.phase === 'finishing' ? 'Đang chấm' : 'Đang chạy' }[st];
+    const dual = Boolean(d && d.res_qp);
+    const allPass = d && d.res && d.res.passed && !systemFailed(d.res)
+      && (!dual || (d.res_qp.passed && !systemFailed(d.res_qp)));
+    const st = S.phase === 'done' ? (allPass ? 'ok' : 'bad') : S.phase === 'stopped' ? 'stop' : S.phase === 'paused' ? 'pause' : S.phase === 'finishing' ? 'run' : 'run';
+    const doneTxt = dual
+      ? (allPass ? 'Cả hai đạt' : `Q: ${resText(d.res)} · QP: ${resText(d.res_qp)}`)
+      : resText(d.res);
+    const txt = { ok: dual ? 'Cả hai đạt' : 'Đạt', bad: S.phase === 'done' ? doneTxt : 'Không đạt', stop: 'Đã dừng', pause: 'Tạm dừng', run: S.phase === 'finishing' ? 'Đang chấm' : 'Đang chạy' }[st];
     if (R.pillState === st + txt) return;
     R.pillState = st + txt;
     R.pill.className = 'pill ' + (st === 'pause' || st === 'stop' ? 'idle' : st);
     R.pill.replaceChildren(...(st === 'ok' || st === 'bad' ? [use(st === 'ok' ? 'i-check' : 'i-x'), txt] : st === 'run' ? [h('i', { class: 'live-dot' }), txt] : [txt]));
   }
 
+  function fillStreamReadouts(d, s, k, sr, suffix) {
+    const getR = (key) => R[key + suffix];
+    const fn = s.fn[k];
+    setT(getR('v'), PP.f(s.v[k] * 3.6, 0));
+    setT(getR('off'), PP.fs(s.off[k] * 100, 0));
+    setT(getR('dl'), PP.f(s.dl[k] * 100, 0));
+    setT(getR('dr'), PP.f(s.dr[k] * 100, 0));
+    if (getR('dl_dd')) getR('dl_dd').dataset.state = s.dl[k] < 0 ? 'bad' : '';
+    if (getR('dr_dd')) getR('dr_dd').dataset.state = s.dr[k] < 0 ? 'bad' : '';
+    setT(getR('ay'), PP.f(s.ayf[k], 2));
+    setT(getR('st'), PP.fs(s.whl[k] * sr * 180 / Math.PI, 1));
+
+    const phase = fn === 2 ? d.enums.phase[s.lk[k]] : fn === 3 ? d.enums.phase[s.el[k]] : '';
+    const fnTxt = PP.FN[fn] + (phase && phase !== 'NONE' ? ' · ' + phase : '');
+    const rfn = getR('fn');
+    if (rfn && rfn.dataset.v !== fnTxt) {
+      rfn.dataset.v = fnTxt;
+      rfn.replaceChildren(h('span', { class: 'fn-badge' }, h('i', { class: 'dot ' + PP.FN[fn].toLowerCase() }), fnTxt));
+    }
+    const pvk = (s.pv[k] ? 1 : 0) + '';
+    const rpv = getR('pv');
+    if (rpv && rpv.dataset.v !== pvk) {
+      rpv.dataset.v = pvk;
+      rpv.replaceChildren(flag(!!s.pv[k], 'Có', 'Không'));
+    }
+    setT(getR('lim'), s.lim[k] ? 'Chạm' + (s.vmax[k] ? ', v_max ' + PP.f(s.vmax[k] * 3.6, 0) + ' km/h' : '') : '—');
+    setT(getR('hor'), PP.f(s.hor[k], 2));
+    const lc = s.lcc[k], ka = s.ka[k];
+    setT(getR('ch'), s.ch[k] == null ? '—' : s.ch[k] === 'LCC' ? 'LCC' : 'LKA/ELK');
+    setT(getR('lcm'), lc ? lc.m : '—');
+    setT(getR('lcv'), lc ? (lc.v ? 'Có' : 'Không') : '—');
+    setT(getR('lcd'), lc ? PP.f(lc.d, 1) : '—');
+    setT(getR('lct'), PP.f(s.cl[k], 2));
+    setT(getR('kaf'), ka ? ka.f : '—');
+    setT(getR('kap'), !ka ? '—' : ka.f === 'ELK' ? ka.el : ka.f === 'LKA' ? ka.lk : 'NONE');
+    setT(getR('kav'), ka ? (ka.v ? 'Có' : 'Không') : '—');
+    setT(getR('kat'), PP.f(s.ck[k], 2));
+  }
+
+  function updateAlgBadge(badgeId, fnId, pvId, d, s, k) {
+    const badge = $(badgeId);
+    if (!badge) return;
+    const fn = s.fn[k];
+    const phase = fn === 2 ? d.enums.phase[s.lk[k]] : fn === 3 ? d.enums.phase[s.el[k]] : '';
+    const merge = s.merge?.[k];
+    const mergeLabel = {PREPARING: 'Chuẩn bị nhập', MERGING: 'Đang nhập làn', BRAKING: 'Đang giảm tốc', STOPPED: 'Đang dừng'};
+    const fnEl = $(fnId);
+    if (fnEl) {
+      fnEl.dataset.fn = PP.FN[fn] || 'NONE';
+      setT(fnEl, merge ? mergeLabel[merge.phase] : PP.FN[fn] + (phase && phase !== 'NONE' ? ' · ' + phase : ''));
+    }
+    setT($(pvId), merge ? (merge.safe ? 'Hành lang đã kiểm' : 'Giảm thiểu rủi ro') : (s.pv[k] ? 'Hợp lệ' : 'Không hợp lệ'));
+    badge.classList.toggle('warn', !s.pv[k] || Boolean(merge && !merge.safe));
+  }
+
+  function updateSteeringHud(wheelId, rotorId, tagId, tagTextId, d, s, k) {
+    const wheel = $(wheelId), rotor = $(rotorId), tag = $(tagId), tagText = $(tagTextId);
+    if (!wheel || !rotor || !tag) return;
+    const fn = s.fn[k];
+    // Ở khung mô phỏng, chiều trái là dương; chiều xoay dương của SVG ngược quy ước đó.
+    rotor.setAttribute('transform', `rotate(${-s.steeringAngle[k] * 180 / Math.PI} 24 24)`);
+    const systemShare = s.steeringSystemShare[k];
+    wheel.style.color = systemShare == null ? '' :
+      `color-mix(in srgb, var(--scr-steering-driver), var(--scr-steering-system) ${systemShare * 100}%)`;
+    const steeringActive = fn > 0 || Boolean(d.ovr[k]) || systemShare != null || Math.abs(s.steeringAngle[k]) >= 1e-5;
+    const steeringSource = !steeringActive ? '' : (fn > 0 && !d.ovr[k] && systemShare !== 0 ? PP.FN[fn] : 'DRIVER');
+    tag.hidden = !steeringActive;
+    if (steeringActive && tag.dataset.src !== steeringSource) {
+      tag.dataset.src = steeringSource;
+      setT(tagText, steeringSource === 'DRIVER' ? 'Người lái' : steeringSource);
+    }
+  }
+
   function readouts(d, k) {
     const sr = d.veh.sr || 15;
-    const fn = d.fn[k];
     const t = d.t[k];
-    setT(R.v, PP.f(d.v[k] * 3.6, 0));
-    setT(R.off, PP.fs(d.off[k] * 100, 0));
-    setT(R.dl, PP.f(d.dl[k] * 100, 0));
-    setT(R.dr, PP.f(d.dr[k] * 100, 0));
-    R.dl_dd.dataset.state = d.dl[k] < 0 ? 'bad' : '';
-    R.dr_dd.dataset.state = d.dr[k] < 0 ? 'bad' : '';
-    setT(R.ay, PP.f(d.ayf[k], 2));
-    setT(R.st, PP.fs(d.whl[k] * sr * 180 / Math.PI, 1));
+    const hasQp = Boolean(d.qp && k < d.qp.off.length);
+    fillStreamReadouts(d, d, k, sr, '');
+    if (hasQp) fillStreamReadouts(d, d.qp, k, sr, '_qp');
 
     R.rq_chips.forEach((c, i) => { const st = d.enums.rq[d.rq[k * 3 + i]]; if (c.dataset.s !== st) c.dataset.s = st; });
     const tl = d.tlc[k * 2], te = d.tlc[k * 2 + 1];
     setT(R.tlc, tl != null ? PP.f(tl, 2) + ' (LKA)' : te != null ? PP.f(te, 2) + ' (ELK)' : '—');
     setT(R.view, d.view[k] == null ? '—' : PP.f(d.view[k], 0));
     setT(R.age, d.age[k] == null ? '—' : PP.f(d.age[k], 0));
-
-    const phase = fn === 2 ? d.enums.phase[d.lk[k]] : fn === 3 ? d.enums.phase[d.el[k]] : '';
-    const fnTxt = PP.FN[fn] + (phase && phase !== 'NONE' ? ' · ' + phase : '');
-    if (R.fn.dataset.v !== fnTxt) {
-      R.fn.dataset.v = fnTxt;
-      R.fn.replaceChildren(h('span', { class: 'fn-badge' }, h('i', { class: 'dot ' + PP.FN[fn].toLowerCase() }), fnTxt));
-    }
-    const pvk = (d.pv[k] ? 1 : 0) + '';
-    if (R.pv.dataset.v !== pvk) {
-      R.pv.dataset.v = pvk;
-      R.pv.replaceChildren(flag(!!d.pv[k], 'Có', 'Không'));
-    }
-    setT(R.lim, d.lim[k] ? 'Chạm' + (d.vmax[k] ? ', v_max ' + PP.f(d.vmax[k] * 3.6, 0) + ' km/h' : '') : '—');
-    setT(R.hor, PP.f(d.hor[k], 2));
-    const lc = d.lcc[k], ka = d.ka[k], ld = d.lead[k];
-    setT(R.ch, d.ch[k] == null ? '—' : d.ch[k] === 'LCC' ? 'LCC planner' : 'LKA/ELK planner');
+    const ld = d.lead[k];
     setT(R.lead, !ld ? '—' : ld.c + ' #' + ld.id + ', cách ' + PP.f(ld.gap, 1) + ' m' + (ld.v ? '' : ', không hợp lệ'));
-    setT(R.lcm, lc ? lc.m : '—');
-    setT(R.lcv, lc ? (lc.v ? 'Có' : 'Không') : '—');
-    setT(R.lcd, lc ? PP.f(lc.d, 1) : '—');
-    setT(R.lct, PP.f(d.cl[k], 2));
-    setT(R.kaf, ka ? ka.f : '—');
-    setT(R.kap, !ka ? '—' : ka.f === 'ELK' ? ka.el : ka.f === 'LKA' ? ka.lk : 'NONE');
-    setT(R.kav, ka ? (ka.v ? 'Có' : 'Không') : '—');
-    setT(R.kat, PP.f(d.ck[k], 2));
 
     const nf = d.faults.length;
     R.conds.forEach((c) => c.li.classList.toggle('on', !!d.fa[k * nf + c.i]));
 
     if (R.sum) {
-      R.sum[0][0].textContent = PP.f(d.pre.off[k], 0) + ' ' + R.sum[0][1];
-      R.sum[1][0].textContent = PP.f(d.pre.dlc[k], 0) + ' ' + R.sum[1][1];
-      R.sum[2][0].textContent = PP.f(d.pre.ay[k], 2) + ' ' + R.sum[2][1];
-      R.sum[3][0].textContent = PP.f(d.pre.cms[k], 2) + ' ' + R.sum[3][1];
+      if (!hasQp) {
+        R.sum[0][0].textContent = PP.f(d.pre.off[k], 0) + ' ' + R.sum[0][2];
+        R.sum[1][0].textContent = PP.f(d.pre.dlc[k], 0) + ' ' + R.sum[1][2];
+        R.sum[2][0].textContent = PP.f(d.pre.ay[k], 2) + ' ' + R.sum[2][2];
+        R.sum[3][0].textContent = PP.f(d.pre.cms[k], 2) + ' ' + R.sum[3][2];
+      } else {
+        const qp = d.qp;
+        R.sum[0][0].textContent = PP.f(d.pre.off[k], 0); R.sum[0][1].textContent = PP.f(qp.pre.off[k], 0);
+        R.sum[1][0].textContent = PP.f(d.pre.dlc[k], 0); R.sum[1][1].textContent = PP.f(qp.pre.dlc[k], 0);
+        R.sum[2][0].textContent = PP.f(d.pre.ay[k], 2); R.sum[2][1].textContent = PP.f(qp.pre.ay[k], 2);
+        R.sum[3][0].textContent = PP.f(d.pre.cms[k], 2); R.sum[3][1].textContent = PP.f(qp.pre.cms[k], 2);
+      }
       R.sumT.textContent = 't = ' + PP.f(t, 1) + ' s';
     }
 
-    const chip = $('chip-fn');
-    if (chip.dataset.fn !== PP.FN[fn]) chip.dataset.fn = PP.FN[fn];
-    const merge = d.merge?.[k];
-    const mergeLabel = {PREPARING: 'Chuẩn bị nhập', MERGING: 'Đang nhập làn', BRAKING: 'Đang giảm tốc', STOPPED: 'Đang dừng'};
-    setT($('chip-fn-t'), merge ? mergeLabel[merge.phase] : PP.FN[fn]);
-    setT($('chip-fn-s'), merge ? '' : phase && phase !== 'NONE' ? phase : '');
-    setT($('chip-path-t'), merge ? (merge.safe ? 'Hành lang đã kiểm' : 'Giảm thiểu rủi ro')
-      : d.pv[k] ? 'Path hợp lệ' : 'Path không hợp lệ');
-    $('chip-path').classList.toggle('warn', !d.pv[k] || Boolean(merge && !merge.safe));
+    const chipFn = $('chip-fn'), chipPath = $('chip-path'), hudAlgs = $('hud-algs');
+    if (hudAlgs) hudAlgs.hidden = !hasQp;
+    if (chipFn) chipFn.hidden = hasQp;
+    if (chipPath) chipPath.hidden = hasQp;
+    if (hasQp) {
+      updateAlgBadge('alg-quintic', 'alg-q-fn', 'alg-q-pv', d, d, k);
+      const qpBadge = $('alg-qp');
+      if (qpBadge) {
+        qpBadge.hidden = false;
+        updateAlgBadge('alg-qp', 'alg-qp-fn', 'alg-qp-pv', d, d.qp, k);
+      }
+    } else if (chipFn && chipPath) {
+      const fn = d.fn[k];
+      const phase = fn === 2 ? d.enums.phase[d.lk[k]] : fn === 3 ? d.enums.phase[d.el[k]] : '';
+      const merge = d.merge?.[k];
+      const mergeLabel = {PREPARING: 'Chuẩn bị nhập', MERGING: 'Đang nhập làn', BRAKING: 'Đang giảm tốc', STOPPED: 'Đang dừng'};
+      if (chipFn.dataset.fn !== PP.FN[fn]) chipFn.dataset.fn = PP.FN[fn];
+      setT($('chip-fn-t'), merge ? mergeLabel[merge.phase] : PP.FN[fn]);
+      setT($('chip-fn-s'), merge ? '' : phase && phase !== 'NONE' ? phase : '');
+      setT($('chip-path-t'), merge ? (merge.safe ? 'Hành lang đã kiểm' : 'Giảm thiểu rủi ro') : (d.pv[k] ? 'Path hợp lệ' : 'Path không hợp lệ'));
+      chipPath.classList.toggle('warn', !d.pv[k] || Boolean(merge && !merge.safe));
+    }
+
+    const hudBl = document.querySelector('.hud-bl');
+    if (hudBl) hudBl.classList.toggle('dual', hasQp);
+    const qCap = $('hud-steering-q-cap');
+    if (qCap) qCap.hidden = !hasQp;
+    const qpWrap = $('hud-steering-qp-wrap');
+    if (qpWrap) qpWrap.hidden = !hasQp;
+
+    updateSteeringHud('hud-steering', 'hud-steering-rotor', 'hud-steering-tag', 'hud-steering-tag-t', d, d, k);
+    if (hasQp) updateSteeringHud('hud-steering-qp', 'hud-steering-rotor-qp', 'hud-steering-tag-qp', 'hud-steering-tag-qp-t', d, d.qp, k);
+
     setT($('hud-v'), PP.f(d.v[k] * 3.6, 0));
-    // Ở khung mô phỏng, chiều trái là dương; chiều xoay dương của SVG ngược quy ước đó.
-    $('hud-steering-rotor').setAttribute('transform', `rotate(${-d.steeringAngle[k] * 180 / Math.PI} 24 24)`);
-    const systemShare = d.steeringSystemShare[k];
-    $('hud-steering').style.color = systemShare == null ? '' :
-      `color-mix(in srgb, var(--scr-steering-driver), var(--scr-steering-system) ${systemShare * 100}%)`;
-    const steeringActive = fn > 0 || Boolean(d.ovr[k]) || systemShare != null || Math.abs(d.steeringAngle[k]) >= 1e-5;
-    const steeringSource = !steeringActive ? '' : (fn > 0 && !d.ovr[k] && systemShare !== 0 ? PP.FN[fn] : 'DRIVER');
-    const steeringTag = $('hud-steering-tag');
-    steeringTag.hidden = !steeringActive;
-    if (steeringActive && steeringTag.dataset.src !== steeringSource) {
-      steeringTag.dataset.src = steeringSource;
-      setT($('hud-steering-tag-t'), steeringSource === 'DRIVER' ? 'Người lái' : steeringSource);
+    const dualSub = $('hud-dual-sub');
+    if (dualSub) {
+      dualSub.hidden = !hasQp;
+      if (hasQp) {
+        const qAng = PP.fs(d.whl[k] * sr * 180 / Math.PI, 1);
+        const qpAng = PP.fs(d.qp.whl[k] * sr * 180 / Math.PI, 1);
+        const vQ = Math.round(d.v[k] * 3.6), vQp = Math.round(d.qp.v[k] * 3.6);
+        dualSub.replaceChildren(...[
+          h('span', { text: `Vô lăng Q: ${qAng}° · QP: ${qpAng}°` }),
+          Math.abs(vQ - vQp) >= 1 ? h('span', { text: `Tốc độ Q: ${vQ} · QP: ${vQp} km/h` }) : null,
+        ].filter(Boolean));
+      }
     }
     const act = [];
     for (let i = 0; i < nf; i++) if (d.fa[k * nf + i]) act.push(d.faults[i].short);
@@ -1007,11 +1256,14 @@
     if (d.jn) signalLines(d, k);
     const br = $('hud-br');
     if (br.dataset.k !== String(k)) {
+      const mInfo = d.merge?.[k] || (hasQp && d.qp.merge?.[k]);
       br.replaceChildren(...[
         h('div', { text: 'Tầm nhìn lane model ' + (d.view[k] == null ? '—' : PP.f(d.view[k], 0) + ' m') }),
         h('div', { text: 'Quỹ đạo ' + PP.f(d.hor[k], 1) + ' s, 31 điểm' }),
-        merge ? h('div', { text: 'Gia tốc dọc ' + PP.f(merge.accel, 2) + ' m/s²' }) : null,
-        d.alt[k] ? h('div', { text: 'Nét đứt: path của planner không được chọn' }) : null,
+        mInfo ? h('div', { text: 'Gia tốc dọc ' + PP.f(mInfo.accel, 2) + ' m/s²' }) : null,
+        (d.alt[k] || (hasQp && d.qp.alt[k])) ? h('div', { text: hasQp ? 'Nét đứt cùng màu: path chưa được chọn' : 'Nét đứt: path của planner không được chọn' }) : null,
+        hasQp ? h('div', { class: 'key' }, 'Quintic', h('i', { class: 'alg-quintic' })) : null,
+        hasQp ? h('div', { class: 'key' }, 'QP (MLP)', h('i', { class: 'alg-qp' })) : null,
         h('div', { class: 'key' }, 'vạch thật (truth)', h('i')),
         h('div', { class: 'key' }, 'lane model planner nhận', h('i', { class: 'lm' })),
       ].filter(Boolean));

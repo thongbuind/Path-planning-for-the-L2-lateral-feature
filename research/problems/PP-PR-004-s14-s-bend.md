@@ -56,3 +56,7 @@ Có nhiều cách, mở PP-TS-005. QP hợp nhất (PP-TS-003) không sửa đư
 ## Phân tích 2026-11-26
 
 Hồi quy S14 e sau `05102d4` đến từ curve preview support, cùng nguyên nhân với [PP-PR-087](PP-PR-087-s1a-vp3-narrow-lane-departure.md). Sau khi sửa, hai ca đại diện đạt lại PP-SWR-051 trên lần chạy nháp (+0,09 và +0,21 m). Giới hạn của đa thức bậc 3 nêu ở mục 2 vẫn còn.
+
+## Cập nhật 2026-12-04
+
+S14 e vẫn trượt 051 khi khối dọc bỏ qua giới hạn ở [Quintic](../runs/20261203-2357-suite-regression-41ec63f/report.md) và [QP](../runs/20261204-0029-suite-regression-41ec63f/report.md). Giữ cả hai chế độ ACC. Tiếp tục PP-TS-005 với độ cong có dấu tại điểm đổi chiều và path phục hồi khi a_y cần giảm lại trong giới hạn.

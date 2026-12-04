@@ -4,14 +4,21 @@ import pytest
 
 from eval import study
 
+VARIANTS = {
+    "quintic_duration": {"calibration": {}, "cmake": {"PP_T7": "quintic_duration"}},
+    "qp_jerk_admm": {"calibration": {"qp_iters": 150}, "cmake": {"PP_T7": "qp_jerk_admm"}},
+}
+# Lưới đặt quanh calibration mặc định hiện hành, để test không gắn với giá trị đã chỉnh.
+_DEFAULTS = {vid: study._defaults(s) for vid, s in
+             zip(VARIANTS, study.variant_sets({"variants": VARIANTS}))}
+_T_HWA, _T_REC = _DEFAULTS["quintic_duration"]["T_hwa"], _DEFAULTS["quintic_duration"]["T_recenter"]
+_W_DEV, _W_COMFORT = _DEFAULTS["qp_jerk_admm"]["qp_w_dev"], _DEFAULTS["qp_jerk_admm"]["qp_w_comfort"]
 PLAN = {
-    "variants": {
-        "quintic_duration": {"calibration": {}, "cmake": {"PP_T7": "quintic_duration"}},
-        "qp_jerk_admm": {"calibration": {"qp_iters": 150}, "cmake": {"PP_T7": "qp_jerk_admm"}},
-    },
+    "variants": VARIANTS,
     "tuning_grid": {
-        "quintic_duration": {"T_hwa": [2.5, 3.0, 3.5], "T_recenter": [3.0, 3.5, 4.0]},
-        "qp_jerk_admm": {"qp_w_dev+qp_w_comfort": [[0.15, 2.5], [0.30, 5.0]]},
+        "quintic_duration": {"T_hwa": [_T_HWA - 0.5, _T_HWA, _T_HWA + 0.5],
+                             "T_recenter": [_T_REC - 0.5, _T_REC, _T_REC + 0.5]},
+        "qp_jerk_admm": {"qp_w_dev+qp_w_comfort": [[_W_DEV / 2, _W_COMFORT / 2], [_W_DEV, _W_COMFORT]]},
     },
 }
 
@@ -21,15 +28,16 @@ def test_grid_skips_the_default_cell_and_keeps_variant_values():
     assert not warnings
     assert len(groups["quintic_duration"]) == 9 and groups["quintic_duration"][0] == "quintic_duration"
     names = {s.name for s in sets}
-    assert "quintic_duration-T_hwa2.5-T_recenter3.0" in names
-    assert "quintic_duration-T_hwa3.0-T_recenter3.5" not in names  # Ô mặc định là biến thể gốc.
+    assert study.grid_name("quintic_duration", {"T_hwa": _T_HWA - 0.5, "T_recenter": _T_REC - 0.5}) in names
+    # Ô mặc định là biến thể gốc.
+    assert study.grid_name("quintic_duration", {"T_hwa": _T_HWA, "T_recenter": _T_REC}) not in names
     qp = next(s for s in sets if s.name.startswith("qp_jerk_admm-"))
-    assert qp.values == {"qp_iters": 150, "qp_w_dev": 0.15, "qp_w_comfort": 2.5}
+    assert qp.values == {"qp_iters": 150, "qp_w_dev": _W_DEV / 2, "qp_w_comfort": _W_COMFORT / 2}
     assert qp.cmake == (("PP_T7", "qp_jerk_admm"),)
 
 
 def test_grid_without_default_cell_is_refused():
-    plan = {**PLAN, "tuning_grid": {"quintic_duration": {"T_hwa": [2.5, 3.5]}}}
+    plan = {**PLAN, "tuning_grid": {"quintic_duration": {"T_hwa": [_T_HWA - 0.5, _T_HWA + 0.5]}}}
     with pytest.raises(SystemExit):
         study.grid_sets(plan)
 

@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO>
+  <FileHeader author="Path Planner" date="2026-12-02T00:00:00Z" description="S47" revMajor="1" revMinor="3" />
+  <ParameterValueDistribution>
+    <ScenarioFile filepath="S47.xosc" />
+    <Deterministic>
+      <DeterministicMultiParameterDistribution>
+        <ValueSetDistribution>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="a" />
+            <ParameterAssignment parameterRef="description" value="Làn mình rộng từ 3,5 m lên 4,5 m trong 100 m, mỗi vạch dời ra 0,5 m" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="b" />
+            <ParameterAssignment parameterRef="description" value="Rộng lên 5,5 m trong 100 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S47b.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="c" />
+            <ParameterAssignment parameterRef="description" value="Rộng lên 5,5 m trong 50 m, 60 km/h" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S47c.xodr" />
+            <ParameterAssignment parameterRef="speed_mps" value="16.7" />
+            <ParameterAssignment parameterRef="start_s_m" value="200" />
+            <ParameterAssignment parameterRef="duration_s" value="20" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="d" />
+            <ParameterAssignment parameterRef="description" value="Như b, trong cua R = 500 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S47d.xodr" />
+          </ParameterValueSet>
+          <ParameterValueSet>
+            <ParameterAssignment parameterRef="variant" value="e" />
+            <ParameterAssignment parameterRef="description" value="Rộng lên 5,0 m trong 100 m, giữ 50 m, hẹp lại 3,5 m trong 100 m" />
+            <ParameterAssignment parameterRef="road_file" value="../roads/S47e.xodr" />
+          </ParameterValueSet>
+        </ValueSetDistribution>
+      </DeterministicMultiParameterDistribution>
+    </Deterministic>
+  </ParameterValueDistribution>
+</OpenSCENARIO>

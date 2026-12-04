@@ -2,7 +2,7 @@ import re
 
 
 _ENGLISH = {
-    "Trượt cấp hệ thống (ADAS-LE, hết làn)": "System-level failures (ADAS-LE, lane end)",
+    "Trượt cấp hệ thống": "System-level failures",
     "{n} lần chạy; không tính vào kết luận của planner": "{n} runs; not counted in the planner verdict",
     "Thời gian đưa xe về giữa": "Recentering time",
     "Gia tốc ngang thêm vào khi đưa về giữa": "Added lateral acceleration during recentering",
@@ -93,6 +93,8 @@ _ENGLISH = {
     "CHỈ ĐO HIỆU NĂNG": "PERFORMANCE ONLY",
     "KHÔNG ĐẠT": "FAIL",
     "KHÔNG ĐẠT QUY ĐỊNH": "REGULATORY FAILURE",
+    "KHÔNG KẾT LUẬN ĐƯỢC": "INCONCLUSIVE",
+    "có lỗi bên chấm hoặc thiếu lượt chạy": "evaluator errors or missing runs",
     "ĐẠT": "PASS",
     "Ghép lỗi": "Combined faults",
     "Chi tiết": "Details",

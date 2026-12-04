@@ -16,7 +16,7 @@
     const prev = list[list.findIndex((x) => x.id === id) + 1];
     const select = h('select', { class: 'wb-select', style: 'min-width:300px;font-family:var(--font-mono);font-size:13px', 'aria-label': 'Lần chạy', onchange: (e) => WB.go('#/suite/' + e.target.value) },
       ...list.map((x) => h('option', { value: x.id, selected: x.id === id }, x.id + (x.planner.commit ? ' · ' + x.planner.commit : ''))));
-    const pass = s.verdict === 'Đạt';
+    const pass = s.verdict_passed;
     const c = s.counts || {};
     const verdict = h('section', { class: 'wb-verdict' + (pass ? ' pass' : ''), 'aria-label': 'Kết luận của suite' },
       h('div', { class: 'big' }, ico(pass ? 'i-check' : 'i-x', pass ? 'ok-ico' : 'bad-ico'),
@@ -108,7 +108,7 @@
         arrow('HTTP, sự kiện NDJSON đánh số seq'),
         h('div', { class: 'wb-band core' }, lbl('Lõi chung: không biết SUT là gì, chỉ dùng thư viện chuẩn'), h('div', { class: 'wb-mods' }, mod('workbench/', 'HTTP server, API run, idempotency key'), mod('execution/', 'c14n/1, bundle v1, supervisor, phân loại lỗi'))),
         arrow('Chạy worker bằng tiến trình con, không import gói SUT'),
-        h('div', { class: 'wb-band sut' }, lbl('Gói SUT đầu tiên: path planner'), h('div', { class: 'wb-mods' }, mod('eval/', 'ResolvedCase, checksum, live, runner, suite, golden'), mod('sim/', 'Harness 1 ms, mô hình xe, cảm biến, lỗi'), mod('benchmark/', 'Kịch bản, lỗi, suite'), mod('adapters/sil', 'Nạp hai thư viện bằng ctypes'), mod('planner/', 'C11, pp_lcc và pp_lkaelk'), mod('interfaces/', 'Hợp đồng dữ liệu')))),
+        h('div', { class: 'wb-band sut' }, lbl('Gói SUT đầu tiên: path planner'), h('div', { class: 'wb-mods' }, mod('eval/', 'ResolvedCase, checksum, live, runner, suite, golden'), mod('sim/', 'Harness 1 ms, mô hình xe, cảm biến, lỗi'), mod('benchmark/', 'Kịch bản, lỗi, suite'), mod('adapters/sil', 'Nạp hai thư viện bằng ctypes'), mod('planner_ver_Quintic/ & planner_ver_QP/', 'C11 độc lập, pp_lcc và pp_lkaelk'), mod('interfaces/', 'Hợp đồng dữ liệu')))),
       h('p', { class: 'wb-small', style: 'padding-top:12px' }, 'Giữ bằng ', mono('tests/test_import_rules.py'), ': execution và workbench không được import gói SUT nào; web không đọc mã nguồn.'));
     const next = card('dash', h('div', { style: 'display:flex;gap:10px;align-items:center;padding-bottom:6px' }, lbl('SUT')),
       h('div', { class: 'wb-li', style: 'border-top:0' }, ico('i-check', 'ok-ico'), h('span', null, 'Path planner ', mono('pp_lcc + pp_lkaelk · C11 · ctypes'), ' · đang dùng')),

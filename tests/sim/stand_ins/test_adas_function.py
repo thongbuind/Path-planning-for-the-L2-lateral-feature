@@ -153,6 +153,23 @@ def test_lka_held_below_speed_and_cancelled_by_same_side_indicator():
     assert not cancelled.driver_override
 
 
+def test_elk_requests_again_only_after_rechecking_the_hazard():
+    adas = AdasFunction(VEHICLE, lka_enabled=False, elk_enabled=True)
+
+    def step(t, valid=True, dlc=0.15):
+        return _step(adas, t, dlc, lane=_lane(t, dlc, solid=True),
+                     feedback=PathFeedback(path_valid=valid)).requests[2]
+
+    step(0)
+    assert step(500_000).state == RequestState.REQUEST
+    withdrawn = step(525_000, valid=False)
+    assert withdrawn.state == RequestState.UNAVAILABLE
+    assert withdrawn.cancel_reason == CancelReason.FAULT
+    assert step(550_000, valid=False).state == RequestState.UNAVAILABLE
+    assert step(575_000, dlc=0.8).state == RequestState.STANDBY
+    assert step(600_000).state == RequestState.REQUEST
+
+
 def test_system_steering_during_elk_is_not_driver_intent():
     adas = AdasFunction(VEHICLE, lka_enabled=False, elk_enabled=True)
     adas.elk.request = FunctionRequest(RequestState.REQUEST, Side.LEFT, 0.5, ElkReason.SOLID_LINE, CancelReason.NONE)

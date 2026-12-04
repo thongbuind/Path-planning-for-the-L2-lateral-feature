@@ -186,44 +186,88 @@ def install_browser_shims() -> None:
     install_scipy_shim()
 
 
-def catalog(planner: Any) -> dict[str, Any]:
+def catalog(planner: Any, planner_qp: Any | None = None) -> dict[str, Any]:
     """Lấy danh mục kịch bản, lỗi tiêm và xe, gắn phiên bản planner WASM."""
     from eval import live
 
     cat = live.catalog()
-    cat["pp"] = planner.version()
+    ver_q = planner.version()
+    if planner_qp is not None:
+        ver_qp = planner_qp.version()
+        cat["pp"] = f"Quintic: {ver_q} || QP (MLP): {ver_qp}"
+        cat["planners"] = [
+            {"id": "quintic", "label": "Quintic", "version": ver_q},
+            {"id": "qp", "label": "QP (MLP)", "version": ver_qp},
+        ]
+    else:
+        cat["pp"] = ver_q
+        cat["planners"] = [{"id": "quintic", "label": "Quintic", "version": ver_q}]
     return live.sanitize(cat)
 
 
 class BrowserRunSession:
     """Phiên chạy SIL tăng dần từng chu kỳ 25 ms để UI trình duyệt không bị treo."""
 
-    def __init__(self, cfg: dict[str, Any], planner: Any, run_id: str) -> None:
+    def __init__(self, cfg: dict[str, Any], planner: Any, run_id: str, *, planner_qp: Any | None = None) -> None:
         from interfaces import PLANNER_PERIOD_US
         from eval import case, live
 
         self.run_id = run_id
-        self.planner = planner
         self.cfg = cfg
         self.seed = int(cfg.get("seed", 1))
         self.recipe = live.recipe_from_config(cfg)
         self.scenario = case.resolve(self.recipe)
         self.doc = case.document(self.recipe, self.scenario)
+        if not live.scenario_uses_lcc(self.scenario):
+            planner_qp = None
+        self.planner = planner
+        self.planner_qp = planner_qp
         self._period_us = PLANNER_PERIOD_US
         self._pending: list[dict[str, Any]] = []
+        self._pending_qp: list[dict[str, Any]] = []
         self._manual_view: list[float | None] = [None]
 
-        self.harness = live.make_harness(self.scenario, planner, self.seed, emit=self._pending.append, pace=None)
-        original_limits = self.harness.lane_faults.view_limits
+        if planner_qp is None:
+            self.harness = live.make_harness(self.scenario, planner, self.seed, emit=self._pending.append, pace=None)
+            self.harness_qp = None
+            original_limits = self.harness.lane_faults.view_limits
 
-        def web_view_limits(stamp_us: int):
-            limits = original_limits(stamp_us)
-            value = self._manual_view[0]
-            return limits if value is None else tuple(value if x is None else min(x, value) for x in limits)
+            def web_view_limits(stamp_us: int):
+                limits = original_limits(stamp_us)
+                value = self._manual_view[0]
+                return limits if value is None else tuple(value if x is None else min(x, value) for x in limits)
 
-        self.harness.lane_faults.view_limits = web_view_limits
+            self.harness.lane_faults.view_limits = web_view_limits
+        else:
+            from sim.harness import Harness
+
+            view_q, view_qp = live.LiveView(), live.LiveView()
+            self.harness = Harness(
+                self.scenario,
+                planner,
+                self.seed,
+                observer=lambda h, now_us: self._pending.append(view_q.frame(h, h.log.cycles[-1], now_us)),
+            )
+            self.harness_qp = Harness(
+                self.scenario,
+                planner_qp,
+                self.seed,
+                observer=lambda h, now_us: self._pending_qp.append(view_qp.frame(h, h.log.cycles[-1], now_us)),
+            )
+            view_q.prepare(self.harness)
+            view_qp.prepare(self.harness_qp)
+            for h in (self.harness, self.harness_qp):
+                orig = h.lane_faults.view_limits
+
+                def web_view_limits_dual(stamp_us: int, _orig=orig):
+                    limits = _orig(stamp_us)
+                    value = self._manual_view[0]
+                    return limits if value is None else tuple(value if x is None else min(x, value) for x in limits)
+
+                h.lane_faults.view_limits = web_view_limits_dual
+
         self.end_us = round(self.scenario.duration_s * 1e6)
-        self.init_msg = live.sanitize(live.init_message(self.harness, self.recipe, planner, self.seed))
+        self.init_msg = live.sanitize(live.init_message(self.harness, self.recipe, planner, self.seed, planner_qp=planner_qp))
 
     def set_lane_view(self, value: float) -> dict[str, Any] | None:
         val = float(value)
@@ -236,10 +280,19 @@ class BrowserRunSession:
         from eval import live
 
         self._pending.clear()
+        self._pending_qp.clear()
         target = min(self.end_us, self.harness.scheduler.now_us + self._period_us)
         self.harness.scheduler.run_until(target)
-        frames = [live.sanitize(item) for item in self._pending]
+        if self.harness_qp is not None:
+            self.harness_qp.scheduler.run_until(target)
+            frames = [
+                live.sanitize({**fq, "qp": live.qp_frame_slice(fqp)})
+                for fq, fqp in zip(self._pending, self._pending_qp)
+            ]
+        else:
+            frames = [live.sanitize(item) for item in self._pending]
         self._pending.clear()
+        self._pending_qp.clear()
         return frames, self.harness.scheduler.now_us >= self.end_us
 
     def finish(self) -> dict[str, Any]:
@@ -248,9 +301,17 @@ class BrowserRunSession:
         log = self.harness.run()
         result = metrics.evaluate(log)
         result.criteria.extend(differential.criteria(self.harness.scenario, log, self.planner, self.seed))
-        done = live.sanitize(live.done_message(result))
+
+        result_qp = None
+        log_qp = None
+        if self.harness_qp is not None and self.planner_qp is not None:
+            log_qp = self.harness_qp.run()
+            result_qp = metrics.evaluate(log_qp)
+            result_qp.criteria.extend(differential.criteria(self.harness_qp.scenario, log_qp, self.planner_qp, self.seed))
+
+        done = live.sanitize(live.done_message(result, result_qp=result_qp))
         evaluation = live.sanitize(result.to_dict())
-        return {
+        out: dict[str, Any] = {
             "done": done,
             "evaluation": evaluation,
             "case_hash": self.doc["case_hash"],
@@ -258,3 +319,8 @@ class BrowserRunSession:
             "recipe": live.sanitize(self.recipe),
             "pp_version": self.planner.version(),
         }
+        if result_qp is not None and log_qp is not None and self.planner_qp is not None:
+            out["evaluation_qp"] = live.sanitize(result_qp.to_dict())
+            out["behavior_checksum_qp"] = checksum.behavior_checksum(log_qp)
+            out["pp_version_qp"] = self.planner_qp.version()
+        return out

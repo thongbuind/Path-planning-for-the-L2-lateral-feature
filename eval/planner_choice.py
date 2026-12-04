@@ -1,4 +1,5 @@
 import argparse
+import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,7 +12,7 @@ def add_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--planner", type=Path, metavar="LOCATION",
                         help="Planners under test: a directory with libpp_lcc and libpp_lkaelk, or one "
                              "library that exports pp_lcc_* and pp_lkaelk_* (built against "
-                             "interfaces/c/pp_planner.h); default PP_PLANNER_LIB or build/planner")
+                             "interfaces/c/pp_planner.h); default PP_PLANNER_LIB or build/planner_ver_Quintic")
 
 
 def resolve(path: Path | None, only: str | None = None) -> PlannerLibraries:
@@ -29,6 +30,17 @@ def resolve(path: Path | None, only: str | None = None) -> PlannerLibraries:
     except IncompatibleLibrary as error:
         raise SystemExit(str(error)) from error
     return planner
+
+
+def resolve_dual(only: str | None = None) -> tuple[PlannerLibraries, PlannerLibraries | None]:
+    """Nạp cả Quintic và QP cho mô phỏng live; giữ 1 planner nếu PP_PLANNER_LIB hoặc only được đặt."""
+    if os.environ.get("PP_PLANNER_LIB") or only is not None:
+        return resolve(None, only), None
+    quintic = resolve(PlannerLibraries.quintic().location)
+    qp_candidate = PlannerLibraries.qp()
+    if not qp_candidate.is_built():
+        return quintic, None
+    return quintic, resolve(qp_candidate.location)
 
 
 def default_location() -> Path:

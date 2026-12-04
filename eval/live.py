@@ -64,7 +64,7 @@ def vn(x, nd=1):
 
 
 # Biến thể cuối của mỗi kịch bản có hơn 10 biến thể trong danh mục; mặc định là j.
-LAST_VARIANT = {"S44": "s"}
+LAST_VARIANT = {"S44": "x"}
 
 FAULT_GROUP = {
     "F01": "Perception", "F02": "Perception", "F03": "Perception", "F04": "Perception", "F05": "Perception",
@@ -73,6 +73,18 @@ FAULT_GROUP = {
     "F15": "Integrity", "F16": "Integrity", "F17": "Integrity", "F18": "Integrity", "F20": "Integrity",
     "F23": "Integrity",
 }
+
+
+def scenario_uses_lcc(sc) -> bool:
+    """Chỉ kịch bản có yêu cầu LCC/HWA mới chạy song song Quintic và QP; LKA/ELK thuần chỉ chạy Quintic."""
+    if sc.hwa_request_s is not None:
+        return True
+    from interfaces import RequestState
+
+    return any(
+        len(ev.requests) > 0 and ev.requests[0].state == RequestState.REQUEST
+        for ev in getattr(sc, "request_events", ()) or ()
+    )
 
 
 def function_of(sc):
@@ -145,13 +157,29 @@ def catalog():
 
     vehicles = [dict(id=p.name, wb=p.wheelbase, w=p.width_with_mirrors, mass=p.mass) for p in PROFILES.values()]
     from adapters.sil.sil_planner import PlannerLibraries
-    try:
-        pp = PlannerLibraries.default().version()
-    except Exception as e:  # noqa: BLE001
-        pp = f"không đọc được: {e}"
+    planners = []
+    if os.environ.get("PP_PLANNER_LIB"):
+        try:
+            pp = PlannerLibraries.default().version()
+        except Exception as e:  # noqa: BLE001
+            pp = f"không đọc được: {e}"
+        planners.append(dict(id="quintic", label="Quintic", version=pp))
+    else:
+        parts = []
+        for pid, label, libs in (
+            ("quintic", "Quintic", PlannerLibraries.quintic()),
+            ("qp", "QP (MLP)", PlannerLibraries.qp()),
+        ):
+            try:
+                ver = libs.version() if libs.is_built() else "chưa build"
+            except Exception as e:  # noqa: BLE001
+                ver = f"không đọc được: {e}"
+            planners.append(dict(id=pid, label=label, version=ver))
+            parts.append(f"{label}: {ver}")
+        pp = " || ".join(parts)
     return dict(scenarios=scenarios, faults=faults, combos=combos, vehicles=vehicles,
                 triggers=["lka_active", "elk_active", "intervention_active", "lcc_follow"],
-                acc=["off", "on", "ignore_limits"], pp=pp)
+                acc=["off", "on", "ignore_limits"], pp=pp, planners=planners)
 
 
 LINE_VI = {0: "trái ngoài (L2)", 1: "trái làn mình (L1)", 2: "phải làn mình (R1)", 3: "phải ngoài (R2)"}
@@ -521,7 +549,20 @@ class LiveView:
             out["sg"] = sg
 
 
-def init_message(h, recipe, planner, seed):
+_QP_FRAME_KEYS = (
+    "x", "y", "yaw", "v", "ay", "ayf", "whl", "off",
+    "steering_angle", "steering_system_share", "dl", "dr",
+    "fn", "lk", "el", "pv", "tv", "lim", "nar", "vmax", "dist", "hor", "cms",
+    "traj", "ch", "alt", "merge", "lcc", "ka", "cl", "ck",
+)
+
+
+def qp_frame_slice(frame: dict) -> dict:
+    """Trích các trường thay đổi theo xe/thuật toán của bản QP để ghép vào frame dùng chung."""
+    return {k: frame[k] for k in _QP_FRAME_KEYS if k in frame}
+
+
+def init_message(h, recipe, planner, seed, *, planner_qp=None):
     import numpy as np
     from sim.vehicle.profiles import STEERING_RATIO
     sc = h.scenario
@@ -529,9 +570,12 @@ def init_message(h, recipe, planner, seed):
     lay = road.layout
     step = 10
     prof = h.profile
+    planners = [dict(id="quintic", label="Quintic", pp=planner.version())]
+    if planner_qp is not None:
+        planners.append(dict(id="qp", label="QP (MLP)", pp=planner_qp.version()))
     msg = dict(
         type="init", name=sc.name, desc=(sc.notes or {}).get("description", ""), dur=sc.duration_s, dt=0.025, seed=seed,
-        pp=planner.version(),
+        pp=planner.version(), planners=planners,
         veh=dict(name=prof.name, wb=prof.wheelbase, w=prof.width_with_mirrors, lr=prof.lr, mass=prof.mass, sr=STEERING_RATIO),
         road=dict(len=round(road.length, 1), w=sc.lane_width,
                   x=np.round(road.x[::step], 2).tolist(), y=np.round(road.y[::step], 2).tolist(),
@@ -549,21 +593,26 @@ def init_message(h, recipe, planner, seed):
     return msg
 
 
-def done_message(result):
+def done_message(result, *, result_qp=None):
     r = result.to_dict()
     info = r["info"]
     keep = ("first_hwa_s", "hwa_share_after_request", "vehicle_offset_max_m", "free_space_each_side_m", "speed_min_mps",
             "decel_max_mps2", "ay_vehicle_r79_max", "jerk_vehicle_r79_max", "ay_vehicle_r79_over_sustained_s",
-            "ay_vehicle_r79_limits", "fault_events_s", "faults_not_injected")
-    return dict(type="done", res=dict(
+            "ay_vehicle_r79_limits", "fault_events_s", "faults_not_injected", "no_impact")
+    out = dict(type="done", res=dict(
         passed=r["passed"] is True, judged=r["passed"] is not None,
         criteria=[dict(id=c["id"], metric=c["metric"], value=c["value"], limit=c["limit"], passed=bool(c["passed"]),
                        first_fail_s=c.get("first_fail_s"))
                   for c in r["criteria"] if c["applicable"]],
         targets=[dict(id=c["id"], metric=c["metric"], value=c["value"], unit=c["unit"]) for c in r["targets"]],
-        info={k: info.get(k) for k in keep}, failures=list(r.get("case_failures", [])),
+        info={k: info.get(k) for k in keep}, failures=list(r.get("case_failures", [])), system=r["system"],
         not_judged=[i["text"] for i in r["issues"] if i["kind"] == "not_judged"]),
         lim_ay=info.get("ay_vehicle_r79_limits") if info.get("ay_vehicle_r79_max") is not None else None)
+    if result_qp is not None:
+        qp_done = done_message(result_qp)
+        out["res_qp"] = qp_done["res"]
+        out["lim_ay_qp"] = qp_done["lim_ay"]
+    return out
 
 
 def make_harness(scenario, planner, seed, emit=None, pace=None):
@@ -600,6 +649,56 @@ def make_harness(scenario, planner, seed, emit=None, pace=None):
     return h
 
 
+def make_dual_harnesses(scenario, planner_q, planner_qp, seed, pace=None):
+    """Dựng hai Harness chạy song song (Quintic và QP) trên cùng kịch bản và seed."""
+    from sim.harness import Harness
+    view_q, view_qp = LiveView(), LiveView()
+    pending_q, pending_qp = [], []
+    manual_view = [None]
+
+    h_q = Harness(scenario, planner_q, seed, observer=lambda h, now_us: pending_q.append(view_q.frame(h, h.log.cycles[-1], now_us)))
+    h_qp = Harness(scenario, planner_qp, seed, observer=lambda h, now_us: pending_qp.append(view_qp.frame(h, h.log.cycles[-1], now_us)))
+    view_q.prepare(h_q)
+    view_qp.prepare(h_qp)
+    if pace is not None:
+        for h in (h_q, h_qp):
+            original_limits = h.lane_faults.view_limits
+
+            def web_view_limits(stamp_us, _orig=original_limits):
+                limits = _orig(stamp_us)
+                value = manual_view[0]
+                return limits if value is None else tuple(value if x is None else min(x, value) for x in limits)
+
+            h.lane_faults.view_limits = web_view_limits
+    return h_q, h_qp, pending_q, pending_qp, manual_view
+
+
+def run_dual_harnesses(h_q, h_qp, pending_q, pending_qp, manual_view, scenario, emit=None, pace=None):
+    from interfaces import PLANNER_PERIOD_US
+
+    end_us = round(scenario.duration_s * 1e6)
+    while h_q.scheduler.now_us < end_us:
+        target = min(end_us, h_q.scheduler.now_us + PLANNER_PERIOD_US)
+        h_q.scheduler.run_until(target)
+        h_qp.scheduler.run_until(target)
+        for fq, fqp in zip(pending_q, pending_qp):
+            merged = {**fq, "qp": qp_frame_slice(fqp)}
+            if pace is not None:
+                pace.wait(merged["t"])
+            if emit is not None:
+                emit(merged)
+        pending_q.clear()
+        pending_qp.clear()
+        if pace is not None:
+            with pace.cv:
+                pending, pace.pending_view = pace.pending_view, None
+            if pending is not None:
+                manual_view[0] = pending
+                if emit is not None:
+                    emit(dict(type="manual_lane_view", time_s=h_q.scheduler.now_us * 1e-6, value=pending))
+    return h_q.run(), h_qp.run()
+
+
 def simulate(scenario, planner, seed):
     return make_harness(scenario, planner, seed).run()
 
@@ -615,7 +714,7 @@ def _blames_sut(error: BaseException) -> bool:
 
 
 def run(folder: Path) -> None:
-    from eval import case, differential, metrics, planner_choice, run_bundle
+    from eval import case, checksum, differential, metrics, planner_choice, provenance, run_bundle
     request = json.loads((folder / "request.json").read_text(encoding="utf-8"))
     cfg = request.get("config") or {}
     seed = int(request.get("seed", cfg.get("seed", 1)))
@@ -628,7 +727,9 @@ def run(folder: Path) -> None:
         doc = case.document(recipe, scenario)
         from execution import bundle
         bundle.write_json(folder / "resolved-case.json", doc)
-        planner = planner_choice.resolve(None, request.get("planner_only"))
+        planner, planner_qp = planner_choice.resolve_dual(request.get("planner_only"))
+        if not scenario_uses_lcc(scenario):
+            planner_qp = None
     except SystemExit as error:
         raise Failure("INFRA", str(error)) from error
     except Exception as error:  # noqa: BLE001
@@ -636,16 +737,24 @@ def run(folder: Path) -> None:
     if expected_case and doc["case_hash"] != expected_case:
         raise Failure("INFRA", f"Ca đã đổi: case_hash {doc['case_hash'][:12]} khác bản gốc {expected_case[:12]}")
 
-    # Timeout theo đồng hồ thật, trừ thời gian pause. Dư đủ cho tốc độ tối thiểu 0,5x.
-    send(dict(type="budget", timeout_s=6 * scenario.duration_s + 30))
+    # Timeout theo đồng hồ thật, trừ thời gian pause. Dư đủ cho tốc độ tối thiểu 0,5x (và 2 planner song song).
+    budget_mult = 8 if planner_qp is not None else 6
+    send(dict(type="budget", timeout_s=budget_mult * scenario.duration_s + 45))
     pace = Pace(float(request.get("rate", cfg.get("rate", 1))))
     threading.Thread(target=lambda: [pace.command(json.loads(line)) for line in sys.stdin if line.strip()],
                      daemon=True).start()
     try:
-        h = make_harness(scenario, planner, seed, emit=send, pace=pace)
-        send(init_message(h, recipe, planner, seed))
-        send(dict(type="phase", phase="simulate"))
-        log = h.run()
+        if planner_qp is None:
+            h = make_harness(scenario, planner, seed, emit=send, pace=pace)
+            send(init_message(h, recipe, planner, seed))
+            send(dict(type="phase", phase="simulate"))
+            log = h.run()
+            log_qp = None
+        else:
+            h, h_qp, pending_q, pending_qp, manual_view = make_dual_harnesses(scenario, planner, planner_qp, seed, pace=pace)
+            send(init_message(h, recipe, planner, seed, planner_qp=planner_qp))
+            send(dict(type="phase", phase="simulate"))
+            log, log_qp = run_dual_harnesses(h, h_qp, pending_q, pending_qp, manual_view, scenario, emit=send, pace=pace)
     except Exception as error:  # noqa: BLE001
         raise Failure("SUT_EXECUTION" if _blames_sut(error) else "SIM_ERROR",
                       f"{type(error).__name__}: {error}") from error
@@ -654,16 +763,27 @@ def run(folder: Path) -> None:
     try:
         result = metrics.evaluate(log)
         result.criteria.extend(differential.criteria(h.scenario, log, planner, seed))
+        result_qp = None
+        if log_qp is not None and planner_qp is not None:
+            result_qp = metrics.evaluate(log_qp)
+            result_qp.criteria.extend(differential.criteria(h_qp.scenario, log_qp, planner_qp, seed))
     except Exception as error:  # noqa: BLE001
         raise Failure("EVAL_ERROR", f"{type(error).__name__}: {error}") from error
 
     send(dict(type="phase", phase="write"))
     try:
-        run_bundle.write(folder, run_id=request["run_id"], parent=request.get("parent_run_id"), kind="live",
-                         doc=doc, planner=planner, seed=seed, log=log, result=result)
+        manifest = run_bundle.write(folder, run_id=request["run_id"], parent=request.get("parent_run_id"), kind="live",
+                                    doc=doc, planner=planner, seed=seed, log=log, result=result)
+        if result_qp is not None and log_qp is not None and planner_qp is not None:
+            bundle.write_json(folder / "evaluation_qp.json", {"schema": run_bundle.EVALUATION_SCHEMA,
+                                                              "evaluator_commit": manifest["git"]["commit"],
+                                                              **result_qp.to_dict()})
+            manifest["qp_libraries"] = provenance.library_infos(planner_qp, external=True)
+            manifest["bundle"]["behavior_checksum_qp"] = checksum.behavior_checksum(log_qp)
+            provenance.write(manifest, folder)
     except Exception as error:  # noqa: BLE001
         raise Failure("INFRA", f"{type(error).__name__}: {error}") from error
-    send(done_message(result))
+    send(done_message(result, result_qp=result_qp))
 
 
 def main():

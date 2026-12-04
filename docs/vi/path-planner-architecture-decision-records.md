@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-ADR` |
-| Phiên bản | 1.9 |
+| Phiên bản | 1.11 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-01 |
+| Cập nhật | 2026-12-03 |
 
 ## 1. Purpose and scope {#adr-scope}
 
@@ -42,7 +42,7 @@
 | PP-ADR-004 | Trajectory stitching, chuyển dần về trạng thái đo khi lệch xa |
 | PP-ADR-005 | Dùng chung một hàm tính trạng thái ngang với khối Chức năng ADAS |
 | PP-ADR-006 | Planner tự kiểm tính nhất quán của đường biên |
-| PP-ADR-007 | Ba lớp chống nhiễu dựa trên path cũ |
+| PP-ADR-007 | Ổn định path dưới nhiễu lane model |
 | PP-ADR-008 | Offset dời tâm theo khoảng hở tới xe lớn, giới hạn theo khoảng trống thật |
 | PP-ADR-009 | Bám path cũ tối đa `T_coast` rồi báo path không hợp lệ |
 | PP-ADR-010 | Lateral Controller bù trễ sau planner |
@@ -58,6 +58,7 @@
 | PP-ADR-020 | Dời 10 cm khi một xe lớn, hai xe lớn giữ cân bằng khoảng hở |
 | PP-ADR-021 | LKA, ELK chặn đà trôi rồi về tâm chậm |
 | PP-ADR-022 | Ước lượng chung vị trí, hướng và độ cong của đường |
+| PP-ADR-023 | Quintic và QP là hai planner tách biệt, phát triển song song |
 
 ## 5. Các quyết định {#adr-decisions}
 
@@ -121,12 +122,12 @@
 | Hệ quả | Được: không phụ thuộc nhà cung cấp camera; một cơ chế cho c0 jump, nhận nhầm vạch và làn mở rộng. Mất: thêm logic và calibration parameter; thay đổi thật của làn được nhận sau `T_confirm` |
 | Liên quan | PP-SWR-060, 121, 122; PP-ASM-009; Software Architectural Design mục 4 |
 
-### PP-ADR-007 Ba lớp chống nhiễu dựa trên path cũ {#adr-007}
+### PP-ADR-007 Ổn định path dưới nhiễu lane model {#adr-007}
 
 | Mục | Nội dung |
 |---|---|
 | Bối cảnh | Lane model sau khi lọc vẫn rung nhẹ (PP-ASM-011); path bám từng frame thì vô lăng rung theo |
-| Phương án | A) Lọc lại cảm biến trong planner. B) Bắt đầu từ path cũ, giới hạn tốc độ đổi tham chiếu, phạt jerk |
+| Phương án | A) Lọc lại cảm biến trong planner. B) Ước lượng đường qua nhiều frame, nối với path cũ và kiểm jerk trong generator |
 | Quyết định | B |
 | Hệ quả | Được: path êm dưới nhiễu mà không làm lại việc của lane model. Mất: phản ứng chậm hơn khi làn đổi thật; Software Qualification Test Specification đo cả hai mặt |
 | Liên quan | PP-SWR-120; target PP-SWR-050; Software Architectural Design mục 4.1 |
@@ -217,7 +218,7 @@
 |---|---|
 | Bối cảnh | Mentor (2026-11-18) đưa arbitrator ra khỏi phạm vi thực tập: công ty đã có, nhóm viết hai planner để ghép vào. Bộ 1 cho LCC, bộ 2 cho LKA và ELK |
 | Phương án | A) Một planner ba chức năng, arbitration trong planner (thiết kế trước). B) Hai planner độc lập, mỗi planner một thư viện C11, arbitrator của công ty chọn path. C) Hai planner trong một thư viện, hai API |
-| Quyết định | B. Hai thư viện cùng mã lõi (input check, T2, T4, T6, T10, T11), biên dịch riêng, không chia sẻ trạng thái lúc chạy. Contract gọi hàm riêng (`pp_lcc_`, `pp_lkaelk_`). Quy tắc chọn của arbitrator là giả định PP-ASM-022. Mỗi planner phải đúng khi planner kia không chạy (PP-SWR-181) |
+| Quyết định | B. Trong mỗi bản, hai thư viện biên dịch riêng từ mã lõi chung của bản đó, gồm kiểm input, liên kết vạch, ước lượng đường, stitching, trạng thái ngang, feasibility và output. Mỗi instance giữ state riêng. Bản Quintic và bản QP không dùng chung mã (PP-ADR-023). Contract gọi hàm riêng (`pp_lcc_`, `pp_lkaelk_`). Quy tắc chọn của arbitrator là giả định PP-ASM-022. Mỗi planner phải đúng khi planner kia không chạy (PP-SWR-181) |
 | Hệ quả | Được: khớp cách công ty ghép; kiểm thử riêng từng planner; bỏ phần arbitration giữa LCC, LKA, ELK. Mất: sinh hai bộ schema, API, adapter; path của LCC planner phải sẵn sàng từ vị trí thật của xe mọi lúc (PP-SWR-039, 040); thời gian tính hai planner cộng lại trong một chu kỳ; kết quả benchmark trước đó không so trực tiếp được |
 | Liên quan | PP-ASM-022; PP-SWR-019, 039, 040, 180, 181; Software Architectural Design mục 3; Interface Control Document mục 4, 6 |
 
@@ -281,6 +282,16 @@
 | Hệ quả | Được: chuyển động của xe không thành phép đo của đường. Mất: trạng thái 37 phần tử với hiệp phương sai đầy đủ; phải chọn vạch khi hai vạch tách nhau |
 | Liên quan | PP-TS-005, 028, 036; PP-SWR-050, 051, 100 đến 102, 123 đến 125; Software Detailed Design mục 8 |
 
+### PP-ADR-023 Quintic và QP là hai planner tách biệt, phát triển song song {#adr-023}
+
+| Mục | Nội dung |
+|---|---|
+| Bối cảnh | Hai kỹ thuật sinh path LCC cùng được phát triển: Quintic và QP với MLP warm start (PP-TS-003). Hai bản cùng ABI, cùng requirement và cùng bên chấm. Cần chọn cách tổ chức mã |
+| Phương án | A) Lõi dùng chung, mỗi bản chỉ giữ generator và bước chấp nhận path LCC. B) Hai planner tách biệt: mỗi bản sở hữu toàn bộ mã, calibration, unit test và build. C) Một planner, chọn generator lúc build |
+| Quyết định | B. Không bản nào include, link hay đọc file của bản kia. Mã giống nhau giữa hai bản được phép. Mỗi bản tự sửa và tự đổi cấu trúc bên trong. Chỉ dùng chung ABI ở `interfaces/c/`, Software Requirements Specification và bên chấm. Mặt bằng so sánh: cùng ABI, suite, seed, vehicle profile và giới hạn Software Requirements Specification. Problem report ghi bản bị lỗi và kết quả xét bản kia. A bỏ vì sửa lõi cho một bản buộc bản kia đổi theo. C bỏ vì có cùng ràng buộc như A và thêm công tắc biên dịch vào mã sản phẩm |
+| Hệ quả | Được: mỗi bản đổi kiến trúc tự do; sửa ở bản này không đổi kết quả của bản kia; mỗi bản đóng gói, kiểm chứng và bàn giao riêng. Mất: phần mã giống nhau nằm ở hai nơi; lỗi tìm thấy ở một bản phải được xét ở bản kia; unit test, coverage, phân tích tĩnh và lần chạy chính thức làm cho từng bản; tài liệu ghi chỗ khác nhau theo bản |
+| Liên quan | PP-ADR-012, 013, 016; PP-TS-003; Software Architectural Design mục 9.1; Software Detailed Design mục 3.1 |
+
 ## Revision history {#revision-history}
 
 | Phiên bản | Ngày | Nội dung |
@@ -289,3 +300,5 @@
 | 1.5–1.7 | 2026-11-16–2026-11-18 | Điều chỉnh stitching và bắt đầu can thiệp (PP-TS-021, PP-PR-056, 062); quyết định tách hai planner, bám xe và hành lang can thiệp theo mentor (PP-ADR-016–020). |
 | 1.8 | 2026-11-18 | Thêm PP-ADR-021; PP-ADR-019: hành lang lọc nhiễu, biên dịch vào cần giữ `corridor_toward`. Lý do: PP-TS-026, PP-PR-071, 072 |
 | 1.9 | 2026-12-01 | Thêm PP-ADR-022 |
+| 1.10 | 2026-12-03 | Ghi cơ chế ổn định path và phạm vi mã dùng chung trong PP-ADR-007, PP-ADR-016. |
+| 1.11 | 2026-12-03 | Thêm PP-ADR-023: Quintic và QP là hai planner tách biệt. PP-ADR-016: lõi chung chỉ trong từng bản. |

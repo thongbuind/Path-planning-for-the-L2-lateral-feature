@@ -41,3 +41,9 @@ Chưa làm. Cần đọc MCAP của VP-5: `lcc_mode`, sai số khớp vết, pat
 | Run ID | Kết quả |
 |---|---|
 | [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | S30 e: 051 trượt 3/6 lượt; 172 trượt 1/6 lượt |
+
+## Cập nhật 2026-12-04
+
+Hồi quy [Quintic](../runs/20261203-2357-suite-regression-41ec63f/report.md) và [QP](../runs/20261204-0029-suite-regression-41ec63f/report.md) vẫn ghi 172 ở VP-1 cạnh 176. T1 giữ frame hợp lệ cũ khi Perception gửi LeadTarget không hợp lệ để báo mất mục tiêu. Đã sửa ở cả hai bản: frame LeadTarget đúng thứ tự thu hồi mục tiêu đang giữ. Test hợp đồng: rời FOLLOW sang COAST trong tick nhận frame invalid. Chờ hồi quy chính thức.
+
+PP-SWR-051 ở VP-5 theo dõi riêng. Xe trôi trong đoạn sau khi hết thời gian COAST và chưa có vạch. Khi LCC có lại path, xe đã có vận tốc ngang hướng ra biên. Kiểm giai đoạn phục hồi đường khi có vạch và giả định phản ứng tài xế trong khoảng mất path.

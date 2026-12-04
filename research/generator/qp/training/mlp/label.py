@@ -14,11 +14,9 @@ import common
 from common import F, N, OUT, TR, TR_FEATURES, TR_LABEL, TR_DRIVE, TR_PROBLEM
 
 RAW = OUT / "raw"
-MAX_WINDOWS = 10_000  # Trần của PP-TS-031 cho cả bộ (train + validation + ngoài miền).
-# Chốt 2026-11-24 trên validation (data_card.md mục Nhãn), qp.c sau commit 28c4995: lũy thừa 10 nhỏ nhất trên giá
-# trị lớn nhất của validation (primal 3,3e-5, dual 1,4e-4, vi phạm 2,1e-7). Residual tương đối; vi phạm theo đơn
-# vị hàng (m/s², m/s³).
-THRESHOLDS = {"primal": 1e-4, "dual": 1e-3, "violation": 1e-6}
+MAX_WINDOWS = 40_000  # Mở rộng để phủ toàn dải (train + validation + ngoài miền).
+# Chốt trên validation của QP v4 (max primal 1,61e-10, dual 3,85e-10, vi phạm 2,07e-11).
+THRESHOLDS = {"primal": 1e-6, "dual": 1e-6, "violation": 1e-6}
 
 
 def load_raw(manifest: dict, raw=RAW) -> dict:

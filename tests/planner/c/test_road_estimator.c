@@ -21,6 +21,11 @@ static double road_y[POINTS];
 static double road_theta[POINTS];
 static pp_road_t road;
 
+/* PP-TS-037: cách chọn vạch mà run() dùng. */
+enum { SELECT_CURRENT = 0, SELECT_HYPOTHESIS = 1, SELECTORS = 2 };
+static uint32_t selector = SELECT_CURRENT;
+static pp_road_hyps_t hyps;
+
 static void build_road(profile_fn kappa)
 {
     road_x[0] = 0.0;
@@ -140,6 +145,7 @@ typedef struct {
     profile_fn right_extra;
     uint32_t terms;
     uint32_t hint;       /* 1: cờ loe T2 bật ở bên trái, 2: bên phải. */
+    double hint_from;    /* Cờ bật từ thời điểm này. */
 } scene_t;
 
 typedef struct {
@@ -186,7 +192,11 @@ static errors_t run(const scene_t *sc)
         const pose_t car = car_at(s, d, psi);
         if (k > 0U) {
             const pp_motion_t motion = motion_between(last, car, sc->yaw_bias * DT_S);
-            pp_road_predict(&road, &motion, DT_S, &pp_calibration);
+            if (selector == SELECT_HYPOTHESIS) {
+                pp_road_hyps_predict(&hyps, &road, &motion, DT_S, &pp_calibration);
+            } else {
+                pp_road_predict(&road, &motion, DT_S, &pp_calibration);
+            }
         }
         last = car;
         if (((k % 2U) == 0U) && (t < sc->blind_from)) {
@@ -194,7 +204,8 @@ static errors_t run(const scene_t *sc)
                 camera_line(car, s, 0.5 * WIDTH_M, sc->start, sc->end, sc->terms, sc->left_extra),
                 camera_line(car, s, -0.5 * WIDTH_M, sc->start, sc->end, sc->terms, sc->right_extra)};
             pp_road_frame_t frame = {{&side[0], (t < sc->right_until) ? &side[1] : NULL},
-                                     {sc->hint == 1U, sc->hint == 2U}, NULL, WIDTH_M};
+                                     {(sc->hint == 1U) && (t >= sc->hint_from),
+                                      (sc->hint == 2U) && (t >= sc->hint_from)}, NULL, WIDTH_M};
             for (uint32_t i = 0U; i < 2U; i++) {
                 side[i].poly.c[0] += sc->noise * 0.03 * gauss(&seed);
                 side[i].poly.c[1] += sc->noise * 0.002 * gauss(&seed);
@@ -210,8 +221,13 @@ static errors_t run(const scene_t *sc)
                     ref.centre.c[i] = 0.5 * (side[0].poly.c[i] + side[1].poly.c[i]);
                 }
                 pp_road_start(&road, &ref);
+                pp_road_hyps_seed(&hyps, &road, &pp_calibration);
             }
-            pp_road_update(&road, &frame, &pp_calibration);
+            if (selector == SELECT_HYPOTHESIS) {
+                pp_road_hyps_update(&hyps, &road, &frame, &pp_calibration);
+            } else {
+                pp_road_update(&road, &frame, &pp_calibration);
+            }
         }
         /* e là vị trí tâm làn so với xe; d và psi là của xe so với tâm làn. */
         err.e_end = road.x[PP_ROAD_E] + d;
@@ -800,6 +816,176 @@ static void test_covariance_stays_valid(void)
     }
 }
 
+/* PP-TS-037: các ca chung cho mọi cách chọn vạch. Ngưỡng là sai số tâm làn chấp nhận được, không phải
+ * hành vi bên trong của một phương án. */
+static const char *const SELECTOR_NAMES[SELECTORS] = {"V0", "V3"};
+static double flare_c2 = 0.0;
+static double curve_radius = 1.0;
+
+static double flare_right_at_100(double s)
+{
+    const double a = fmax(0.0, s - 100.0);
+    return -flare_c2 * a * a;
+}
+
+static double widen_left_eased(double s)
+{
+    const double u = ramp(s, 100.0, 100.0);
+    return 0.75 * u * u * (3.0 - (2.0 * u));
+}
+
+static double widen_right_eased(double s) { return -widen_left_eased(s); }
+static double curve_left(double s) { return ramp(s, 40.0, 20.0) / curve_radius; }
+static double taper_slope = 0.0;
+
+/* Lối ra dạng vát: vạch phải đi thẳng theo góc vát từ s = 100 m, tới khi cách vạch cũ một làn. */
+static double taper_right_at_100(double s)
+{
+    return -fmin(WIDTH_M, taper_slope * fmax(0.0, s - 100.0));
+}
+
+static double taper_left_at_100(double s) { return -taper_right_at_100(s); }
+
+static uint32_t selection_failures[SELECTORS];
+
+/* Ca so sánh của study: ca trượt được in ra và đếm cho từng phương án, kể cả bản hiện tại, không làm
+ * hỏng bộ test. Khi study được quyết định, ca của phương án được chọn thành PP_CHECK. */
+static void selection_check(bool ok, const char *name)
+{
+    if (!ok) {
+        selection_failures[selector]++;
+        (void)printf("TRƯỢT %s: %s\n", SELECTOR_NAMES[selector], name);
+    }
+}
+
+static void report(const char *name, uint32_t sel, const errors_t *err)
+{
+    (void)printf("%-36s %s  e_max %6.3f  e_end %+7.3f  kappa_max %.5f", name, SELECTOR_NAMES[sel], err->e_max,
+                 err->e_end, err->kappa_max);
+    if (sel == SELECT_HYPOTHESIS) {
+        static const char *const HYP[PP_ROAD_HYPS] = {"H2", "HL", "HR", "H0"};
+        (void)printf("  thắng %s", HYP[hyps.best]);
+    }
+    (void)printf("\n");
+}
+
+/* Một vạch loe ra, đường thẳng, độ cong của vạch 2·c2 từ 0,002 tới 0,02 1/m. Cờ loe bật lúc vạch vừa
+ * loe trong tầm nhìn, bật muộn khi khe đã mở rõ, hoặc không bật. */
+static void test_selection_one_line_flaring(void)
+{
+    static const double C2[] = {0.001, 0.003, 0.01};
+    static const double FLAG_FROM[] = {1.5, 4.0, INFINITY};
+    static const char *const FLAG_NAMES[] = {"sớm", "muộn", "không"};
+    for (uint32_t sel = 0U; sel < SELECTORS; sel++) {
+        selector = sel;
+        for (uint32_t i = 0U; i < 3U; i++) {
+            for (uint32_t j = 0U; j < 3U; j++) {
+                scene_t sc = scene(straight, 14.0, 0.0, 60.0);
+                sc.noise = 1.0;
+                sc.seconds = 10.0;
+                flare_c2 = C2[i];
+                sc.right_extra = flare_right_at_100;
+                sc.hint = 2U;
+                sc.hint_from = FLAG_FROM[j];
+                const errors_t err = run(&sc);
+                char name[64];
+                (void)snprintf(name, sizeof(name), "loe c2 %.3f, cờ %s", C2[i], FLAG_NAMES[j]);
+                report(name, sel, &err);
+                if (FLAG_FROM[j] < INFINITY) {
+                    selection_check(fabs(err.e_end) < 0.15, name);
+                }
+            }
+        }
+    }
+    selector = SELECT_CURRENT;
+}
+
+/* Lối ra vát 1°, 3°, 5° ở 25 m/s: vạch tách đi thẳng, không cong dần. Với cờ loe, tâm làn phải theo vạch
+ * kia; không cờ thì chỉ in kết quả. */
+static void test_selection_exit_taper(void)
+{
+    static const double DEG[] = {1.0, 3.0, 5.0};
+    static const double FLAG_FROM[] = {0.5, 2.5, INFINITY};
+    static const char *const FLAG_NAMES[] = {"sớm", "muộn", "không"};
+    for (uint32_t sel = 0U; sel < SELECTORS; sel++) {
+        selector = sel;
+        for (uint32_t k = 0U; k < 6U; k++) {
+            const uint32_t i = k % 3U;
+            const bool left = k >= 3U;  /* Vạch trái tách: kiểm thứ tự giả thuyết không quyết định kết quả. */
+            for (uint32_t j = 0U; j < 3U; j++) {
+                scene_t sc = scene(straight, 25.0, 0.0, 60.0);
+                sc.noise = 1.0;
+                sc.seconds = 8.0;
+                taper_slope = tan(DEG[i] * PI / 180.0);
+                if (left) {
+                    sc.left_extra = taper_left_at_100;
+                } else {
+                    sc.right_extra = taper_right_at_100;
+                }
+                sc.hint = left ? 1U : 2U;
+                sc.hint_from = FLAG_FROM[j];
+                const errors_t err = run(&sc);
+                char name[64];
+                (void)snprintf(name, sizeof(name), "vát %.0f° %s, cờ %s", DEG[i], left ? "trái" : "phải",
+                               FLAG_NAMES[j]);
+                report(name, sel, &err);
+                if (FLAG_FROM[j] < INFINITY) {
+                    selection_check(fabs(err.e_end) < 0.15, name);
+                }
+            }
+        }
+    }
+    selector = SELECT_CURRENT;
+}
+
+/* Làn mở rộng đều hai bên 1,5 m trên 100 m: tâm làn vẫn ở giữa hai vạch. */
+static void test_selection_even_widening(void)
+{
+    for (uint32_t sel = 0U; sel < SELECTORS; sel++) {
+        selector = sel;
+        scene_t sc = scene(straight, 25.0, 0.0, 60.0);
+        sc.noise = 1.0;
+        sc.seconds = 8.0;
+        sc.left_extra = widen_left_eased;
+        sc.right_extra = widen_right_eased;
+        errors_t err = run(&sc);
+        report("mở rộng đều 1,5 m / 100 m", sel, &err);
+        selection_check(err.e_max < 0.10, "mở rộng đều");
+        sc.hint = 1U;
+        sc.hint_from = 1.0;
+        err = run(&sc);
+        report("mở rộng đều, cờ sai vạch trái", sel, &err);
+        selection_check(err.e_max < 0.10, "mở rộng đều, cờ sai vạch trái");
+    }
+    selector = SELECT_CURRENT;
+}
+
+/* Cua R 300, 150, 80 m, hai vạch song song, cờ loe bật sai suốt ở vạch trong hoặc vạch ngoài. */
+static void test_selection_curve_with_wrong_flag(void)
+{
+    static const double RADIUS[] = {300.0, 150.0, 80.0};
+    static const double SPEED[] = {25.0, 20.0, 14.0};
+    for (uint32_t sel = 0U; sel < SELECTORS; sel++) {
+        selector = sel;
+        for (uint32_t i = 0U; i < 3U; i++) {
+            for (uint32_t hint = 1U; hint <= 2U; hint++) {
+                curve_radius = RADIUS[i];
+                scene_t sc = scene(curve_left, SPEED[i], 0.0, 60.0);
+                sc.noise = 1.0;
+                sc.seconds = 6.0;
+                sc.hint = hint;
+                const errors_t err = run(&sc);
+                char name[64];
+                (void)snprintf(name, sizeof(name), "cua R %.0f, cờ sai vạch %s", RADIUS[i],
+                               (hint == 1U) ? "trong" : "ngoài");
+                report(name, sel, &err);
+                selection_check(err.e_max < 0.10, name);
+            }
+        }
+    }
+    selector = SELECT_CURRENT;
+}
+
 int main(void)
 {
     test_weaving_is_not_road_curvature();
@@ -831,5 +1017,11 @@ int main(void)
     test_long_gap_is_not_evidence();
     test_bad_input_is_ignored();
     test_covariance_stays_valid();
+    test_selection_one_line_flaring();
+    test_selection_exit_taper();
+    test_selection_even_widening();
+    test_selection_curve_with_wrong_flag();
+    (void)printf("PP-TS-037 ca trượt: V0 %u, V3 %u\n", selection_failures[SELECT_CURRENT],
+                 selection_failures[SELECT_HYPOTHESIS]);
     return PP_TEST_RESULT();
 }

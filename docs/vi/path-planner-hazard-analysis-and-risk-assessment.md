@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-HARA` |
-| Phiên bản | 1.5 |
+| Phiên bản | 1.6 |
 | Trạng thái | Chờ confirmation review |
 | Tác giả | thongbui |
 | Người review |   |
-| Cập nhật | 2026-11-18 |
+| Cập nhật | 2026-12-01 |
 
 ## 1. Purpose and scope {#safety-scope}
 
@@ -169,6 +169,7 @@ Giới hạn của cảm biến và thuật toán khi không có gì hỏng. M�
 | TC-14 | Mép đường hoặc biên phía nguy hiểm báo nhảy ra xa hơn thực tế lúc LKA, ELK can thiệp | Path đẩy xe về làn rồi kéo ra; báo COMPLETED sai | Hành lang can thiệp chốt lúc bắt đầu; biên dịch ra xa chờ xác nhận | F24 |
 | TC-15 | Xe trước đổi làn, hoặc perception nhầm xe làn bên thành xe trước | Bám nhầm, xe ra khỏi làn | Điều kiện vào và duy trì (lệch ≤ 0,8 m, `id` khớp mục tiêu ACC, tối đa 30 m); rời FOLLOW trong một chu kỳ | S22, S23, F25 |
 | TC-16 | LeadTarget nhiễu, mất hoặc heading sai | Vết xe trước lệch | LeadTarget không hợp lệ thì rời FOLLOW; sai số khớp vượt `trail_fit_max` thì không bám | F25 |
+| TC-17 | Đi thẳng qua giao lộ, vạch bẻ góc theo gờ hoặc đầu dải phân cách; trong giao lộ có thể không có vạch | Path cong theo vạch, xe lệch khỏi làn rồi mất path | Chỉ cho vạch cong làm vô lăng lệch tối đa 1° khi path còn hợp lệ; giữ LCC khi còn vạch tốt; xe còn trong làn 1 s sau khi path mất | S44 |
 
 ## 9. Safety mechanisms của path planner {#safety-mechanisms}
 
@@ -178,8 +179,9 @@ Giới hạn của cảm biến và thuật toán khi không có gì hỏng. M�
 | Chọn can thiệp ELK > LKA, chỉ xét chức năng ở REQUEST (LKA/ELK planner) | SG-01 | PP-SWR-030, 047 |
 | Điều kiện vào và duy trì bám xe trước; rời FOLLOW trong một chu kỳ | SG-01 | PP-SWR-170 đến 172, 176 |
 | Hành lang can thiệp khi biên nhảy | SG-01 | PP-SWR-093, 094 |
-| Kiểm tính nhất quán của biên làn | SG-01 | PP-SWR-121, 122, 148 |
-| Giữ hỗ trợ khi chạm giới hạn; bám path cũ tối đa 1 s khi mất biên | SG-02 | PP-SWR-005, 006, 037, 124 |
+| Kiểm tính nhất quán của biên làn | SG-01 | PP-SWR-072, 121, 122, 148 |
+| Giữ hỗ trợ khi chạm giới hạn hoặc còn vạch tốt; bám path cũ tối đa 1 s khi mất biên | SG-02 | PP-SWR-005, 006, 037, 073, 124 |
+| Xe còn trong làn 1 s sau khi path LCC mất ở giao lộ | SG-01 | PP-SWR-074 |
 | Kiểm liên tục giữa hai path liên tiếp mỗi chu kỳ | SG-04 | PP-SWR-031, 049, 100 đến 102, 126 đến 128 |
 | Input không hợp lệ thì path không hợp lệ trong một chu kỳ | SG-01, SG-04 | PP-SWR-142, 143, 145 |
 | Path bám vị trí xe khi tài xế ghi đè | SG-05 | PP-SWR-039, 040 |
@@ -209,3 +211,4 @@ Giới hạn của cảm biến và thuật toán khi không có gì hỏng. M�
 |---|---|---|
 | 1.0–1.4 | 2026-11-10–2026-11-17 | Lập HARA và bổ sung rationale, FTTI, safe state; cập nhật dời tâm, thời lượng và bắt đầu can thiệp (PP-ADR-008, PP-TS-016, PP-PR-062). |
 | 1.5 | 2026-11-18 | Hai planner và arbitrator của công ty (item definition, mục 9, mục 10 điểm 12). Thêm OS-08, HE-09 (LCC bám xe trước, đề xuất QM), TC-14 đến TC-16, safety mechanism cho bám xe, hành lang can thiệp và path LCC từ vị trí thật. TC-07, TC-10 theo luật dời 10 cm và bám xe. Lý do: mentor đổi sản phẩm ngày 18/11 (SRS 1.24) |
+| 1.6 | 2026-12-01 | Thêm TC-17 (đi thẳng qua giao lộ) và truy vết PP-SWR-072 đến 074 (PP-PR-130) |

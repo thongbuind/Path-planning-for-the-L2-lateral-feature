@@ -25,7 +25,8 @@ PACKAGE_DIRS = [
 ]
 
 EXTRA_FILES = [
-    "planner/calibration/calibration.yaml",
+    "planner_ver_Quintic/calibration/calibration.yaml",
+    "planner_ver_QP/calibration/calibration.yaml",
 ]
 
 EXCLUDE_FILES = {

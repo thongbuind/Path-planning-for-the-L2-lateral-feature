@@ -12,6 +12,7 @@ import numpy as np
 from interfaces import LANE_LINES, ROAD_EDGES, LineType, RoadEdgeType
 
 SAMPLE_STEP_M = 0.1
+PAINT_JUMP_M = 0.5  # Hai điểm liền nhau (cách 0,1 m) của một vạch sơn liền không lệch ngang tới mức này.
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,13 +261,55 @@ class Road:
         th = self.theta[i0:i1]
         return self.x[i0:i1] - d * np.sin(th), self.y[i0:i1] + d * np.cos(th)
 
-    def marking_parallel(self, boundary: int, side: int, s_from: float,
-                         s_to: float) -> tuple[np.ndarray, np.ndarray]:
-        pieces = [(x, y) for _, x, y in self.marking_samples(boundary, side, s_from, s_to)]
+    def seen_line(self, boundary: int, side: int, rank: int, s_from: float, s_to: float,
+                  s_now: float) -> tuple[LanePaint, np.ndarray, np.ndarray] | None:
+        """Vạch sơn thứ `rank` (0 là gần nhất) đi từ biên `boundary` ra ngoài về phía `side`.
+
+        Camera thấy sơn, không biết số hiệu làn. Ở đoạn biên không sơn, ví dụ đoạn vát của lối ra,
+        hoặc ở làn rộng 0, vạch sơn kế tiếp ra ngoài được báo thay, nên mép đường chính nối liền
+        sang mép lối ra như trên mặt đường. Camera bám một vạch liền: chỗ vạch được chọn nhảy ngang
+        (một vạch khác bắt đầu, ví dụ ở mũi tách) thì chỉ giữ đoạn liền chứa vị trí xe, hoặc đoạn gần
+        nhất phía trước. Trả về loại sơn tại vị trí xe trên đoạn đó và các điểm theo thứ tự station; None khi không
+        có vạch nào."""
+        geometry = self.layout.geometry
+        assert geometry is not None
+        i0 = int(np.clip(np.floor(s_from / SAMPLE_STEP_M), 0, len(self.s) - 1))
+        i1 = int(np.clip(np.ceil(s_to / SAMPLE_STEP_M), 0, len(self.s) - 1)) + 1
+        section_ids = np.searchsorted([section.start_m for section in geometry.sections], self.s[i0:i1],
+                                      side="right") - 1
+        pieces, paints = [], []
+        for i, section in enumerate(geometry.sections):
+            indices = i0 + np.flatnonzero(section_ids == i)
+            if not len(indices):
+                continue
+            stations = self.s[indices]
+            ids = {lane.id for lane in section.lanes}
+            seen = np.zeros(len(indices), dtype=int)
+            b = boundary
+            while b == 0 or b in ids:
+                paint = section.paint(b)
+                if paint is not None:
+                    offset = np.broadcast_to(section.boundary_at(b, stations), stations.shape)
+                    visible = (np.ones(len(indices), dtype=bool) if b == 0 else
+                               np.abs(offset - section.boundary_at(b - (1 if b > 0 else -1), stations)) > 1e-9)
+                    take = visible & (seen == rank)
+                    if take.any():
+                        d = offset[take] - side * paint.width / 2
+                        th = self.theta[indices[take]]
+                        pieces.append((stations[take], d, np.full(take.sum(), len(paints)),
+                                       self.x[indices[take]] - d * np.sin(th), self.y[indices[take]] + d * np.cos(th)))
+                        paints.append(paint)
+                    seen += visible
+                b += side
         if not pieces:
-            return np.empty(0), np.empty(0)
-        xs, ys = zip(*pieces)
-        return np.concatenate(xs), np.concatenate(ys)
+            return None
+        stations, offsets, which, xs, ys = (np.concatenate(column) for column in zip(*pieces))
+        order = np.argsort(stations, kind="stable")
+        stations, offsets, which, xs, ys = stations[order], offsets[order], which[order], xs[order], ys[order]
+        runs = np.split(np.arange(len(stations)), np.flatnonzero(np.abs(np.diff(offsets)) > PAINT_JUMP_M) + 1)
+        run = next((r for r in runs if stations[r[-1]] >= s_now), runs[-1])
+        here = run[min(int(np.searchsorted(stations[run], s_now)), len(run) - 1)]
+        return paints[int(which[here])], xs[run], ys[run]
 
     def marking_samples(self, boundary: int, side: int, s_from: float,
                         s_to: float) -> Iterator[tuple[LanePaint, np.ndarray, np.ndarray]]:

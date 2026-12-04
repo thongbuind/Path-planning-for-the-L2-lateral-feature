@@ -31,3 +31,7 @@ Chưa làm. Bước kiểm: lấy MCAP của `S32-ldc-ptw-overtaking-120-7-VP-0`
 | Run ID | Kết quả |
 |---|---|
 | [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | 094: 64 lượt; 032: 85 lượt |
+
+## Cập nhật 2026-12-04
+
+S32 c và S33 d VP-0 vẫn trượt 094 ở [hồi quy QP](../runs/20261204-0029-suite-regression-41ec63f/report.md). Lần giảm DLC xảy ra sau khi đường hồi phục gần tâm và ELK còn ACTIVE. Đánh giá lại đoạn về nhanh của PP-TS-030 cùng giữ khoảng hở xe mục tiêu và thời hạn COMPLETED. Cần xác nhận trên các ca ELK vật thể khác trước khi chốt calibration.

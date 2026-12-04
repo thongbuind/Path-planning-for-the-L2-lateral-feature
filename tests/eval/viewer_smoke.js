@@ -16,7 +16,7 @@ const msgs = fs.readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean
 const m0 = msgs.find((m) => m.type === 'init');
 const d = { road: m0.road, jn: m0.jn || null, tr: { dims: m0.tr.dims, kinds: m0.tr.kinds, pos: [] }, veh: m0.veh,
   faults: m0.faults.map((f) => Object.assign({}, f)), fa: [], view: [], ego: { x: [], y: [], yaw: [] }, whl: [], tv: [], traj: [], fn: [],
-  merge: [], alt: [], lm: [], lmk: [], raw: [], rawk: [], sg: [], sgk: [], env: m0.env, n: 0 };
+  merge: [], alt: [], lm: [], lmk: [], raw: [], rawk: [], sg: [], sgk: [], env: m0.env, n: 0, qp: null };
 for (const m of msgs.filter((x) => x.type === 'f')) {
   d.ego.x.push(m.x); d.ego.y.push(m.y); d.ego.yaw.push(m.yaw); d.whl.push(m.whl); d.tv.push(m.tv); d.fn.push(0); d.view.push(m.view);
   for (const v of m.traj) d.traj.push(v);
@@ -28,7 +28,15 @@ for (const m of msgs.filter((x) => x.type === 'f')) {
   d.rawk.push(d.raw.length - 1);
   if (m.sg) d.sg.push(m.sg);
   d.sgk.push(d.sg.length - 1);
-  d.merge.push(null); d.alt.push(null); d.n++;
+  d.merge.push(null); d.alt.push(null);
+  if (m.qp) {
+    if (!d.qp) d.qp = { ego: { x: [], y: [], yaw: [] }, whl: [], tv: [], traj: [], fn: [], merge: [], alt: [] };
+    d.qp.ego.x.push(m.qp.x); d.qp.ego.y.push(m.qp.y); d.qp.ego.yaw.push(m.qp.yaw);
+    d.qp.whl.push(m.qp.whl); d.qp.tv.push(m.qp.tv); d.qp.fn.push(0);
+    for (const v of m.qp.traj) d.qp.traj.push(v);
+    d.qp.merge.push(null); d.qp.alt.push(null);
+  }
+  d.n++;
 }
 PP.scene.resize();
 PP.scene.setCase(d);

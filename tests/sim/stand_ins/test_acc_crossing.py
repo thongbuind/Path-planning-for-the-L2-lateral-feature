@@ -18,9 +18,9 @@ def obj(i, x, y, vx, vy):
     return Object(i, x, y, vx, vy, 0.0, 4.8, 1.9, 1.0)
 
 
-def test_crossing_car_is_never_selected_even_if_noise_marked_it_moving_forward():
+def test_crossing_car_is_never_selected_even_if_it_stops():
     sel = LeadSelector(WIDTH, WHEELBASE)
-    # Khung đầu: nhiễu cho vx dương nhỏ nên xe vào tập "đang tiến"; sau đó vx về 0 hoặc âm nhẹ.
+    # Nhiễu cho vx dương nhỏ khi xe cắt ngang, sau đó xe dừng giữa giao lộ.
     t = 0
     for vx in (0.6, 0.3, -0.2, 0.4, 0.1, 0.5):
         assert sel.update(t, frame(t, obj(7, 30.0, 0.1, vx, 9.0)), None, None, V_EGO) is None
@@ -28,6 +28,9 @@ def test_crossing_car_is_never_selected_even_if_noise_marked_it_moving_forward()
     assert sel.target_id is None
     # Xe cắt ngang từ phía kia, vx nhiễu dương lớn nhất trong dải nhiễu (0,9) vẫn nhỏ hơn |vy|.
     assert sel.update(t, frame(t, obj(8, 25.0, 0.0, 0.9, -8.0)), None, None, V_EGO) is None
+    t += PERIOD
+    assert sel.update(t, frame(t, obj(7, 30.0, 0.1, 0.0, 0.0), obj(8, 25.0, 0.0, 0.3, 0.0)),
+                      None, None, V_EGO) is None
 
 
 def test_nearly_stopped_lead_with_lateral_noise_stays_selected():

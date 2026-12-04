@@ -18,7 +18,7 @@ def _random_features(rng, n=200):
     half = rng.uniform(0.1, 1.5, n)
     for a, b in common.PAIRS:
         x[:, a], x[:, b] = -half, half
-    x[:, 27] = 2.5
+    x[:, 41] = 2.6
     return x
 
 
@@ -27,7 +27,7 @@ def test_mirror_is_involution_and_model_is_odd():
     x = _random_features(rng)
     assert np.array_equal(common.mirror(common.mirror(x)), x)
     norm = mlp.normaliser(x)
-    assert np.all(norm["mean"][common.ODD] == 0.0) and norm["inv_std"][27] == 0.0
+    assert np.all(norm["mean"][common.ODD] == 0.0) and norm["inv_std"][41] == 0.0
     p = mlp.init(rng)
     scale = np.ones(common.N)
     j = mlp.forward(p, norm, x, scale)
@@ -44,7 +44,7 @@ def test_c_style_export_matches_float64():
     p = mlp.init(rng)
     we, wo = mlp.even_odd_weights(p)
     arrays = dict(mean=norm["mean"], inv_std=norm["inv_std"], w_even=we, w_odd=wo, b1=p["b1"], w2=p["w2"],
-                  b2=p["b2"], w3=p["w3"], out_scale=np.ones(common.N))
+                  b2=p["b2"], w3=p["w3"], b3=p["b3"], w4=p["w4"], out_scale=np.ones(common.N))
     assert np.abs(mlp.forward_c(arrays, x) - mlp.forward(p, norm, x, np.ones(common.N))).max() < 1e-4
 
 

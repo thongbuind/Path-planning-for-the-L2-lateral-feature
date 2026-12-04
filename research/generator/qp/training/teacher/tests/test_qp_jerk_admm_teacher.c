@@ -151,8 +151,8 @@ static void test_non_finite_marks_label(void)
     PP_CHECK(ws.record[TR_LABEL_OK] == 1.0);
 }
 
-/* Cua R = 200 m ở 25 m/s từ a_y = 0: hàng a_y cứng đòi jerk vượt trần ngay bước đầu, bài toán cứng bất khả
- * thi. Bản ghi phải cho thấy điều đó (vi phạm và residual nguyên thủy lớn), để loại khỏi nhãn. */
+/* Cua R = 200 m ở 25 m/s từ a_y = 0: hàng a_y cứng đòi jerk vượt trần ngay bước đầu, nên slack a_y gánh
+ * phần bất khả thi để bài toán vẫn hội tụ (TR_PRIMAL nhỏ), trong khi vi phạm hàng cứng vẫn hiện rõ. */
 static void test_infeasible_is_visible(void)
 {
     fixture_t fx;
@@ -163,8 +163,8 @@ static void test_infeasible_is_visible(void)
     pp_t7_reset(&ws);
     PP_CHECK(pp_t7_generate(&ws, &pp_calibration, &fx.in, pts, &samples));
     PP_CHECK(ws.record[TR_LABEL_OK] == 1.0);
-    PP_CHECK(ws.record[TR_VIOLATION] > 0.1);
-    PP_CHECK(ws.record[TR_PRIMAL] > 1.0e-2);
+    PP_CHECK(ws.record[TR_VIOLATION] > 0.05);
+    PP_CHECK(ws.record[TR_PRIMAL] < 1.0e-3);
 }
 
 int main(void)

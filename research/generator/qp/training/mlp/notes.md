@@ -69,4 +69,23 @@ nhiều ở p99 nhưng kém xa nghiệm của chu kỳ trước: đây là lý d
 ## Chi phí suy luận (C, -O2, máy dev)
 
 3 962 phép nhân cộng (`MLP_OPS`); đặc trưng + suy luận 1,1 µs; một vòng ADMM 2,9 µs; QP 10 vòng 94 µs (gồm phân rã).
-Suy luận ≈ 0,4 vòng ADMM. Tối ưu đã làm: lớp 1 dùng chung cho x và Mx (cơ sở chẵn/lẻ), float32, bias lớp ra bỏ do đối xứng.
+## Kết quả Giai đoạn 2 (Model vòng 2 — QP v4, 2026-12-02)
+
+- **Kiến trúc & đặc trưng**: `45` đặc trưng đối xứng gương bit-exact (`mlp_features.c`), mạng `3 × 64` ReLU (`MLP_OPS = 21 259`), `mlp_clamp_jerk` sửa khớp `v³κ' + 2vaxκ`.
+- **Dữ liệu mới (`31002.0`)**: 256 kịch bản (6 họ gồm `follow_lead`, 20–135 km/h, `R ≥ 80 m`, `ax != 0`, `VP-0..5`, `leaks = 0`), thu được **38 470 cửa sổ** (26 187 train / 9 122 validation / 3 161 ood), **0 mẫu bị loại** (max `primal = 7,80e-10`, `dual = 3,00e-09`, `violation = 6,92e-09`).
+- **Ablation trên validation in-domain (`94,0 %` trong miền)**:
+
+| Cấu hình | Best ep | Jerk RMSE (m/s³) | d 0–1 s p50 / p95 / p99 (mm) | a_err p99 (m/s²) |
+|---|---:|---:|---:|---:|
+| `pure_jerk_l2_1e-3` (chỉ jerk MSE) | 96 | 0,1981 | 2,49 / 31,20 / 75,39 | 0,470 |
+| `phys_l2_1e-3` (`λ_a=1,0, λ_d=2,0`) | 85 | 0,2071 | 2,54 / 35,39 / 53,79 | 0,480 |
+| `phys_l2_5e-3` (`λ_a=1,0, λ_d=2,0`) | 179 | 0,2012 | 1,65 / 31,62 / 60,32 | 0,401 |
+| **`phys_strong_d` (`λ_a=0,5, λ_d=5,0, l2=2e-3`, chốt)** | **158** | **0,1972** | **1,73 / 29,23 / 54,88** | **0,445** |
+| `phys_strong_d_l2_8e-3` | 71 | 0,2070 | 2,28 / 35,04 / 62,19 | 0,478 |
+
+Phân đoạn trên `validation in-domain` của model chốt (`phys_strong_d`):
+- `cold_no_old` (`n=921`): `jRMSE = 0,2788`, `p50/p95/p99 = 8,44 / 29,23 / 97,48 mm`
+- `steady_from_old` (`n=7658`): `jRMSE = 0,1850`, `p50/p95/p99 = 1,57 / 30,45 / 53,58 mm`
+- `follow` (`n=800`): `jRMSE = 0,0396`, `p50/p95/p99 = 0,90 / 5,72 / 9,31 mm`
+- `recentering` (`n=481`): `jRMSE = 0,2368`, `p50/p95/p99 = 1,47 / 38,64 / 230,25 mm`
+- `high_ay` (`n=1792`): `jRMSE = 0,2797`, `p50/p95/p99 = 4,78 / 44,58 / 94,89 mm`

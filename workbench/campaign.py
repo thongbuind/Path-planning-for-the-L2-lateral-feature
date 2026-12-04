@@ -130,7 +130,7 @@ def _item_state(supervisor, item: dict) -> dict:
         folder = supervisor.s.root / rid
         if (folder / "execution.json").is_file():
             summary = evidence.run_summary(folder)
-            out.update({k: summary.get(k) for k in ("verdict", "applicable", "passed", "first_fail")})
+            out.update({k: summary.get(k) for k in ("verdict", "applicable", "passed", "first_fail", "system_fail")})
     return out
 
 

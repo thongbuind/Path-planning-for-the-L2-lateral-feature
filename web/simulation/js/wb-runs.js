@@ -49,7 +49,7 @@
         const s = stInfo(r);
         let verdict;
         if (r.verdict === 'pass') verdict = h('span', { class: 'wb-ico good' }, ico('i-check'), h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', { style: 'font-weight:600' }, 'Đạt'), mono(r.passed + '/' + r.applicable + ' tiêu chí', { class: 'wb-mono dim', style: 'font-size:11px' })));
-        else if (r.verdict === 'fail') verdict = h('span', { class: 'wb-ico bad' }, ico('i-x'), h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', { style: 'font-weight:600' }, 'Trượt'), mono((r.first_fail || '') + ' · ' + r.passed + '/' + r.applicable, { class: 'wb-mono dim', style: 'font-size:11px' })));
+        else if (r.verdict === 'fail') verdict = h('span', { class: 'wb-ico bad' }, ico('i-x'), h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', { style: 'font-weight:600' }, r.system_fail ? 'Hệ thống trượt' : 'Trượt'), mono(r.system_fail || ((r.first_fail || '') + ' · ' + r.passed + '/' + r.applicable), { class: 'wb-mono dim', style: 'font-size:11px' })));
         else if (r.verdict === 'not_judged') verdict = h('span', { class: 'dim', style: 'display:flex;flex-direction:column;gap:1px' }, h('b', { style: 'font-weight:600' }, 'Không được chấm'), mono(r.passed + '/' + r.applicable + ' tiêu chí', { class: 'wb-mono dim', style: 'font-size:11px' }));
         else verdict = h('span', { class: 'dim', style: 'display:flex;flex-direction:column;gap:1px' }, h('b', { style: 'font-weight:600' }, 'Không có'), h('span', { class: 'wb-mono', style: 'font-size:11px' }, ACTIVE.includes(r.state) ? 'run chưa xong' : 'run không chạy hết'));
         body.appendChild(h('a', { class: 'wb-row runs', href: '#/runs/' + r.run_id },
@@ -100,15 +100,34 @@
   }
   const applicable = (ev) => (ev ? ev.criteria.filter((c) => c.applicable) : []);
   const failing = (ev) => applicable(ev).filter((c) => !c.passed);
+  const systemRows = (d) => [
+    [d.evaluation_qp ? 'Quintic' : '', d.evaluation],
+    ['QP', d.evaluation_qp],
+  ].flatMap(([planner, ev]) => (ev?.system || []).map((issue) => ({ planner, ...issue })));
+
+  function systemPill(d) {
+    const issues = systemRows(d);
+    if (issues.length) {
+      return h('span', { class: 'wb-pill fail' }, ico('i-x'),
+        h('b', { style: 'font-weight:600' }, 'Hệ thống trượt'),
+        [...new Set(issues.map((i) => i.requirement))].join(', '));
+    }
+    const evaluations = [d.evaluation, d.evaluation_qp].filter(Boolean);
+    if (evaluations.length && evaluations.every((ev) => ev.info?.no_impact === true)) {
+      return h('span', { class: 'wb-pill pass' }, ico('i-check', 'ok-ico'), 'Hệ thống · Không ghi nhận va chạm');
+    }
+    return null;
+  }
 
   function verdictPill(d) {
     const ev = d.evaluation;
     if (!ev) return h('span', { class: 'wb-pill' }, h('span', { class: 'dim' }, 'Kết luận'), h('b', { style: 'font-weight:600' }, 'Không có'), h('span', { class: 'dim' }, ACTIVE.includes(d.state) ? 'run chưa xong' : 'run không chạy hết'));
+    const planner = d.planner || (d.evaluation_qp ? 'Quintic' : 'Planner');
     const app = applicable(ev), bad = failing(ev);
-    if (!bad.length && ev.passed === null) return h('span', { class: 'wb-pill' }, h('span', { class: 'dim' }, 'Kết luận'), ico('i-warn'), h('b', { style: 'font-weight:600' }, 'Không được chấm'), h('span', { class: 'dim' }, app.length + ' tiêu chí đạt, nhưng điều kiện của ca chưa đủ'));
-    if (!bad.length) return h('span', { class: 'wb-pill pass' }, h('span', null, 'Kết luận'), ico('i-check', 'ok-ico'), h('b', { style: 'font-weight:600' }, 'Đạt trong phạm vi đã thử'), h('span', null, app.length + '/' + app.length + ' tiêu chí áp dụng'));
+    if (!bad.length && ev.passed === null) return h('span', { class: 'wb-pill' }, h('span', { class: 'dim' }, planner), ico('i-warn'), h('b', { style: 'font-weight:600' }, 'Không được chấm'), h('span', { class: 'dim' }, app.length + ' tiêu chí đạt, nhưng điều kiện của ca chưa đủ'));
+    if (ev.passed === true) return h('span', { class: 'wb-pill pass' }, h('span', null, planner), ico('i-check', 'ok-ico'), h('b', { style: 'font-weight:600' }, 'Đạt'), h('span', null, app.length + '/' + app.length + ' tiêu chí áp dụng'));
     const ids = bad.slice(0, 2).map((c) => c.id).join(', ') + (bad.length > 2 ? ' +' + (bad.length - 2) : '');
-    return h('span', { class: 'wb-pill fail' }, h('span', null, 'Kết luận'), ico('i-x'), h('b', { style: 'font-weight:600' }, 'Trượt · ' + ids), h('span', null, bad.length + ' trên ' + app.length + ' tiêu chí áp dụng'));
+    return h('span', { class: 'wb-pill fail' }, h('span', null, planner), ico('i-x'), h('b', { style: 'font-weight:600' }, ids ? 'Trượt · ' + ids : 'Trượt'), bad.length ? h('span', null, bad.length + ' trên ' + app.length + ' tiêu chí áp dụng') : null);
   }
 
   function runHeader(d, id, tab, kids) {
@@ -140,7 +159,9 @@
         h('div', { style: 'gap:10px' }, h('h1', null, title),
           h('div', { class: 'wb-pills' },
             h('span', { class: 'wb-pill' }, h('span', { class: 'dim' }, 'Thực thi'), ico(s.icon, s.cls), h('b', { style: 'font-weight:600' }, s.text), mono(WB.dur(ex.ended && ex.started ? ex.ended - ex.started - (ex.paused_s || 0) : null), { class: 'wb-mono dim' })),
-            verdictPill(d))),
+            verdictPill(d),
+            d.evaluation_qp ? verdictPill({ evaluation: d.evaluation_qp, planner: 'QP' }) : null,
+            systemPill(d))),
         h('div', { class: 'wb-btns' },
           canPlay ? h('a', { class: 'wb-btn', href: '#/phat/' + id, title: 'Xem lại từ bundle, không chạy planner' }, 'Phát lại') : null,
           rerunBtn,
@@ -276,6 +297,8 @@
 
     const rows = failing(ev).map((c) => ({ id: c.id, text: c.metric, t: c.first_fail_s, value: WB.num(c.value) + ' · ' + WB.limit(c.limit) }));
     (ev.issues || []).filter((i) => i.kind !== 'not_judged').forEach((i) => rows.push({ id: i.requirement || i.kind, text: i.text, t: i.first_fail_s, value: '—' }));
+    systemRows(d).forEach((i) => rows.push({ id: i.requirement, text: i.text, t: i.first_fail_s,
+      value: i.planner ? 'Hệ thống · ' + i.planner : 'Hệ thống' }));
     rows.sort((a, b) => (a.t == null ? Infinity : a.t) - (b.t == null ? Infinity : b.t));
     const fails = card('', h('div', { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:8px' }, lbl('Trượt theo thời gian'), h('span', { style: 'margin-left:auto' }, at(null, 'Phát lại từ đầu'))),
       rows.length ? rows.map((r) => h('div', { class: 'wb-row crit' }, mono(r.id, { style: 'font-size:12px' }),

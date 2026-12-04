@@ -150,15 +150,6 @@ window.SPEC_CARDS = [
     }
   },
   {
-    "id": "mentor-report",
-    "kind": "doc",
-    "doc": "mentor-report",
-    "main": true,
-    "eyebrow": "Summary · Path Planner",
-    "title": "Mentor Report tuần 3",
-    "summary": "Tổng quan dự án từ tài liệu kỹ thuật đến framework, SIL, path planner, kết quả benchmark và các hướng nghiên cứu đang mở."
-  },
-  {
     "id": "path-planner-software-requirements-specification",
     "kind": "doc",
     "doc": "path-planner-software-requirements-specification",

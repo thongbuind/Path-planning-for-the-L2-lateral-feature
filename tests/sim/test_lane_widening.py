@@ -98,3 +98,57 @@ def test_widened_lane_center_and_clearance_use_current_station():
     criterion = _widening_dlc(log, relative.road)
     assert criterion.applicable and criterion.passed
     assert criterion.value == pytest.approx(2.5 - 0.075 - 0.95)
+
+
+def _scenario_road(scenario_id, variant):
+    scenario = loader.load(scenario_id, variant)
+    return scenario, Road(list(scenario.segments), scenario.lane_width, scenario.road_layout)
+
+
+def _y(line, x):
+    return line.c0 + x * (line.c1 + x * (line.c2 + x * line.c3))
+
+
+def test_camera_follows_paint_through_unmarked_exit_taper():
+    """S46 a: biên làn chính không sơn ở đoạn vát 400–467 m; camera báo mép đường đi theo lối ra."""
+    _, road = _scenario_road("S46", "a")
+    camera = LaneCamera(road)
+    taper = 3.5 / 67
+    approach = camera.capture(0, CameraPose(380.0, 0.0, 0.0, 380.0)).lines[2]
+    assert approach.status == LineStatus.MEASURED
+    # Vạch liền mạch: đoạn thẳng trước đoạn vát nối sang mép lối ra đang tách.
+    # Phép fit có kiểm tra cắt vạch ở chỗ gãy mà cubic không theo được (P3), nên chỉ xét trong tầm báo.
+    assert approach.view_range_end > 30.0
+    assert _y(approach, 10.0) == pytest.approx(-1.675, abs=0.05)
+    assert _y(approach, 30.0) == pytest.approx(-1.675 - 10.0 * taper, abs=0.1)
+    inside = camera.capture(0, CameraPose(430.0, 0.0, 0.0, 430.0)).lines[2]
+    assert inside.c0 == pytest.approx(-1.675 - 30.0 * taper, abs=0.02)
+    assert inside.c1 == pytest.approx(-taper, abs=1e-3)
+    # Vạch ngăn làn bắt đầu ở cuối đoạn vát là một vạch khác: không trộn vào phép fit của mép đường.
+    assert inside.view_range_end == pytest.approx(37.0, abs=0.5)
+    after = camera.capture(0, CameraPose(480.0, 0.0, 0.0, 480.0)).lines[2]
+    assert after.c0 == pytest.approx(-1.675, abs=1e-6) and after.c1 == pytest.approx(0.0, abs=1e-6)
+
+
+def test_camera_sees_both_lines_move_out_when_lane_widens_on_both_sides():
+    _, road = _scenario_road("S47", "b")
+    camera = LaneCamera(road)
+    msg = camera.capture(0, CameraPose(450.0, 0.0, 0.0, 450.0))
+    left, right = msg.lines[1], msg.lines[2]
+    assert msg.lane_width == pytest.approx(3.5 + 2.0 * (3 * 0.5**2 - 2 * 0.5**3))
+    assert left.c0 == pytest.approx(msg.lane_width / 2 - 0.075, abs=0.05)
+    assert right.c0 == pytest.approx(-left.c0, abs=1e-6)
+    assert right.c1 == pytest.approx(-left.c1, abs=1e-6)
+    # Hết dải đệm, vạch mép trái nối tiếp vạch làn ở cùng vị trí.
+    later = camera.capture(0, CameraPose(520.0, 0.0, 0.0, 520.0))
+    assert later.lines[1].c0 == pytest.approx(2.75 - 0.075, abs=1e-6)
+    assert later.lines[0].status == LineStatus.LOST
+
+
+def test_outer_line_beyond_zero_width_lane_is_reported():
+    """S6b b: làn hạn chế rộng 0, không sơn; R2 là mép ngoài của làn lối ra."""
+    _, road = _road("b")
+    msg = LaneCamera(road).capture(0, CameraPose(260.0, 0.0, 0.0, 260.0))
+    assert msg.lines[2].status == LineStatus.MEASURED
+    assert msg.lines[3].status == LineStatus.MEASURED
+    assert msg.lines[3].c0 < msg.lines[2].c0 - 0.5

@@ -2,28 +2,20 @@
 
 Lab nội bộ so sánh hai generator T7 của LCC: `quintic_duration` (baseline) và `qp_jerk_admm_mlp_warmstart` (QP ADMM với MLP khởi tạo nghiệm, có warm start dịch theo thời gian dự phòng). Đây là hướng nghiên cứu duy nhất còn lại. [PP-TS-031](../studies/PP-TS-031-t7-generator-campaign/study.md) lưu campaign trước đợt tách lab và không sửa. [Registry](registry.yaml) là danh sách ứng viên.
 
-- Contract ở [pp_t7.h](../../planner/src/generators/pp_t7.h), input ở [pp_t7_input.h](../../planner/src/generators/pp_t7_input.h).
+- Contract và input T7 ở `planner/src/generators/pp_t7.h` và `pp_t7_input.h` tại commit baseline `e8867b3`.
 - Mọi so sánh giữa hai ứng viên dùng [regression SIL](../../benchmark/suites/regression.json) qua `bench/regression.py`. Quick bench chỉ để chỉnh một ứng viên so với kết quả cũ của chính nó, không dùng để so Quintic với MLP.
 - Chỉ số và dung sai theo Software Qualification Test Specification mục 9.1, 9.2.
 
 ## Ranh giới giữa lab và planner giao
 
-Quintic của lab ([quintic_duration/](quintic_duration/src)) là bản sao hành xử giống Quintic trong `planner/`, không hơn. Hai bản giống nhau, không nối với nhau.
+CMake lấy mã planner, giao diện C và test hợp đồng tại commit baseline `e8867b3` từ lịch sử Git. Mỗi build trích snapshot vào thư mục build riêng. Hai ứng viên dùng cùng các unit ngoài T7 của snapshot này.
 
-| | Build giao (`planner/CMakeLists.txt`) | Build lab (`research/generator/CMakeLists.txt`) |
-|---|---|---|
-| Generator Quintic của `pp_lcc` | `generators/quintic_duration.c`, `t7_common.c`, `quintic.c` | `quintic_duration/src/quintic_duration.c`, `quintic_search.c`, `lab_quintic.c` |
-| Generator MLP của `pp_lcc` | không có | `qp/warmstart/src/*.c`, `qp/solver/src/generators/*.c`, `qp/training/mlp/c/*.c`, và `quintic_search.c`, `lab_quintic.c` của bản sao Quintic lab (T7 dùng chung hàm tìm duration) |
-| Phần chung còn lại của `pp_lcc` | `offset.c`, `follow.c`, `curve_preview.c`, `lane_history.c`, T1–T6, T8–T12, contract T7 | dùng nguyên các file của `planner/src/` |
-| `pp_lkaelk` | `selection.c`, `intervention.c`, `generators/quintic.c` | dùng nguyên các file của `planner/src/` (Quintic của LKA/ELK) |
+Quintic của lab dùng `quintic_duration/src/`. Bản MLP dùng `qp/warmstart/`, bộ giải ở `qp/solver/` và hàm tìm duration của Quintic lab. Hai planner giao `planner_ver_Quintic/` và `planner_ver_QP/` có build riêng.
 
-- Build giao không nhắc tới lab. `planner/CMakeLists.txt` chỉ có hai thông báo lỗi dặn dùng lab cho biến thể và công tắc nghiên cứu.
-- Lab biên dịch generator Quintic từ bản sao của nó, không từ `planner/src/generators/quintic_duration.c` hay `t7_common.c`. Hai bản khác tên hàm (`pp_lab_quintic_*`) và khác file.
-- Lab vẫn build trên phần chung của planner (và đọc header contract T7) để hai ứng viên so sánh trên cùng một planner. Sửa phần chung thì cả hai build đổi theo, đúng ý.
-- Sửa Quintic ở một bên không tự đổi bên kia. Muốn xem hai bản còn khớp không, chạy công cụ tùy chọn (không phải cổng chặn, không nằm trong test mặc định):
+Dùng công cụ dưới đây để đối chiếu Quintic lab với thư viện planner build trực tiếp từ cùng commit baseline:
 
 ```bash
-python3 research/generator/bench/parity.py build/planner build/lab/<thư mục build Quintic của lab>
+python3 research/generator/bench/parity.py build/baseline build/lab/quintic_duration
 ```
 
 Công cụ so output LCC từng bit trên 28 ca tổng hợp (thẳng, cua hai phía, lệch và hướng, recenter, nhiễu lane model, nhiều tốc độ, chuỗi 3000 chu kỳ giữ state), khoảng 12 400 chu kỳ, mất vài giây, không chạy simulator. Chỉ báo cáo, mã thoát luôn là 0.
@@ -42,7 +34,7 @@ Công cụ so output LCC từng bit trên 28 ca tổng hợp (thẳng, cua hai p
 
 ## Build và unit test
 
-Từ thư mục gốc của repository. Mỗi ứng viên một thư mục build riêng:
+Từ thư mục gốc của repository có lịch sử chứa commit baseline. Mỗi ứng viên một thư mục build riêng:
 
 ```bash
 for g in quintic_duration qp_jerk_admm_mlp_warmstart; do

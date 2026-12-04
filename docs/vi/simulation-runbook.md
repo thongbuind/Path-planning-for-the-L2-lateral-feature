@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-RB` |
-| Phiên bản | 1.2 |
+| Phiên bản | 1.4 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-23 |
+| Cập nhật | 2026-12-03 |
 
 ## 1. Purpose and scope {#rb-scope}
 
@@ -43,11 +43,14 @@ cmake --build build/planner
 
 `eval.fetch_schemas` tải các XSD của ASAM và kiểm SHA-256; các file này không nằm trong git. Build tạo `build/planner/libpp_lcc` và `build/planner/libpp_lkaelk` (`.dylib` trên macOS, `.so` trên Linux).
 
+Với Quintic hoặc QP đóng gói riêng, chạy CMake trên thư mục nguồn của bản cần thử. Chỉ định thư mục chứa cặp thư viện bằng `--planner` khi chạy conformance hoặc suite. Hai bản dùng cùng lệnh với thư mục build riêng.
+
 ## 4. Kiểm cài đặt {#rb-check}
 
 | Lệnh | Kết quả đúng |
 |---|---|
-| `ctest --test-dir build/planner --output-on-failure` | 17/17 test C đạt |
+| `ctest --test-dir build/planner --output-on-failure` | Toàn bộ test C của bản build đạt |
+| `ctest --test-dir <build-của-phiên-bản> --output-on-failure` | Gói Quintic chạy 3 test, gói QP chạy 4 test |
 | `python -m pytest -q` | Mọi test đạt (khoảng 2 phút) |
 | `python -m eval.conformance` | Đạt C1, C2; C3 cho cờ Tích hợp được |
 | `python -m eval.golden record --jobs 2` rồi `python -m eval.golden check --jobs 2` | Mọi đường chạy khớp checksum |
@@ -73,7 +76,7 @@ Lần chạy chính thức cuối cùng của dự án có sẵn trong `research
 
 Chọn `smoke` để thử luồng chạy, `regression` để kiểm hồi quy và `full` để đánh giá tập ca rộng nhất. Dùng thư mục đầu ra mới cho mỗi lần chạy. Mặc định suite ghi MCAP cho ca trượt. Dùng `--mcap none` khi chỉ cần kết quả chấm và báo cáo.
 
-Để chấm planner khác, thêm `--planner <thư-mục-thư-viện>`. Dùng một clone riêng với `planner/calibration/calibration.yaml` khớp bản build đang chấm. Evaluator đọc `value` và `unit` của các tham số dùng để chấm.
+Để chấm planner khác, thêm `--planner <thư-mục-thư-viện>`. Ghi `calibration_id` từ thư viện và lưu tệp calibration của bản build. Bên chấm đọc `value` và `unit` của các tham số mà requirement trỏ tới từ `calibration.yaml` của bản đang chấm, chọn theo mã calibration trong `pp_version()`. Với build ngoài repo, hoặc mã không khớp tệp nào, đặt `PP_CALIBRATION=<tệp calibration.yaml đã dùng để build>`; thiếu tệp khớp thì lần chạy dừng với lỗi. Khi đối chiếu hai bản, dùng cùng cây evaluator và concrete manifest.
 
 ## 6. H2: xem cách xây nền tảng {#rb-h2}
 
@@ -219,3 +222,5 @@ Việc kèm theo: viết bộ planner mồi riêng cho SUT (`eval/bait/`), thêm
 |---|---|---|
 | 1.0–1.1 | 2026-11-19–2026-11-21 | Bản đầu hướng dẫn cài đặt, chạy, so sánh, bàn giao và xử lý sự cố; bổ sung quản lý kết quả suite. |
 | 1.2 | 2026-11-23 | Mục 9: catalog ca kiểm đi kèm bản giao (`eval.catalog`) |
+| 1.3 | 2026-12-03 | Ghi cách chọn build, unit test và calibration khi dùng gói Quintic hoặc QP. |
+| 1.4 | 2026-12-03 | Mục 5: bên chấm đọc calibration của bản đang chấm theo mã trong `pp_version()`; `PP_CALIBRATION` cho build ngoài repo (PP-ADR-023) |

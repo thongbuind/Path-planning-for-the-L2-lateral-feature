@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "generators/pp_t7.h"
 #include "generators/qp.h"
@@ -37,13 +38,19 @@ static bool can_shift(const pp_t7_ws_t *ws, const pp_t7_input_t *in)
            && (in->old->shift_s > 0.0);
 }
 
-/* Dịch ba khối N phần tử của x (jerk, nới a_y, nới hành lang). Chỉ dịch biến gốc:
+/* Dịch các khối N phần tử của x (jerk và các biến nới). Chỉ dịch biến gốc:
  * luồng A đo được dịch cả biến đối ngẫu y làm warm start tệ hơn, nên y giữ nguyên như qp_jerk_admm. */
 static void shift(pp_qp_ws_t *qp, double dt)
 {
-    for (size_t b = 0U; b < 3U; b++) {
+    for (size_t b = 0U; b < PP_QP_BLOCKS; b++) {
         (void)sws_shift_hold(&qp->x[b * N], &qp->x[b * N], N, PP_GRID_STEP_S, dt);
     }
+}
+
+static void reset_dual(pp_qp_ws_t *qp, const pp_calibration_t *cal)
+{
+    (void)memset(qp->y, 0, sizeof(qp->y));
+    qp->rho = (double)cal->qp_rho0;
 }
 
 bool pp_t7_generate(pp_t7_ws_t *ws, const pp_calibration_t *cal, const pp_t7_input_t *in,
@@ -60,8 +67,21 @@ bool pp_t7_generate(pp_t7_ws_t *ws, const pp_calibration_t *cal, const pp_t7_inp
     bool solved = false;
     if (ws->fallback == MLP_OK) {
         (void)mlp_clamp_jerk(&pb, seed);
-        ws->shifted = false;
-        solved = pp_generate_qp_seeded(&ws->qp, cal, &pb, seed, &lateral);
+        if (!shiftable || (fabs(pb.d_target - ws->qp.d_target) > 0.05)) {
+            reset_dual(&ws->qp, cal);
+            ws->shifted = false;
+            solved = pp_generate_qp_seeded(&ws->qp, cal, &pb, seed, &lateral);
+        } else {
+            shift(&ws->qp, in->old->shift_s);
+            if (pp_qp_prefer_seed(&ws->qp, cal, &pb, seed)) {
+                reset_dual(&ws->qp, cal);
+                ws->shifted = false;
+                solved = pp_generate_qp_seeded(&ws->qp, cal, &pb, seed, &lateral);
+            } else {
+                ws->shifted = true;
+                solved = pp_generate_qp(&ws->qp, cal, &pb, &lateral);
+            }
+        }
     } else {
         /* Ngoài miền: warm start dịch thời gian của luồng A (ba khối x, không dịch y), hoặc warm start của
          * qp_jerk_admm khi không dịch được. */

@@ -9,7 +9,6 @@
   const tablebox = document.getElementById('tablebox');
 
   const GUT_L = 160, GUT_R = 44, GAP = 14;
-  const FN_CLS = ['', 'hwa', 'lka', 'elk'];
   const mk = (n, a, p) => {
     const e = document.createElementNS(NS, n);
     for (const k in a || {}) e.setAttribute(k, a[k]);
@@ -18,8 +17,8 @@
   };
 
   let d = null, G = null, H = null, R = null;
-  let mode = 'chart', curK = -1, dragging = false, tableRows = 0;
-  const dom = { vals: {}, dots: [], cur: null, hov: null };
+  let mode = 'chart', curK = -1, dragging = false, tableRows = 0, legendKey = '';
+  const dom = { vals: {}, valsQp: {}, dots: [], dotsQp: [], cur: null, hov: null };
 
   function niceTicks(lo, hi, want) {
     const span = hi - lo;
@@ -34,16 +33,16 @@
   function panelsOf() {
     const sr = d.veh.sr || 15;
     const free = ((d.road.w - d.veh.w) / 2) * 100;
-    const lim = d.lim_ay;
+    const lim = d.lim_ay || d.lim_ay_qp;
     const ayRefs = [];
     if (lim) {
       ayRefs.push({ y: lim[0], t: 'R79 liên tục', below: true }, { y: lim[1] });
       if (R.ay[0] < -lim[0]) ayRefs.push({ y: -lim[0] }, { y: -lim[1] });
     }
     return [
-      { key: 'off', name: 'Lệch tâm làn · truth', unit: 'cm', sym: true, get: (k) => d.off[k] * 100, fmt: (x) => PP.fs(x, 0), refs: [{ y: free, t: 'mép làn' }, { y: -free }] },
-      { key: 'ay', name: 'a_y xe, lọc R79 · truth', unit: 'm/s²', get: (k) => d.ayf[k], fmt: (x) => PP.f(x, 2), refs: ayRefs },
-      { key: 'st', name: 'Góc vô lăng · truth', unit: '°', sym: true, get: (k) => d.whl[k] * sr * 180 / Math.PI, fmt: (x) => PP.fs(x, 1) },
+      { key: 'off', name: 'Lệch tâm làn · truth', unit: 'cm', sym: true, get: (s, k) => s.off[k] * 100, fmt: (x) => PP.fs(x, 0), refs: [{ y: free, t: 'mép làn' }, { y: -free }] },
+      { key: 'ay', name: 'a_y xe, lọc R79 · truth', unit: 'm/s²', get: (s, k) => s.ayf[k], fmt: (x) => PP.f(x, 2), refs: ayRefs },
+      { key: 'st', name: 'Góc vô lăng · truth', unit: '°', sym: true, get: (s, k) => s.whl[k] * sr * 180 / Math.PI, fmt: (x) => PP.fs(x, 1) },
     ];
   }
   function initRanges() {
@@ -52,12 +51,16 @@
   }
   // Khi dữ liệu vượt dải, dựng lại khung để các điểm cũ dùng cùng thang mới.
   function grow(key, v, sym, zero, cap) {
-    if (v == null) return false;
+    if (v == null || !isFinite(v)) return false;
     const r = R[key];
     let ch = false;
     if (v > r[1] && !(cap && r[1] >= cap)) { r[1] = Math.max(v * 1.2, r[1] * 1.6); if (cap) r[1] = Math.min(r[1], cap); ch = true; if (sym) r[0] = -r[1]; }
     if (!zero && v < r[0]) { r[0] = Math.min(v * 1.2, r[0] * 1.6); ch = true; if (sym) r[1] = -r[0]; }
     return ch;
+  }
+
+  function makeBandState() {
+    return { curFn: -1, band: null, bandX0: 0, bandLabel: null };
   }
 
   function build() {
@@ -66,46 +69,64 @@
     if (w < 50 || h < 50) return;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     svg.textContent = '';
-    dom.vals = {}; dom.dots = [];
+    dom.vals = {}; dom.valsQp = {}; dom.dots = []; dom.dotsQp = [];
 
+    const hasQp = Boolean(d.qp);
     let P = panelsOf();
-    for (let k = 0; k < d.n; k++) P.forEach((p) => grow(p.key, p.get(k), p.sym, p.zero, p.cap));
-    if (d.lim_ay) grow('ay', d.lim_ay[1] + 0.3, false);
+    for (let k = 0; k < d.n; k++) {
+      P.forEach((p) => {
+        grow(p.key, p.get(d, k), p.sym, p.zero, p.cap);
+        if (hasQp && k < d.qp.off.length) grow(p.key, p.get(d.qp, k), p.sym, p.zero, p.cap);
+      });
+    }
+    const ayLim = d.lim_ay || d.lim_ay_qp;
+    if (ayLim) grow('ay', ayLim[1] + 0.3, false);
     P = panelsOf();
     P.forEach((p) => { p.lo = R[p.key][0]; p.hi = R[p.key][1]; });
 
     const nF = Math.min(3, d.faults.length);
-    const rowsTop = nF ? nF * 15 + 3 : 0, bandH = 16, limH = 7, axisH = 18;
-    const headH = rowsTop + bandH + limH + 3 + 8;
+    const rowsTop = nF ? nF * 15 + 3 : 0, bandH = hasQp ? 26 : 16, axisH = 18;
+    const headH = rowsTop + bandH + 8;
     const avail = h - headH - axisH - GAP * (P.length - 1);
     const ph = Math.max(28, avail / P.length);
     const x0 = GUT_L, x1 = w - GUT_R, T = d.dur;
     const X = (t) => x0 + (t / T) * (x1 - x0);
-    G = { w, h, x0, x1, X, T, P, ph, headH, nF, by: rowsTop, bandH, limY: rowsTop + bandH + 3, bottom: headH + P.length * ph + (P.length - 1) * GAP };
-    H = { curFn: -1, band: null, bandX0: 0, bandLabel: null, limRect: null, limX0: 0, fe: [] };
+    G = { w, h, x0, x1, X, T, P, ph, headH, nF, by: rowsTop, bandH, bottom: headH + P.length * ph + (P.length - 1) * GAP, hasQp };
+    H = { q: makeBandState(), qp: makeBandState(), fe: [] };
     d.faults.forEach((f) => { f.t0 = null; f.t1 = null; });
 
     H.gWash = mk('g', {}, svg);
     H.gF = mk('g', {}, svg);
     H.gB = mk('g', {}, svg);
     if (nF) mk('text', { x: 0, y: 11 }, svg).textContent = 'Lỗi tiêm';
-    mk('text', { x: 0, y: G.by + 12 }, svg).textContent = 'Chức năng';
-    mk('text', { x: 0, y: G.limY + 5, style: 'font-size:10px' }, svg).textContent = 'Giới hạn ngang';
+    mk('text', { x: 0, y: G.by + (hasQp ? 16 : 12) }, svg).textContent = 'Chức năng';
+    if (hasQp) {
+      mk('text', { class: 'row-alg', x: x0 - 6, y: G.by + 9, style: 'fill:var(--alg-quintic)' }, H.gB).textContent = 'Q';
+      mk('text', { class: 'row-alg', x: x0 - 6, y: G.by + 23, style: 'fill:var(--alg-qp)' }, H.gB).textContent = 'QP';
+    }
 
     P.forEach((p, i) => {
       const yt = headH + i * (ph + GAP), yb = yt + ph;
       const Y = (v) => yb - ((v - p.lo) / (p.hi - p.lo)) * ph;
-      p.Y = Y; p.yt = yt; p.yb = yb; p.hasPrev = false; p.el = null; p.dd = '';
+      p.Y = Y; p.yt = yt; p.yb = yb;
+      p.qEl = null; p.qDd = ''; p.segFn = -1; p.prevPt = null;
+      p.qpEl = null; p.qpDd = '';
       mk('rect', { class: 'panel-bg', x: x0, y: yt, width: Math.max(0, x1 - x0), height: ph, rx: 4 }, svg);
       mk('text', { class: 'p-name', x: 0, y: yt + 12 }, svg).textContent = p.name;
-      dom.vals[p.key] = mk('text', { class: 'p-val', x: 0, y: yt + 28 }, svg);
+      if (hasQp) {
+        dom.vals[p.key] = mk('text', { class: 'p-val-q', x: 0, y: yt + 26 }, svg);
+        dom.valsQp[p.key] = mk('text', { class: 'p-val-qp', x: 0, y: yt + 40 }, svg);
+      } else {
+        dom.vals[p.key] = mk('text', { class: 'p-val', x: 0, y: yt + 28 }, svg);
+      }
       const gridG = mk('g', {}, svg);
       niceTicks(p.lo, p.hi, ph < 60 ? 2 : 3).forEach((v) => {
         const yy = Math.round(Y(v)) + 0.5;
         mk('line', { class: Math.abs(v) < 1e-9 ? 'zero' : 'grid', x1: x0, x2: x1, y1: yy, y2: yy }, gridG);
-        mk('text', { class: 'tick-t', x: x1 + 6, y: yy + 3.5 }, gridG).textContent = PP.f(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
+        const labelY = Math.max(yt + 11, Math.min(yb - 1, yy + 3.5));
+        mk('text', { class: 'tick-t', x: x1 + 6, y: labelY }, gridG).textContent = PP.f(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
       });
-      mk('text', { x: x1 + 6, y: yt - 0.5, style: 'font-size:9.5px' }, svg).textContent = p.unit;
+      mk('text', { x: x1 + 6, y: yt - 4, style: 'font-size:9.5px' }, svg).textContent = p.unit;
       (p.refs || []).forEach((r) => {
         if (r.y < p.lo || r.y > p.hi) return;
         const yy = Math.round(Y(r.y)) + 0.5;
@@ -121,8 +142,12 @@
 
     dom.hov = mk('line', { class: 'hov', y1: 0, y2: G.bottom, x1: -9, x2: -9, style: 'display:none' }, svg);
     dom.cur = mk('line', { class: 'cur', y1: 0, y2: G.bottom, x1: x0, x2: x0, style: 'display:none' }, svg);
-    P.forEach((p) => dom.dots.push(mk('circle', { class: 'dot-m', r: 4.5, cx: x0, cy: p.yb, style: 'display:none' }, svg)));
+    P.forEach((p) => {
+      dom.dots.push(mk('circle', { class: 'dot-m', r: hasQp ? 5.0 : 4.5, cx: x0, cy: p.yb, style: 'fill:var(--alg-quintic);display:none' }, svg));
+      if (hasQp) dom.dotsQp.push(mk('circle', { class: 'dot-m', r: 3.0, cx: x0, cy: p.yb, style: 'fill:var(--alg-qp);display:none' }, svg));
+    });
 
+    legendOf();
     for (let k = 0; k < d.n; k++) addPoint(k);
     setCursor(curK);
   }
@@ -152,39 +177,70 @@
     }
   }
 
+  function pushBand(st, fn, x, xe, bandY, bandH, showText, lccFill) {
+    const newRun = fn !== st.curFn;
+    if (newRun) {
+      st.bandX0 = x;
+      const fill = fn === 1 && lccFill ? lccFill : `var(${PP.FN_VAR[fn]})`;
+      st.band = mk('rect', { x: x + 1, y: bandY, width: 1, height: bandH, rx: 2, style: `fill:${fill}` }, H.gB);
+      st.bandLabel = null;
+      st.curFn = fn;
+    }
+    const bw = Math.max(1, xe - st.bandX0 - 2);
+    st.band.setAttribute('width', bw);
+    if (showText && fn && !st.bandLabel && bw > (bandH <= 13 ? 32 : 40)) {
+      st.bandLabel = mk('text', { class: bandH <= 13 ? 'seg-t-sm' : 'seg-t', x: st.bandX0 + (bandH <= 13 ? 6 : 8), y: bandY + bandH - (bandH <= 13 ? 3 : 4.5) }, H.gB);
+      st.bandLabel.textContent = PP.FN[fn];
+    }
+  }
+
   function addPoint(k) {
-    const t = d.t[k], x = G.X(t), xe = G.X(Math.min(G.T, t + d.dt)), fn = d.fn[k];
-    const newRun = fn !== H.curFn;
+    const t = d.t[k], x = G.X(t), xe = G.X(Math.min(G.T, t + d.dt));
+    const hasQp = G.hasQp && k < d.qp.off.length;
+
     G.P.forEach((p) => {
-      const v = p.get(k);
-      if (v == null) return;
-      const y = p.Y(PP.clamp(v, p.lo, p.hi));
-      if (newRun || !p.el) {
-        p.dd = (p.hasPrev ? 'M' + p.px.toFixed(1) + ' ' + p.py.toFixed(1) + 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-        p.el = mk('path', { class: 'ser', style: `stroke:var(${PP.FN_VAR[fn]})` }, p.gs);
-      } else p.dd += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
-      p.el.setAttribute('d', p.dd);
-      p.px = x; p.py = y; p.hasPrev = true;
+      const v = p.get(d, k);
+      if (v != null && isFinite(v)) {
+        const y = p.Y(PP.clamp(v, p.lo, p.hi));
+        if (G.hasQp) {
+          if (!p.qEl) {
+            p.qDd = 'M' + x.toFixed(1) + ' ' + y.toFixed(1);
+            p.qEl = mk('path', { class: 'ser', style: 'stroke:var(--alg-quintic);stroke-width:3.4;opacity:0.9' }, p.gs);
+          } else p.qDd += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
+          p.qEl.setAttribute('d', p.qDd);
+        } else {
+          const fn = d.fn[k];
+          if (fn !== p.segFn || !p.qEl) {
+            p.qDd = (p.prevPt ? 'M' + p.prevPt[0].toFixed(1) + ' ' + p.prevPt[1].toFixed(1) + 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+            p.qEl = mk('path', { class: 'ser', style: `stroke:var(${PP.FN_VAR[fn]});stroke-width:2` }, p.gs);
+            p.segFn = fn;
+          } else {
+            p.qDd += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
+          }
+          p.qEl.setAttribute('d', p.qDd);
+          p.prevPt = [x, y];
+        }
+      }
+      if (hasQp) {
+        const vqp = p.get(d.qp, k);
+        if (vqp != null && isFinite(vqp)) {
+          const yqp = p.Y(PP.clamp(vqp, p.lo, p.hi));
+          if (!p.qpEl) {
+            p.qpDd = 'M' + x.toFixed(1) + ' ' + yqp.toFixed(1);
+            p.qpEl = mk('path', { class: 'ser', style: 'stroke:var(--alg-qp);stroke-width:1.65;opacity:1' }, p.gs);
+          } else p.qpDd += 'L' + x.toFixed(1) + ' ' + yqp.toFixed(1);
+          p.qpEl.setAttribute('d', p.qpDd);
+        }
+      }
     });
 
-    if (newRun) {
-      H.bandX0 = x;
-      H.band = mk('rect', { x: x + 1, y: G.by, width: 1, height: G.bandH, rx: 3, style: `fill:var(${PP.FN_VAR[fn]})` }, H.gB);
-      H.bandLabel = null;
-      H.curFn = fn;
-      legendOf();
+    if (G.hasQp) {
+      pushBand(H.q, d.fn[k], x, xe, G.by, 12, true, 'var(--alg-quintic)');
+      if (hasQp) pushBand(H.qp, d.qp.fn[k], x, xe, G.by + 14, 12, true, 'var(--alg-qp)');
+    } else {
+      pushBand(H.q, d.fn[k], x, xe, G.by, G.bandH, true);
     }
-    const bw = Math.max(1, xe - H.bandX0 - 2);
-    H.band.setAttribute('width', bw);
-    if (fn && !H.bandLabel && bw > 40) {
-      H.bandLabel = mk('text', { class: 'seg-t', x: H.bandX0 + 8, y: G.by + 11.5 }, H.gB);
-      H.bandLabel.textContent = PP.FN[fn];
-    }
-
-    if (d.lim[k]) {
-      if (!H.limRect) { H.limX0 = x; H.limRect = mk('rect', { x, y: G.limY, width: 1, height: 4, rx: 2, style: 'fill:var(--ink-2);opacity:.55' }, H.gB); }
-      H.limRect.setAttribute('width', Math.max(1, xe - H.limX0));
-    } else H.limRect = null;
+    legendOf();
 
     const nf = d.faults.length;
     for (let i = 0; i < nf; i++) {
@@ -198,16 +254,25 @@
 
   function push(k) {
     if (!d || !G) return;
+    const hasQp = Boolean(d.qp && k < d.qp.off.length);
     let changed = false;
-    G.P.forEach((p) => { if (grow(p.key, p.get(k), p.sym, p.zero, p.cap)) changed = true; });
+    G.P.forEach((p) => {
+      if (grow(p.key, p.get(d, k), p.sym, p.zero, p.cap)) changed = true;
+      if (hasQp && grow(p.key, p.get(d.qp, k), p.sym, p.zero, p.cap)) changed = true;
+    });
     if (mode !== 'chart') { tableTick(k); return; }
     if (changed) build(); else addPoint(k);
     tableTick(k);
   }
 
-  function legendOf() {
+  function legendOf(force) {
+    if (!d) return;
+    const seen = new Set(d.fn);
+    if (d.qp) d.qp.fn.forEach((f) => seen.add(f));
+    const key = [d.qp ? 1 : 0, seen.has(1) ? 1 : 0, seen.has(2) ? 1 : 0, seen.has(3) ? 1 : 0, d.faults.length ? 1 : 0, (d.lim_ay || d.lim_ay_qp) ? 1 : 0].join(',');
+    if (!force && key === legendKey) return;
+    legendKey = key;
     legend.textContent = '';
-    const used = [...new Set(d.fn)].sort();
     const add = (cls, text) => {
       const s = document.createElement('span');
       const i = document.createElement('i');
@@ -216,9 +281,19 @@
       s.appendChild(document.createTextNode(text));
       legend.appendChild(s);
     };
-    used.forEach((fn) => add(FN_CLS[fn], fn ? PP.FN[fn] + ' đang lái' : 'Không có chức năng'));
+    if (d.qp) {
+      add('alg-quintic', 'Quintic');
+      add('alg-qp', 'QP (MLP)');
+      if (seen.has(2)) add('fn-box lka', 'LKA');
+      if (seen.has(3)) add('fn-box elk', 'ELK');
+    } else {
+      if (seen.has(1)) add('hwa', 'LCC');
+      if (seen.has(2)) add('lka', 'LKA');
+      if (seen.has(3)) add('elk', 'ELK');
+      if (!seen.has(1) && !seen.has(2) && !seen.has(3)) add('', 'NONE');
+    }
     if (d.faults.length) add('wash', 'Lỗi đang tiêm');
-    if (d.lim_ay) add('lim', 'Giới hạn');
+    if (d.lim_ay || d.lim_ay_qp) add('lim', 'Giới hạn');
   }
 
   function setCursor(k) {
@@ -227,15 +302,26 @@
     const ok = k >= 0 && k < d.n;
     dom.cur.style.display = ok ? '' : 'none';
     dom.dots.forEach((c) => { c.style.display = ok ? '' : 'none'; });
+    dom.dotsQp.forEach((c) => { c.style.display = ok ? '' : 'none'; });
     if (!ok) return;
     const x = G.X(d.t[k]);
+    const hasQp = Boolean(d.qp && k < d.qp.off.length);
+    const singleFill = `var(${PP.FN_VAR[d.fn[k]] || '--fn-none'})`;
     dom.cur.setAttribute('x1', x); dom.cur.setAttribute('x2', x);
     G.P.forEach((p, i) => {
-      const v = p.get(k);
+      const v = p.get(d, k);
       dom.dots[i].setAttribute('cx', x);
       dom.dots[i].setAttribute('cy', v == null ? p.yb : p.Y(PP.clamp(v, p.lo, p.hi)));
-      dom.dots[i].style.fill = `var(${PP.FN_VAR[d.fn[k]]})`;
-      dom.vals[p.key].textContent = (v == null ? '—' : p.fmt(v)) + ' ' + p.unit;
+      if (!G.hasQp) dom.dots[i].style.fill = singleFill;
+      if (hasQp) {
+        const vqp = p.get(d.qp, k);
+        dom.dotsQp[i].setAttribute('cx', x);
+        dom.dotsQp[i].setAttribute('cy', vqp == null ? p.yb : p.Y(PP.clamp(vqp, p.lo, p.hi)));
+        dom.vals[p.key].textContent = 'Q ' + (v == null ? '—' : p.fmt(v)) + ' ' + p.unit;
+        dom.valsQp[p.key].textContent = 'QP ' + (vqp == null ? '—' : p.fmt(vqp)) + ' ' + p.unit;
+      } else {
+        dom.vals[p.key].textContent = (v == null ? '—' : p.fmt(v)) + ' ' + p.unit;
+      }
     });
     if (mode === 'table') markRow(k);
   }
@@ -257,7 +343,8 @@
     head.className = 'tt';
     head.textContent = 't = ' + PP.f(d.t[k], 2) + ' s';
     tip.appendChild(head);
-    const row = (cls, name, val) => {
+    const hasQp = Boolean(d.qp && k < d.qp.off.length);
+    const rowSingle = (cls, name, val) => {
       const r = document.createElement('div');
       r.className = 'r';
       const a = document.createElement('span');
@@ -269,8 +356,31 @@
       r.appendChild(a); r.appendChild(b);
       tip.appendChild(r);
     };
-    row(FN_CLS[d.fn[k]], 'Chức năng', PP.FN[d.fn[k]]);
-    G.P.forEach((p) => row(FN_CLS[d.fn[k]], p.name, p.get(k) == null ? '—' : p.fmt(p.get(k)) + ' ' + p.unit));
+    const rowPair = (name, vq, vqp) => {
+      const r = document.createElement('div');
+      r.className = 'r';
+      const a = document.createElement('span');
+      a.textContent = name;
+      const p = document.createElement('span');
+      p.className = 'pair';
+      const bq = document.createElement('b'); bq.className = 'vq'; bq.textContent = vq;
+      const sep = document.createTextNode('·');
+      const bqp = document.createElement('b'); bqp.className = 'vqp'; bqp.textContent = vqp;
+      p.appendChild(bq); p.appendChild(sep); p.appendChild(bqp);
+      r.appendChild(a); r.appendChild(p);
+      tip.appendChild(r);
+    };
+    if (hasQp) {
+      rowPair('Chức năng', PP.FN[d.fn[k]], PP.FN[d.qp.fn[k]]);
+      G.P.forEach((p) => {
+        const qv = p.get(d, k), qpv = p.get(d.qp, k);
+        rowPair(p.name.replace(' · truth', ''), (qv == null ? '—' : p.fmt(qv)), (qpv == null ? '—' : p.fmt(qpv)) + ' ' + p.unit);
+      });
+    } else {
+      const fnCls = ['', 'hwa', 'lka', 'elk'][d.fn[k]] || '';
+      rowSingle(fnCls, 'Chức năng', PP.FN[d.fn[k]]);
+      G.P.forEach((p) => rowSingle(fnCls, p.name, p.get(d, k) == null ? '—' : p.fmt(p.get(d, k)) + ' ' + p.unit));
+    }
     const nf = d.faults.length, act = [];
     for (let i = 0; i < nf; i++) if (d.fa[k * nf + i]) act.push(d.faults[i].short);
     if (act.length) {
@@ -323,9 +433,18 @@
     const k = Math.min(d.n - 1, Math.max(0, Math.round((sec - d.t[0]) / d.dt)));
     const sr = d.veh.sr || 15;
     const r = document.createElement('tr');
-    [PP.f(sec, 0) + ' s', PP.FN[d.fn[k]], PP.fs(d.off[k] * 100, 0), PP.f(Math.min(d.dl[k], d.dr[k]) * 100, 0),
-      PP.f(d.ayf[k], 2), PP.fs(d.whl[k] * sr * 180 / Math.PI, 1), PP.f(d.cms[k], 2)]
-      .forEach((c) => { const td = document.createElement('td'); td.textContent = c; r.appendChild(td); });
+    const hasQp = Boolean(d.qp && k < d.qp.off.length);
+    const pair = (a, b) => (hasQp ? `${a} / ${b}` : a);
+    const qp = d.qp;
+    [
+      PP.f(sec, 0) + ' s',
+      pair(PP.FN[d.fn[k]], hasQp ? PP.FN[qp.fn[k]] : ''),
+      pair(PP.fs(d.off[k] * 100, 0), hasQp ? PP.fs(qp.off[k] * 100, 0) : ''),
+      pair(PP.f(Math.min(d.dl[k], d.dr[k]) * 100, 0), hasQp ? PP.f(Math.min(qp.dl[k], qp.dr[k]) * 100, 0) : ''),
+      pair(PP.f(d.ayf[k], 2), hasQp ? PP.f(qp.ayf[k], 2) : ''),
+      pair(PP.fs(d.whl[k] * sr * 180 / Math.PI, 1), hasQp ? PP.fs(qp.whl[k] * sr * 180 / Math.PI, 1) : ''),
+      pair(PP.f(d.cms[k], 2), hasQp ? PP.f(qp.cms[k], 2) : ''),
+    ].forEach((c) => { const td = document.createElement('td'); td.textContent = c; r.appendChild(td); });
     tablebox.querySelector('tbody').appendChild(r);
   }
   function tableTick(k) {
@@ -350,17 +469,17 @@
   PP.charts = {
     onSeek: null,
     init(newCase) {
-      d = newCase; curK = -1;
+      d = newCase; curK = -1; legendKey = '';
       initRanges();
       legend.textContent = '';
       tableHead();
       if (mode === 'chart') build();
     },
-    reset() { d = null; G = null; R = null; curK = -1; svg.textContent = ''; legend.textContent = ''; tablebox.textContent = ''; hideTip(); },
+    reset() { d = null; G = null; R = null; curK = -1; legendKey = ''; svg.textContent = ''; legend.textContent = ''; tablebox.textContent = ''; hideTip(); },
     push,
     setCursor,
     setMode,
-    finish() { if (d && mode === 'chart') build(); legendOf(); },
+    finish() { if (d && mode === 'chart') build(); legendOf(true); },
     resize() { if (d && mode === 'chart') build(); },
   };
   if (window.ResizeObserver) new ResizeObserver(() => PP.charts.resize()).observe(plot);

@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SAD` |
-| Phiên bản | 1.20 |
+| Phiên bản | 1.23 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-01 |
+| Cập nhật | 2026-12-04 |
 
 ## 1. Purpose and scope {#design-scope}
 
@@ -22,7 +22,7 @@
 | [Software Requirements Specification](report.html?doc=path-planner-software-requirements-specification&lang=vi) | Requirement, performance target, giới hạn của calibration parameter |
 | [Interface Control Document](report.html?doc=path-planner-interface-control-document&lang=vi) | Schema của mọi input, output |
 | [Architecture Decision Records](report.html?doc=path-planner-architecture-decision-records&lang=vi) | PP-ADR: phương án đã xét và lý do chọn |
-| [Software Detailed Design](report.html?doc=path-planner-software-detailed-design&lang=vi) | Thuật toán chi tiết (T1 … T11) |
+| [Software Detailed Design](report.html?doc=path-planner-software-detailed-design&lang=vi) | Thuật toán chi tiết (T1 … T12) |
 | [ADAS Function Specification](report.html?doc=adas-function-specification&lang=vi) | Khi nào LCC, LKA, ELK được yêu cầu |
 | [Software Qualification Test Specification](report.html?doc=path-planner-software-qualification-test-specification&lang=vi) | Simulator, khối chạy thử, test case |
 | Apollo (Baidu), trajectory stitching; Werling và cộng sự (2010), Frenet | Cách nối path, hệ toạ độ lập path |
@@ -38,19 +38,20 @@ Hai planner chạy độc lập mỗi chu kỳ và không chia sẻ trạng thá
 | LCC planner | LCC | ObjectList, LeadTarget | Trajectory, LccStatus, LateralLimits |
 | LKA/ELK planner | LKA, ELK | — | Trajectory, InterventionStatus |
 
-Cả hai nhận LaneModel, CAN, VehicleStateEstimate, EgoMotionQuery, FunctionRequests, LongitudinalPlan, VehicleConfig. Cột Planner của bảng dưới cho biết thành phần chạy ở planner nào.
+Cả hai nhận LaneModel, CAN, VehicleStateEstimate, EgoMotionQuery, FunctionRequests, LongitudinalPlan và VehicleConfig.
 
-| Thành phần | Planner | Việc | Input | Output |
-|---|---|---|---|---|
-| Input check | Cả hai | Kiểm valid, counter, CRC, timeout, tuổi; message không hợp lệ coi như chưa nhận | Mọi input | Input đã kiểm, cờ hợp lệ |
-| Latency compensation | Cả hai | Dời lane model từ lúc chụp tới t0 bằng ego-motion (PP-ADR-002) | LaneModel, EgoMotionQuery | Lane model tại t0 |
-| Reference line | Cả hai | Kiểm tính nhất quán của biên, chọn biên đủ tin, tạo tâm làn và biên làn (mục 4) | Lane model tại t0, yaw rate, tốc độ, path cũ | Reference line, khoảng trống mỗi bên |
-| Lead trail | LCC | Lưu vết xe trước, dựng reference line ảo khi bám xe (mục 6.3) | LeadTarget, LongitudinalPlan, ego-motion | Reference line ảo |
-| Intervention selection | LKA/ELK | Chọn chức năng đang lái và pha can thiệp (mục 5) | FunctionRequests, cờ hợp lệ | `active_function`, `lka_phase`, `elk_phase` |
-| Path generation | Cả hai | Path LCC (mục 6) hoặc path can thiệp (mục 7), trong Frenet | Reference line, trạng thái xe, LongitudinalPlan, ObjectList (chỉ LCC) | Path ứng viên |
-| Stitching và continuity | Cả hai | Nối với path cũ của chính planner đó, kiểm PP-SWR-100 đến 102 (mục 9) | Path ứng viên, path cũ | Path đã nối |
-| Feasibility | Cả hai | Kiểm a_y, jerk, góc và tốc độ lái theo giới hạn của chức năng; cắt khi vượt (mục 9) | Path đã nối, VehicleConfig | Path cuối, `lateral_limit_reached` |
-| Output | Cả hai | Đổi sang `base_link`, lấy mẫu 31 điểm, gửi | Path cuối, trạng thái | LCC planner: Trajectory, LccStatus, LateralLimits. LKA/ELK planner: Trajectory, InterventionStatus |
+| Thành phần | Quyết định và trạng thái do thành phần sở hữu | Interface nội bộ |
+|---|---|---|
+| Input | Tính hợp lệ, message được giữ, counter và thời điểm yêu cầu gần nhất | `pp_input_step` xuất `pp_input_frame_t` tại `t0` |
+| Liên kết vạch | Danh tính biên, jump, alias, split, bề rộng quan sát và offset của biên ngoài | `pp_associate` xuất `pp_association_t` |
+| Ước lượng đường | Pose tương đối, độ cong theo ô, hiệp phương sai, yaw bias và phạm vi đã quan sát | `pp_road_step` xuất `pp_road_estimate_t` |
+| Chọn nguồn LCC | LANE, INFERRED, FOLLOW, COAST, NONE và thời hạn suy giảm. FOLLOW giữ trail và tâm làn gốc | `pp_source_choose` và `pp_source_commit` |
+| Mục tiêu ngang LCC | Offset, trạng thái giữ lái, recentering và trợ giúp vào cua | `pp_lateral_target` |
+| Tạo và chấp nhận path LCC | Candidate, path đã phát, cờ giới hạn của bản hiện tại. Bản QP giữ thêm solver state và warm start | `pp_lcc_plan` do từng bản cung cấp |
+| LKA/ELK | Request đã chốt, phase, corridor, profile can thiệp và path đã phát của instance | `pp_choose_intervention`, `pp_intervention_begin`, `pp_intervention_sample` |
+| Output | Stamp, counter và các trường ABI của từng output | `pp_publish_trajectory` và hàm publish của planner |
+
+`pp_lcc_init` và `pp_lkaelk_init` nhận vùng nhớ do bên gọi cấp theo `*_state_size`. Mỗi instance giữ bản sao VehicleConfig, input state, track, road estimate và bộ đếm riêng. `pp_core_prepared` kiểm tra căn chỉnh và loại state trước khi dùng. Trong mỗi bản, hai planner dùng cùng mã lõi của bản đó và cùng calibration hằng sinh lúc build (PP-ADR-023).
 
 ### 3.2 Cycle sequence {#planner-sequence}
 
@@ -68,7 +69,7 @@ Chu kỳ bắt đầu ở tick t0, mỗi 25 ms. t_c là thời gian tính. Hai p
 | 8 | t0 + t_c | Planner → Khối dọc | LateralLimits của LCC planner | PP-SWR-150 |
 | 9 | Sau t0 + t_c | Khối dọc → Planner | LongitudinalPlan, dùng ở chu kỳ sau để không có vòng lặp trong cùng chu kỳ | PP-SWR-153 |
 
-**Deadline.** Gửi xong bước 5 đến 8 trước t0 + `t_budget`. Chu kỳ nào tính quá deadline thì vẫn gửi, ghi log overrun; bên nhận đọc path theo stamp nên path gửi muộn vẫn đúng thời điểm.
+**Ngân sách tích hợp.** Mục tiêu thời gian tính là `t_budget` (PP-SWR-016). Bên tích hợp đo thời gian gọi planner. Stamp của output là `t0`.
 
 ### 3.3 Latency chain {#latency-chain}
 
@@ -89,6 +90,18 @@ Mọi con số trễ là giả định (Software Requirements Specification mụ
 
 Tổng xấu nhất từ camera tới bánh xe (dòng 1 đến 8, chưa kể dòng 5 và 7): 236 ms. Planner bù 170 ms đầu; 66 ms sau planner do Lateral Controller bù (PP-ASM-017). Trễ của arbitrator chưa biết; Lateral Controller đọc path theo stamp nên vẫn bù được.
 
+### 3.4 Dữ liệu từ chu kỳ trước {#design-prior-cycle}
+
+| Dữ liệu | Bên đọc | Mục đích |
+|---|---|---|
+| Message hợp lệ gần nhất, thời điểm `t0` trước | Input | Giữ message còn hạn và truy vấn dịch chuyển |
+| Yaw bias của bộ ước lượng | Input, chuẩn bị trạng thái ngang | Bù hướng chuyển động và yaw rate |
+| Geometry track, width memory, state và hiệp phương sai | Liên kết vạch và ước lượng đường tương ứng | Dự báo, so phép đo và xử lý mất vạch |
+| Path đã công bố của chính instance | Chọn nguồn, stitching, corridor | COAST, continuity và xác nhận kết thúc can thiệp |
+| LongitudinalPlan từ khối dọc | LCC và LKA/ELK, qua ABI | Lấy profile tốc độ. LCC dùng thêm ID xe dẫn để xác nhận FOLLOW |
+
+Mỗi instance tự đưa path của chu kỳ trước về `t0`. Kết quả chấp nhận candidate cập nhật path đã phát của instance. LateralLimits đi qua khối dọc trước khi LongitudinalPlan mới được dùng ở tick kế tiếp.
+
 ## 4. Reference line {#reference-line}
 
 | Tình huống | Cách làm | Liên quan |
@@ -100,21 +113,22 @@ Tổng xấu nhất từ camera tới bánh xe (dòng 1 đến 8, chưa kể dò
 | Mất hai vạch làn mình, không còn biên khác, có xe trước đủ điều kiện (chỉ LCC planner) | Bám xe trước tối đa 30 m, `lcc_mode = FOLLOW` (mục 6.3). `T_coast` chưa tính | PP-SWR-124, 170 đến 177; PP-ADR-018 |
 | Không còn biên đủ tin, không bám xe | Bám path cũ, đưa về `base_link` mới, tối đa `T_coast`, rồi `path_valid = false` | PP-SWR-124; PP-ADR-009 |
 | Tâm làn gốc | T2 giữ reference line cuối cùng có hai vạch L1, R1 đủ tin, dời theo ego-motion; dùng để đo điều kiện vào và duy trì bám xe | PP-SWR-170 đến 172; T12 |
-| Kiểm tính nhất quán của biên | Lane model không gửi cờ c0 jump (PP-ASM-009). Mỗi biên được kiểm ở hai thang. Từng frame: so với biên frame trước đã dời bằng ego-motion; lệch quá `k_jump`·σ là nhảy hoặc nhận nhầm vạch. Thang chậm: độ song song của hai biên (hiệu c1, c2) và bề rộng so với bề rộng nhớ được. Biên không nhất quán thì không dùng, neo tâm làn vào biên còn lại, không cập nhật bề rộng nhớ được. Thay đổi thật của làn được nhận khi cả hai biên cùng xác nhận qua `T_confirm` | PP-SWR-060, 121, 122; PP-ADR-006 |
-| Làn mở rộng (làn khẩn cấp, tách nhánh, thêm làn) | Thang chậm phát hiện biên mở rộng; tâm làn neo vào biên ổn định | PP-SWR-060 |
-| c0 jump | Nối với path cũ, dời tâm có giới hạn tốc độ | PP-SWR-121 |
+| Kiểm tính nhất quán của biên | T2 so biên với track đã bù ego-motion. T5 kiểm innovation trên đoạn quan sát chung trước khi cập nhật đường | PP-SWR-060, 121, 122; PP-ADR-006 |
+| Tách hoặc nhập nhánh | T2 xác định SPLIT/MERGE từ độ mở của cặp biên. Với SPLIT, đoạn tin cậy kết thúc tại `split_x`. Khi đoạn chung ngắn hơn `ambiguous_view_min`, LCC rút tầm nhìn và chuyển COAST khi trạng thái mơ hồ kéo dài quá `T_amb` | PP-SWR-060, 124 |
+| Chỉ còn vạch loe | T5 giữ prior trong đoạn đã quan sát. Khi hết hạn, việc nhận lại reference phải qua kiểm hành lang và prior của T5 | PP-SWR-060, 124 |
+| c0 jump | Kiểm jump trong T2 và nối với path cũ trong T4 | PP-SWR-121 |
 | c2 sai ở xa | Ước lượng chung đường qua nhiều frame; ego-motion chỉ dùng để dự báo | PP-SWR-125; T5 |
 | Lane model đổi làn | Chuyển reference line sang làn mới, nối path | PP-SWR-061 |
 | Khoảng trống không đủ | Khoảng trống mỗi bên < `free_space_min` thì `lane_too_narrow = true` | PP-SWR-063 |
 
 ### 4.1 Nhiễu còn lại của lane model {#design-noise}
 
-Ba lớp, dùng path của chính planner làm điểm tựa, không lọc lại cảm biến (PP-ADR-007):
+Ba lớp giữ path ổn định khi lane model còn nhiễu (PP-ADR-007).
 
 | Lớp | Cách làm |
 |---|---|
 | Bắt đầu từ path cũ | Path mới bắt đầu từ trạng thái của path chu kỳ trước, nên nhiễu một frame chỉ đổi phần xa của path |
-| Giới hạn tốc độ đổi tham chiếu | Tâm làn mà path bám được dịch tối đa `ref_rate` |
+| Ước lượng đường | T5 tích hợp phép đo qua nhiều frame và giới hạn ảnh hưởng của innovation lớn |
 | Phạt jerk | Path được chọn để ít jerk, không theo dao động nhỏ và nhanh |
 
 Đổi lại path phản ứng chậm hơn khi làn đổi thật; Software Qualification Test Specification đo cả độ rung lẫn độ trễ khi vào cua.
@@ -160,7 +174,7 @@ Trạng thái là `active_function` của InterventionStatus. Mỗi ô ghi trạ
 |---|---|---|
 | Bám tâm làn | Bám reference line qua ba lớp ở mục 4.1 | PP-SWR-050, 051 |
 | Cua gắt hơn aysmax | Path cong ít hơn đường thật, a_y ≥ aysmax − `epsilon_ay`; bật `lateral_limit_reached` theo `delta_ay`, `T_flag`; gửi `v_max` cho khối dọc để giảm tốc trước cua | PP-SWR-005 đến 007, 151; target 008, 064 |
-| Đưa xe về giữa khi vừa bật | Đoạn quintic dài `T_recenter` từ trạng thái xe, vẫn ở LCC. Cũng dùng sau khi tài xế ghi đè hoặc sau khi LKA, ELK rời REQUEST | PP-SWR-039, 040, 052; target 002, 053 |
+| Đưa xe về giữa khi vừa bật | T3 đặt mục tiêu về tâm, T7 tạo path từ trạng thái xe. Cũng áp dụng sau khi tài xế ghi đè hoặc khi LKA và ELK cùng rời REQUEST | PP-SWR-039, 040, 052; target 002, 053 |
 | Mất hai vạch làn mình | Tâm làn suy ra từ biên khác; không còn biên khác thì bám xe trước (mục 6.3) | PP-SWR-147, 148, 170 |
 | Dời tâm khi có xe lớn | Gán vật thể vào làn bằng reference line. Bắt đầu khi TTC tới lúc ngang hàng ≤ `ttc_offset_start`; trả về `t_offset_hold` sau khi đuôi xe lớn qua. Chỉ dời về phía làn bên kia khi làn đó không có xe ngang hàng hoặc sắp ngang hàng. Mất ObjectList thì đưa offset về 0 | PP-SWR-055, 056, 058, 065, 140; target 059 |
 | Độ lớn offset | Công thức ngay dưới bảng (PP-ADR-008): một xe lớn thì `offset_truck` = 10 cm, hai xe lớn thì cân bằng khoảng hở | PP-SWR-051, 055, 056, 066; target 057 |
@@ -184,6 +198,8 @@ Trạng thái là `active_function` của InterventionStatus. Mỗi ô ghi trạ
 | Không có xe lớn, hoặc mọi h = 0 | 0 |
 
 - Giới hạn offset: o_lim = max(0, min(`offset_max`, s − `dlc_offset_min`)); o cắt trong [−o_lim, o_lim]. Mọi dòng của bảng dời ra xa xe lớn có khoảng hở nhỏ nhất (PP-SWR-056). Dòng hai xe lớn giữ cách cân bằng khoảng hở của thiết kế trước; `offset_max` chỉ còn chặn dòng này.
+
+Khi COAST trùng với giữ lái hoặc vừa nhả giữ lái, T3 đặt `force_start`. T7 dựng candidate từ trạng thái xe, sau đó kiểm điều kiện công bố của phiên bản đang chạy.
 
 ### 6.1 Interface với khối dọc {#acc-stub}
 
@@ -242,7 +258,7 @@ Phép tính sai số của tâm làn gốc sau 30 m ở Appendix A.7.
 | Kết thúc | COMPLETED, REQUEST rời, tài xế ghi đè hoặc không còn đủ điều kiện; không có mốc cắt thời lượng | Như LKA | PP-SWR-032, 036, 037, 046 |
 | Giới hạn | a_y ≤ 3,0; a_y thêm vào ≤ 1,5 m/s²; jerk ≤ 5 m/s³ | a_y ≤ 4,0; a_y thêm vào ≤ 3,0 m/s²; jerk ≤ 10 m/s³ | PP-SWR-110 đến 115 |
 
-LKA và ELK dùng quintic trong mọi bản build. Bản bàn giao LCC dùng Quintic theo contract T7 chung. Lab chọn ứng viên qua `PP_T7` (Software Detailed Design mục 10).
+LKA và ELK dùng cùng profile quintic ở cả hai phiên bản. Thiết kế generator LCC của từng bản nằm ở Software Detailed Design mục 10.
 
 ### 7.1 Kết thúc can thiệp {#design-completion}
 
@@ -318,6 +334,21 @@ Gom mục 8.1, 8.2 theo mức chức năng còn lại (R79 Annex 6, 3.4.3: (a) c
 - **Continuity.** So path mới với path cũ của cùng planner trên đoạn thời gian cả hai cùng mô tả, sau khi đưa path cũ về `base_link` mới bằng ego-motion, cả lúc đổi chức năng (PP-SWR-100 đến 102).
 - **Thời gian tính.** Ghi mỗi chu kỳ; simulator coi là `t_budget` (PP-SWR-015; target 016).
 
+### 9.1 Build và bàn giao {#design-delivery}
+
+- Quintic và QP là hai planner tách biệt, nằm ở `planner_ver_Quintic/` và `planner_ver_QP/` (PP-ADR-023). Mỗi bản sở hữu toàn bộ mã nguồn, `calibration.yaml`, unit test và CMake. Không bản nào include, link hay đọc file của bản kia. Hai bản chỉ dùng chung ABI ở `interfaces/c/`.
+- Trong mỗi bản: `core/` và `geometry/` dùng cho cả LCC planner và LKA/ELK planner; `lcc/` và `lkaelk/` thuộc từng planner; `generator/` chứa bộ sinh path LCC.
+- Chỗ khác nhau giữa hai bản:
+
+| Phần | Quintic | QP |
+|---|---|---|
+| Bộ sinh path LCC | `generator/quintic_duration.c`: quintic, chọn thời lượng (Software Detailed Design mục 10.1) | `generator/qp.c`, `qp_candidate.c`, `shift.c`, `mlp_features.c`, `mlp_infer.c`: QP theo jerk giải bằng ADMM, MLP warm start (Software Detailed Design mục 10.2) |
+| Bước chấp nhận path LCC | `lcc/generate.c`, `lcc/cont_feas.c` | `lcc/plan.c` |
+| Calibration riêng | `T_recenter`, `ay_add_max_hwa`, `jerk_target_hwa`, `T_hwa`, `T_max` | Các tham số `qp_*` (Software Detailed Design mục 15.1) |
+
+- Bước chấp nhận QP kiểm giới hạn vật lý, continuity và corridor FOLLOW. Khi candidate FOLLOW bị bác, thử COAST nếu còn khả dụng. Khi thiếu path đạt điều kiện, phát path invalid. Nghiệm warm start chỉ được ghi sau khi chấp nhận path QP.
+- Mỗi bản tự build: native build xuất `libpp_lcc` và `libpp_lkaelk`; Emscripten liên kết hai planner của cùng bản vào một module qua bridge WASM.
+
 ## 10. Edge cases {#design-edge-cases}
 
 Số thứ tự theo mục trường hợp biên của ADAS Function Specification.
@@ -367,9 +398,6 @@ Một bộ calibration cho mọi xe. Giá trị khởi đầu là điểm xuất
 | `T_return` | s | 4,0 | 3,0–5,0 | > 0 | Pha về tâm của LKA, ELK. PP-SWR-085, 094. Target 081, 082 |
 | `T_return_object` | s | 1,5 | 1,0–2,5 | > 0 | Đoạn về nhanh của ELK vì xe làn bên. PP-SWR-088 |
 | `d_return_object` | m | 0,2 | 0,1–0,3 | 0–0,5 | Điểm chuyển từ đoạn nhanh sang đoạn chậm. PP-SWR-094 |
-| `T_recenter` | s | 3,5 | 2,5–5,0 | Giới hạn của PP-SWR-001, 003 | Target 002, 053 |
-| `ay_add_max_hwa` | m/s² | 0,5 | 0,3–1,0 | ≤ 2,8 (PP-SWR-001) | Target 002, 053, 059 |
-| `jerk_target_hwa` | m/s³ | 2,5 | 1,5–5,0 | ≤ 5 (PP-SWR-003) | Target 004 |
 | `ref_rate` | m/s | 0,1 | 0,05–0,3 | ≥ 0 | Target 050; PP-SWR-093, 120 |
 | `stitch_reset` | m | 0,1 | 0,05–0,2 | ≥ 0 | Target 050; PP-SWR-100 |
 | `stitch_soft_min` | m | 0,02 | 0–0,05 | ≥ 0 | Target 050; PP-SWR-100 |
@@ -383,9 +411,26 @@ Một bộ calibration cho mọi xe. Giá trị khởi đầu là điểm xuất
 | `t_offset_hold` | s | 1,0 | 0–2,0 | ≥ 0 | Target 059 |
 | `follow_lat_max` | m | 1,0 | 0,6–1,2 | > 0 (mentor, tunable) | PP-SWR-170, 171 |
 | `follow_vlat_max` | m/s | 0,6 | 0,3–0,8 | > 0 (mentor, tunable) | PP-SWR-170, 171 |
-| `t_budget` | ms | 5 | — | < 25 (chu kỳ) | Target 016 |
 
 Calibration parameter cấp thuật toán (bộ nhớ biên, trọng số của kỹ thuật lập path, ước lượng đường) ở Software Detailed Design mục 15.
+
+| Tham số dùng chung | Đơn vị | Khởi đầu | Ảnh hưởng |
+|---|---|---|---|
+| `split_width_m` | m | 0,5 | Ngưỡng tuyệt đối phát hiện tách/nhập nhánh |
+| `split_width_fraction` | — | 0,2 | Ngưỡng theo bề rộng làn |
+| `road_gate_sigma` | σ | 3,0 | Cổng NIS trong T5 |
+| `T_amb` | s | 0,5 | Thời gian chờ khi reference mơ hồ |
+| `ambiguous_view_min` | m | 10 | Tầm nhìn chung tối thiểu khi mơ hồ |
+
+**Calibration Quintic**
+
+| Tham số | Đơn vị | Khởi đầu | Dải quét | Giới hạn | Ảnh hưởng |
+|---|---|---|---|---|---|
+| `T_recenter` | s | 3,5 | 2,5–5,0 | Giới hạn của PP-SWR-001, 003 | Target 002, 053 |
+| `ay_add_max_hwa` | m/s² | 0,5 | 0,3–1,0 | ≤ 2,8 (PP-SWR-001) | Target 002, 053, 059 |
+| `jerk_target_hwa` | m/s³ | 2,5 | 1,5–5,0 | ≤ 5 (PP-SWR-003) | Target 004 |
+
+Calibration QP được đặc tả ở Software Detailed Design mục 15.
 
 ## Appendix A. Analysis {#design-appendix}
 
@@ -443,3 +488,6 @@ T = 2 s vượt jerk 5 m/s³; T = 4 s đưa xe ra gần vạch hơn (còn 0,10�
 | 1.18 | 2026-11-26 | Mục 11: `T_end_margin` 0,25 s, quét lại trên bộ chỉnh có ca ghép (PP-PR-095): không báo sớm như 0,3 s, báo muộn ít hơn |
 | 1.19 | 2026-11-28 | Mục 4 bổ sung hành lang LCC từ hai mép đường (PP-PR-100) |
 | 1.20 | 2026-12-01 | Chống c2 sai ở xa bằng ước lượng chung đường (PP-ADR-022) |
+| 1.21 | 2026-12-03 | Đặc tả quyền sở hữu state, reference line, hai phiên bản build và calibration. |
+| 1.22 | 2026-12-03 | Mục 3 và 9.1: Quintic và QP là hai planner tách biệt, không mã dùng chung (PP-ADR-023) |
+| 1.23 | 2026-12-04 | Bỏ đọc lại cờ giới hạn LCC tại khối mục tiêu ngang (PP-PR-140). |

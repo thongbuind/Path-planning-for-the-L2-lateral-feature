@@ -1,9 +1,12 @@
 """Camera fit vạch và mép đường trong base_link tại lúc chụp. Đầu vào lý tưởng của ADAS dùng cùng
 hình học.
+
+Chế độ danh định giữ đúng bốn đảm bảo P1 đến P4 của Lane Model (Interface Control Document 5.1,
+PP-PR-126). Chế độ không kiểm (`fit_checked=False`, lỗi `fit_unchecked`) bỏ chúng.
 """
 
 from dataclasses import dataclass
-from math import cos, sin
+from math import atan2, cos, radians, sin
 
 import numpy as np
 
@@ -28,6 +31,10 @@ VIEW_END_M = 80.0
 SIGMA_C0_M = 0.03
 SIGMA_C1 = 0.002
 CONFIDENCE = 1.0
+FOV_DEG = 100.0  # Góc nhìn ngang, nhóm tự thống nhất; camera giao lộ dùng cùng mức.
+MOUNT_X_M = 1.5  # Camera nằm trước trục sau.
+FIT_TOLERANCE_M = 3.0 * SIGMA_C0_M  # P3: sai lệch đa thức so với vạch thật, nhóm tự thống nhất (3 σ_c0).
+MIN_SPAN_M = 4.0  # P4: đoạn bị cắt ngắn hơn mức này thì báo mất, nhóm tự thống nhất.
 _ZERO_VARIANCE = (0.0,) * 4
 _LOST_LINE = LaneLine(0.0, 0.0, 0.0, 0.0, _ZERO_VARIANCE, 0.0, 0.0, 0.0,
                       LineType.UNKNOWN, False, LineStatus.LOST, 0.0)
@@ -54,6 +61,7 @@ class LaneCamera:
         self.variance = _ZERO_VARIANCE if ideal else (SIGMA_C0_M ** 2, SIGMA_C1 ** 2, 0.0, 0.0)
         self._counter = 0
         self.lane_index = 0
+        self.fit_checked = True
 
     def _markings(self) -> tuple[Marking | None, ...]:
         layout = self.road.layout.markings
@@ -91,8 +99,61 @@ class LaneCamera:
         if np.count_nonzero(keep) < 4:
             return None
         bx, by = bx[keep], by[keep]
+        if not self.fit_checked:
+            c3, c2, c1, c0 = np.polyfit(bx, by, 3)
+            return float(c0), float(c1), float(c2), float(c3), float(bx.min()), float(bx.max())
+        return self._checked_fit(bx, by)
+
+    @staticmethod
+    def _track_end(bx, by) -> int | None:
+        """P1: số điểm đầu của vạch (xếp theo chiều dài cung) camera bám liên tục được. Đầu gần giữ như
+        cũ, theo `view_start_m`. Đầu xa dừng ở khúc quay ngược (x giảm) hoặc khi vạch ra khỏi FOV."""
+        n = len(bx)
+        folds = np.flatnonzero(np.diff(bx) < 0)
+        if folds.size:
+            n = int(folds[0]) + 1
+        inside = np.abs(np.arctan2(by, bx - MOUNT_X_M)) <= radians(FOV_DEG) / 2
+        seen = np.flatnonzero(inside[:n])
+        if seen.size == 0:
+            return None
+        out = np.flatnonzero(~inside[int(seen[0]):n])
+        return n if out.size == 0 else int(seen[0]) + int(out[0])
+
+    @staticmethod
+    def _cubic(bx, by):
+        """Hệ số c0..c3 và sai lệch lớn nhất của đa thức so với các điểm."""
         c3, c2, c1, c0 = np.polyfit(bx, by, 3)
-        return float(c0), float(c1), float(c2), float(c3), float(bx.min()), float(bx.max())
+        return (float(c0), float(c1), float(c2), float(c3)), float(np.abs(np.polyval((c3, c2, c1, c0), bx) - by).max())
+
+    def _checked_fit(self, bx, by):
+        full = len(bx)
+        n = self._track_end(bx, by)
+        if n is None:
+            return None
+        if n < full and float(bx[n - 1] - bx[0]) < MIN_SPAN_M:
+            return None  # P4
+        coeffs, err = self._cubic(bx[:n], by[:n])
+        if err > FIT_TOLERANCE_M:
+            # P2, P3: cắt tại đoạn dài nhất mà cubic còn khớp trong sai lệch cho phép.
+            lo = int(np.searchsorted(bx[:n], bx[0] + MIN_SPAN_M))
+            if lo < 4 or lo >= n:
+                return None
+            ok, err = self._cubic(bx[:lo], by[:lo])
+            if err > FIT_TOLERANCE_M:
+                return None
+            coeffs, hi = ok, n
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                trial, err = self._cubic(bx[:mid], by[:mid])
+                if err <= FIT_TOLERANCE_M:
+                    lo, coeffs = mid, trial
+                else:
+                    hi = mid
+            n = lo
+        if n < full and float(bx[:n].max() - bx[0]) < MIN_SPAN_M:
+            return None  # P4
+        c0, c1, c2, c3 = coeffs
+        return c0, c1, c2, c3, float(bx[:n].min()), float(bx[:n].max())
 
     def _line(self, marking: Marking | None, pose: CameraPose, view_end: float | None) -> LaneLine:
         if marking is None:
@@ -130,20 +191,23 @@ class LaneCamera:
         right, left = lane_boundaries(geometry.id_at_index(new))
         low, high = geometry.bounds(s, new)
         lines = []
-        for boundary, side, view_end in zip((left + 1, left, right, right - 1),
-                                             (1, 1, -1, -1), limits, strict=True):
-            paint = geometry.paint_ahead(boundary, s)
-            if paint is None:
-                lines.append(_LOST_LINE)
+        # L2, L1, R1, R2: vạch sơn thứ hai, thứ nhất kể từ biên làn mình ra ngoài mỗi phía.
+        for boundary, side, rank, view_end in zip((left, left, right, right), (1, 1, -1, -1),
+                                                   (1, 0, 0, 1), limits, strict=True):
+            seen = self.road.seen_line(boundary, side, rank, pose.s_hint - 10.0,
+                                       pose.s_hint + self.view_end_m + 20.0, s)
+            fit = None if seen is None else self._fit_points(seen[1], seen[2], pose, view_end)
+            if fit is not None:
+                lines.append(self._line_from_fit(seen[0].marking(0.0, side), fit))
                 continue
-            xs, ys = self.road.marking_parallel(boundary, side, pose.s_hint - 10.0,
-                                                pose.s_hint + self.view_end_m + 20.0)
-            fit = self._fit_points(xs, ys, pose, view_end)
-            lines.append(self._line_from_fit(paint.marking(0.0, side), fit))
+            # Không thấy vạch: báo mất, loại vạch theo biên của làn như trước.
+            paint = geometry.paint_ahead(boundary + side * rank, s)
+            lines.append(_LOST_LINE if paint is None else self._line_from_fit(paint.marking(0.0, side), None))
         return tuple(lines), high - low, change
 
     def capture(self, now_us: int, pose: CameraPose,
-                view_limits: tuple[float | None, ...] | None = None) -> LaneModel:
+                view_limits: tuple[float | None, ...] | None = None, *, fit_checked: bool = True) -> LaneModel:
+        self.fit_checked = fit_checked
         limits = view_limits if view_limits is not None else (None,) * len(self.road.layout.markings)
         if self.road.layout.geometry is None:
             change = self._lane_change(pose)

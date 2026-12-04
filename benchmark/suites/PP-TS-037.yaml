@@ -1,0 +1,79 @@
+# Suite of PP-TS-037 (research/studies/PP-TS-037-line-selection-by-hypothesis). Test part only: the
+# knobs of V1 are set from physical arguments in plan.yaml before any run. S46 and S47 were added to
+# the benchmark before V1 exists; one draft run per S46/S47 variant (seed 1, current planner) was seen
+# when the cases were checked (PP-PR-128). Each group states why it is here.
+# Scope: "always" below plus the Kiểm chứng column of the SRS for each scenario (eval.matrix.scope).
+id: PP-TS-037
+title: Bộ ước lượng đường chọn vạch tin được
+paired_evidence: true
+
+scope:
+  always: [PP-SWR-010, PP-SWR-014, PP-SWR-016, PP-SWR-018, PP-SWR-038, PP-SWR-048, PP-SWR-100,
+    PP-SWR-101, PP-SWR-102, PP-SWR-116, PP-SWR-117, PP-SWR-128, PP-SWR-131, PP-SWR-133,
+    PP-SWR-138, PP-SWR-139]
+
+test:
+  seeds: [1, 2]
+  runs:
+    # Một vạch tách khỏi làn ngoài giao lộ: lối ra vát 1–5°, đầu làn rẽ 8:1; bề rộng xe hẹp và rộng
+    - [S46, a]
+    - [S46, b]
+    - [S46, c]
+    - [S46, d]
+    - [S46, e]
+    - [S46, a, {profile: VP-1}]
+    - [S46, a, {profile: VP-5}]
+    - [S46, e, {camera_view_m: 40}]
+    # Làn mở rộng thật: hai bên, một bên, tách nhánh có vạch, thêm làn, trong cua, khi dời tâm
+    - [S47, a]
+    - [S47, b]
+    - [S47, c]
+    - [S47, d]
+    - [S47, e]
+    - [S47, b, {profile: VP-5}]
+    - [S6b, a]
+    - [S6b, b]
+    - [S6b, c]
+    - [S6b, d]
+    - [S6b, e]
+    # Vạch tách ở ngã tư (mentor): vạch cong dần, mất vạch, chập chờn
+    - [S44, b]
+    - [S44, f]
+    - [S44, g]
+    - [S44, t]
+    - [S44, u]
+    - [S44, v]
+    - [S44, w]
+    - [S44, x]
+    # Vạch thu vào: làn kết thúc, không được giữ vạch cũ qua chỗ hết làn
+    - [S42, a]
+    - [S42, b]
+    - [S42, c]
+    # Lane model gán nhầm vạch: vạch ngoài thay vạch đứt, vạch nhảy, vạch tạm
+    - [S29, a]
+    - [S29, b]
+    - [S29, c]
+    - [S29, d]
+    - [S29, h]
+    - [S1, c, F02, c]
+    - [S1, c, F02, e]
+    - [S1, c, F27, b]
+    - [S1, c, F27, d]
+    - [S1, c, F27, e]
+    # Mất vạch, còn vạch khác hoặc mép đường: cơ chế chọn không được làm hỏng đường suy từ biên ngoài
+    - [S1, c, F04, a]
+    - [S1, c, F04, b]
+    - [S1, c, F21, a]
+    - [S1, c, F21, d]
+    # Đối chứng: hai vạch cùng cong, không được bỏ nhầm vạch nào
+    - [S1, b]
+    - [S1, c]
+    - [S1, d]
+    - [S41, a]
+    - [S41, b]
+    - [S41, g]
+    - [S43, a]
+    - [S43, d]
+    - [S45, a]
+    - [S45, c]
+    - [S1, b, F22, c]

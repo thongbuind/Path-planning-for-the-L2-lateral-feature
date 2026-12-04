@@ -18,7 +18,7 @@
   let C = {};
   let cur = null, curK = -1;
   let road = null, sHint = -1;
-  let ego = { x: 0, y: 0, c: 1, s: 0 };
+  let ego = { x: 0, y: 0, c: 1, s: 0, yaw: 0 };
   let rain = [];
   let dragView = null;
 
@@ -28,7 +28,13 @@
     C = {
       sky: g('--scr-sky'), ground: g('--scr-ground'), road: g('--scr-road'), paint: g('--scr-paint'), lm: g('--scr-lm'), edge: g('--scr-edge'),
       text: g('--scr-text'), text2: g('--scr-text-2'),
-      fn: [g('--scr-none'), g('--scr-hwa'), g('--scr-lka'), g('--scr-elk')],
+      algQ: g('--scr-alg-quintic') || '#60A5FA',
+      carQFill: g('--scr-car-quintic-fill') || 'rgba(96,165,250,0.30)',
+      carQStroke: g('--scr-car-quintic-stroke') || '#93C5FD',
+      algQp: g('--scr-alg-qp') || '#2DD4BF',
+      carQpFill: g('--scr-car-qp-fill') || 'rgba(45,212,191,0.30)',
+      carQpStroke: g('--scr-car-qp-stroke') || '#5EEAD4',
+      fn: [g('--scr-fn-none') || '#7D8491', g('--scr-fn-lcc') || '#7EA6E0', g('--scr-fn-lka') || '#F5B041', g('--scr-fn-elk') || '#F472B6'],
       rawA: g('--scr-raw-a') || '#4dd0e1', rawP: g('--scr-raw-p') || '#ffb74d', rawBad: g('--scr-raw-bad') || '#ff5d73',
     };
   }
@@ -454,39 +460,39 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawPath(d, k) {
-    const alt = d.alt && d.alt[k];
+  function drawAlgPath(d, k, stream, color, showSecText, lineWidth = 2.5, dotRadius = 3.5, activeAlpha = 1) {
+    const alt = stream.alt && stream.alt[k];
+    const ex = stream.ego.x[k], ey = stream.ego.y[k], eyaw = stream.ego.yaw[k];
+    const c = Math.cos(eyaw), s = Math.sin(eyaw);
     if (alt) {
-      const ca = Math.cos(d.ego.yaw[k]), sa = Math.sin(d.ego.yaw[k]);
-      ctx.globalAlpha = 0.6;
-      ctx.strokeStyle = C.text;
+      ctx.globalAlpha = 0.42;
+      ctx.strokeStyle = color;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       for (let i = 0; i < 31; i++) {
         const px = alt[2 * i] / 100, py = alt[2 * i + 1] / 100;
-        const e = toEgo(d.ego.x[k] + px * ca - py * sa, d.ego.y[k] + px * sa + py * ca), p = Q(e[0], e[1]);
+        const e = toEgo(ex + px * c - py * s, ey + px * s + py * c), p = Q(e[0], e[1]);
         if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
       }
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
-    if (!d.tv[k]) return;
-    const fn = d.fn[k], col = C.fn[fn];
+    if (!stream.tv[k]) return;
+    const fn = stream.fn[k];
     const base = k * 62;
-    const c = Math.cos(d.ego.yaw[k]), s = Math.sin(d.ego.yaw[k]);
     const pts = [];
     for (let i = 0; i < 31; i++) {
-      const px = d.traj[base + 2 * i] / 100, py = d.traj[base + 2 * i + 1] / 100;
-      pts.push(toEgo(d.ego.x[k] + px * c - py * s, d.ego.y[k] + px * s + py * c));
+      const px = stream.traj[base + 2 * i] / 100, py = stream.traj[base + 2 * i + 1] / 100;
+      pts.push(toEgo(ex + px * c - py * s, ey + px * s + py * c));
     }
-    const merge = d.merge?.[k];
-    if (merge) drawMergeFootprint(d, merge, pts, col);
+    const merge = stream.merge?.[k];
+    if (merge) drawMergeFootprint(d, merge, pts, color);
     const M = pts.map((p) => Q(p[0], p[1]));
-    ctx.globalAlpha = fn === 0 ? 0.55 : 1;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = fn === 0 ? Math.min(0.55, activeAlpha) : activeAlpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
     ctx.lineJoin = 'round';
     ctx.beginPath();
     M.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
@@ -496,13 +502,30 @@
     ctx.textAlign = 'center';
     for (const sec of [1, 2, 3]) {
       const p = M[sec * 10];
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = C.text;
-      ctx.globalAlpha = 0.92;
-      ctx.fillText(sec + ' s', p[0], p[1] - 10);
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(p[0], p[1], dotRadius, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.25; ctx.stroke();
+      if (showSecText) {
+        ctx.fillStyle = C.text;
+        ctx.globalAlpha = 0.92;
+        ctx.fillText(sec + ' s', p[0], p[1] - 11);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function drawPath(d, k) {
+    if (!d.qp) {
+      const fnColor = C.fn[d.fn[k]] || C.fn[0];
+      drawAlgPath(d, k, d, fnColor, true, 2.5, 3.5, 1);
+      return;
+    }
+    const dual = Boolean(PP.sceneState.show.quintic && PP.sceneState.show.qp);
+    if (PP.sceneState.show.quintic) {
+      drawAlgPath(d, k, d, C.algQ, true, dual ? 5.0 : 2.5, dual ? 4.6 : 3.5, dual ? 0.9 : 1);
+    }
+    if (PP.sceneState.show.qp) {
+      drawAlgPath(d, k, d.qp, C.algQp, !PP.sceneState.show.quintic, dual ? 2.2 : 2.5, dual ? 2.8 : 3.5, dual ? 0.98 : 1);
     }
   }
 
@@ -544,20 +567,52 @@
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
   }
 
-  function drawEgo(d, k) {
-    const wb = d.veh.wb, L = wb + CAR_FRONT + CAR_REAR, Wd = d.veh.w * 0.93;
+  function drawVehicleBody(d, stream, k, fill, stroke, lineWidth, insetL = 0, insetW = 0) {
+    const wb = d.veh.wb, L = Math.max(1.2, wb + CAR_FRONT + CAR_REAR - insetL), Wd = Math.max(0.8, d.veh.w * 0.93 - insetW);
     const cx = (wb + CAR_FRONT - CAR_REAR) / 2;
-    fillPoly(rectPath(cx + 0.12, -0.12, 0, L + 0.3, Wd + 0.2), 'rgba(0,0,0,.35)');
-    const ang = d.whl[k];
-    for (const [ax, yaw] of [[0, 0], [wb, ang]]) {
-      for (const sg of [-1, 1]) fillPoly(rectPath(ax, sg * (Wd / 2 - 0.05), yaw, 0.7, 0.26), '#0b0d11');
+    const ang = stream.whl[k];
+    const pos = toEgo(stream.ego.x[k], stream.ego.y[k]);
+    const dyaw = stream.ego.yaw[k] - ego.yaw;
+    const cd = Math.cos(dyaw), sd = Math.sin(dyaw);
+    const localToEgo = (lx, ly) => [pos[0] + lx * cd - ly * sd, pos[1] + lx * sd + ly * cd];
+    if (!insetL && !insetW) {
+      for (const [ax, wyaw] of [[0, 0], [wb, ang]]) {
+        for (const sg of [-1, 1]) {
+          const [wx, wy] = localToEgo(ax, sg * (Wd / 2 - 0.05));
+          fillPoly(rectPath(wx, wy, dyaw + wyaw, 0.7, 0.26), 'rgba(11,13,17,.55)');
+        }
+      }
     }
-    fillPoly(rectPath(cx, 0, 0, L, Wd), '#d9dde4', 'rgba(0,0,0,.25)');
-    fillPoly(rectPath(wb - 0.35, 0, 0, 1.1, Wd * 0.82), '#2a303a');
-    fillPoly(rectPath(-CAR_REAR + 0.35, 0, 0, 0.5, Wd * 0.78), '#2a303a');
-    const o = Q(0, 0);
-    ctx.fillStyle = '#0e1116';
-    ctx.beginPath(); ctx.arc(o[0], o[1], 2.2, 0, 6.2832); ctx.fill();
+    const [bcx, bcy] = localToEgo(cx, 0);
+    ctx.beginPath();
+    rectPath(bcx, bcy, dyaw, L, Wd).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke();
+    if (!insetL && !insetW) {
+      const [fcx, fcy] = localToEgo(wb - 0.35, 0);
+      fillPoly(rectPath(fcx, fcy, dyaw, 1.1, Wd * 0.82), 'rgba(14,17,22,.32)');
+      const [rcx, rcy] = localToEgo(-CAR_REAR + 0.35, 0);
+      fillPoly(rectPath(rcx, rcy, dyaw, 0.5, Wd * 0.78), 'rgba(14,17,22,.32)');
+      const o = Q(pos[0], pos[1]);
+      ctx.fillStyle = '#0e1116';
+      ctx.beginPath(); ctx.arc(o[0], o[1], 2.2, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  function drawEgo(d, k) {
+    if (!d.qp) {
+      drawVehicleBody(d, d, k, 'rgba(255,255,255,.15)', '#d0d5e0', 1.5, 0, 0);
+      return;
+    }
+    const dual = Boolean(PP.sceneState.show.quintic && PP.sceneState.show.qp);
+    const sameSpot = dual && Math.hypot(d.ego.x[k] - d.qp.ego.x[k], d.ego.y[k] - d.qp.ego.y[k]) < 1.2;
+    if (PP.sceneState.show.quintic) {
+      drawVehicleBody(d, d, k, C.carQFill, C.carQStroke, dual ? 2.0 : 1.6, 0, 0);
+    }
+    if (PP.sceneState.show.qp) {
+      drawVehicleBody(d, d.qp, k, C.carQpFill, C.carQpStroke, dual ? 1.8 : 1.6, sameSpot ? 0.28 : 0, sameSpot ? 0.20 : 0);
+    }
   }
 
   // Ca có giao lộ: người đi bộ (tròn), xe hai bánh (vàng), xe tải, ô tô; vạch nhỏ chỉ hướng đầu xe.
@@ -637,35 +692,57 @@
     mctx.beginPath();
     for (let i = 0; i < road.x.length; i += 2) (i ? mctx.lineTo : mctx.moveTo).call(mctx, X(road.x[i]), Y(road.y[i]));
     mctx.stroke();
-    mctx.strokeStyle = C.text; mctx.globalAlpha = 0.9; mctx.lineWidth = 1.5;
-    mctx.beginPath();
-    for (let i = 0; i <= k; i += 6) (i ? mctx.lineTo : mctx.moveTo).call(mctx, X(d.ego.x[i]), Y(d.ego.y[i]));
-    mctx.stroke(); mctx.globalAlpha = 1;
-    const fn = d.fn[k];
-    if (d.tv[k]) {
-      const c = Math.cos(d.ego.yaw[k]), s = Math.sin(d.ego.yaw[k]), base = k * 62;
-      mctx.strokeStyle = C.fn[fn]; mctx.lineWidth = 2.5;
-      mctx.beginPath();
-      for (let i = 0; i < 31; i += 2) {
-        const px = d.traj[base + 2 * i] / 100, py = d.traj[base + 2 * i + 1] / 100;
-        (i ? mctx.lineTo : mctx.moveTo).call(mctx, X(d.ego.x[k] + px * c - py * s), Y(d.ego.y[k] + px * s + py * c));
+    const drawMiniStream = (stream, color, showTrail) => {
+      if (showTrail) {
+        mctx.strokeStyle = color; mctx.globalAlpha = 0.55; mctx.lineWidth = 1.5;
+        mctx.beginPath();
+        for (let i = 0; i <= k; i += 6) (i ? mctx.lineTo : mctx.moveTo).call(mctx, X(stream.ego.x[i]), Y(stream.ego.y[i]));
+        mctx.stroke(); mctx.globalAlpha = 1;
       }
-      mctx.stroke();
-    }
+      if (stream.tv[k]) {
+        const c = Math.cos(stream.ego.yaw[k]), s = Math.sin(stream.ego.yaw[k]), base = k * 62;
+        mctx.strokeStyle = color; mctx.lineWidth = 2.4;
+        mctx.beginPath();
+        for (let i = 0; i < 31; i += 2) {
+          const px = stream.traj[base + 2 * i] / 100, py = stream.traj[base + 2 * i + 1] / 100;
+          (i ? mctx.lineTo : mctx.moveTo).call(mctx, X(stream.ego.x[k] + px * c - py * s), Y(stream.ego.y[k] + px * s + py * c));
+        }
+        mctx.stroke();
+      }
+      mctx.fillStyle = color; mctx.strokeStyle = '#0e1116'; mctx.lineWidth = 2;
+      mctx.beginPath(); mctx.arc(X(stream.ego.x[k]), Y(stream.ego.y[k]), 3.8, 0, 6.2832); mctx.stroke(); mctx.fill();
+    };
     const nobj = d.tr.dims.length;
     mctx.fillStyle = 'rgba(255,255,255,.55)';
     for (let i = 0; i < nobj; i++) {
       const o = (k * nobj + i) * 3;
       mctx.fillRect(X(d.tr.pos[o]) - 2, Y(d.tr.pos[o + 1]) - 2, 4, 4);
     }
-    mctx.fillStyle = C.fn[fn]; mctx.strokeStyle = '#0e1116'; mctx.lineWidth = 2;
-    mctx.beginPath(); mctx.arc(X(d.ego.x[k]), Y(d.ego.y[k]), 4, 0, 6.2832); mctx.stroke(); mctx.fill();
+    if (d.qp) {
+      if (PP.sceneState.show.qp) drawMiniStream(d.qp, C.algQp, true);
+      if (PP.sceneState.show.quintic) drawMiniStream(d, C.algQ, true);
+    } else {
+      drawMiniStream(d, C.fn[d.fn[k]] || C.fn[0], true);
+    }
   }
 
   function render(d, k) {
     if (!d || !W || k < 0 || k >= d.n) return;
     cur = d; curK = k;
-    ego = { x: d.ego.x[k], y: d.ego.y[k], c: Math.cos(d.ego.yaw[k]), s: Math.sin(d.ego.yaw[k]) };
+    if (d.qp) {
+      const yq = d.ego.yaw[k], yqp = d.qp.ego.yaw[k];
+      const myaw = Math.atan2(Math.sin(yq) + Math.sin(yqp), Math.cos(yq) + Math.cos(yqp));
+      ego = {
+        x: (d.ego.x[k] + d.qp.ego.x[k]) * 0.5,
+        y: (d.ego.y[k] + d.qp.ego.y[k]) * 0.5,
+        c: Math.cos(myaw),
+        s: Math.sin(myaw),
+        yaw: myaw,
+      };
+    } else {
+      const yaw = d.ego.yaw[k];
+      ego = { x: d.ego.x[k], y: d.ego.y[k], c: Math.cos(yaw), s: Math.sin(yaw), yaw };
+    }
     const sE = nearestS(ego.x, ego.y);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = C.ground;
@@ -717,6 +794,7 @@
   cv.addEventListener('pointerup', (e) => finishDrag(e, false));
   cv.addEventListener('pointercancel', (e) => finishDrag(e, true));
   PP.layers = { raw: false };
+  PP.sceneState = { show: { quintic: true, qp: true } };
   PP.scene = { setCase, render, clear, resize, readColors, signalStates };
   PP.reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   readColors();

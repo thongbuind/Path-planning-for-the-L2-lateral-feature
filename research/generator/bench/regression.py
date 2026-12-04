@@ -51,7 +51,7 @@ MIN_FREE_BETWEEN_GIB = 1.0
 # Thời gian tính của hai ứng viên đo ở hai thời điểm. Probe cố định (probe_ms) dao động ±8 % khi máy rảnh nên
 # lệch trên 20 % giữa hai ứng viên là máy đã đổi tải: thời gian tính không so sánh được.
 PROBE_RATIO = 1.20
-CODE_DIRS = ("planner", "interfaces", "sim", "adapters", "eval", "research/generator")
+CODE_DIRS = ("planner_ver_Quintic", "planner_ver_QP", "planner_old", "interfaces", "sim", "adapters", "eval", "research/generator")
 CODE_SUFFIXES = {".c", ".h", ".py", ".yaml", ".yml", ".cmake", ".txt", ".json"}
 CODE_SKIP = {"__pycache__", "dashboard", "tests"}
 STATUS_PARTIAL = ("running", "interrupted", "failed")
@@ -530,8 +530,12 @@ def run_suite(name, folder, concrete, library, args, selected, planned):
     if args.concrete and selected < planned:
         command += ["--max-runs", str(selected)]
     log = candidate / "suite.stderr.log"
+    # Build lab gộp nhiều tệp calibration nên mã calibration không khớp tệp nào; chấm mọi ứng viên theo
+    # cùng bộ tham số requirement của Quintic để so sánh trên cùng mặt bằng.
+    env = {**os.environ}
+    env.setdefault("PP_CALIBRATION", str(ROOT / "planner_ver_Quintic" / "calibration" / "calibration.yaml"))
     with log.open("w", encoding="utf-8") as stderr:
-        completed = subprocess.run(command, cwd=ROOT, stderr=stderr)
+        completed = subprocess.run(command, cwd=ROOT, stderr=stderr, env=env)
     if completed.returncode not in (0, 1) or not (suite_dir / "generation.json").is_file():
         tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-12:])
         hint = ""

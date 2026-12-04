@@ -1,4 +1,5 @@
 from math import sqrt
+from random import Random
 
 import pytest
 
@@ -118,8 +119,8 @@ def test_actuator_delay_and_lag():
 
 
 from interfaces import FrameId, Header, MAX_OBJECTS, Object, ObjectList  # noqa: E402
-from sim.sensors.object_sensor import UNUSED  # noqa: E402
-from sim.stand_ins.acc import STANDSTILL_GAP_M, TIME_GAP_S, LeadSelector  # noqa: E402
+from sim.sensors.object_sensor import SIGMA_VX, UNUSED  # noqa: E402
+from sim.stand_ins.acc import KEEP_S, STANDSTILL_GAP_M, TIME_GAP_S, LeadSelector  # noqa: E402
 
 WIDTH, WHEELBASE = 1.9, 2.9
 FRONT = WHEELBASE / 2 + 4.9 / 2
@@ -148,6 +149,65 @@ def test_selector_takes_nearest_in_corridor_and_cut_in_within_one_second():
     sel.update(0, msg, None, None, 25.0)
     lead = sel.update(25_000, msg, None, None, 25.0)
     assert lead.speed == 22.0
+
+
+def test_selector_coasts_through_missing_objects_and_expires():
+    sel = LeadSelector(WIDTH, WHEELBASE)
+    lead = sel.update(0, objects(0, (1, 30.0, 0.0, 2.0, 4.8)), None, None, 5.0)
+    missing_us = 100_000
+    predicted = sel.update(missing_us, objects(missing_us), None, None, 5.0)
+    assert predicted.id == sel.target_id == lead.id
+    assert predicted.gap == pytest.approx(lead.gap - 0.3)
+    later = sel.update(200_000, None, None, None, 4.0)
+    assert later.gap == pytest.approx(predicted.gap - 0.2)
+    deadline_us = missing_us + round(KEEP_S * 1e6)
+    assert sel.update(deadline_us, None, None, None, 4.0) is not None
+    assert sel.update(deadline_us + 1, None, None, None, 4.0) is None
+    assert sel.target_id is None
+
+
+@pytest.mark.parametrize("observed", [(0.1, -2.0), (-0.1, 0.0), None])
+def test_selector_drops_reversing_or_passed_lead(observed):
+    sel = LeadSelector(WIDTH, WHEELBASE)
+    contact_x = FRONT + 2.4
+    assert sel.update(0, objects(0, (1, contact_x + 0.1, 0.0, 2.0, 4.8)), None, None, 6.0).id == 1
+    frame = None
+    if observed is not None:
+        gap, vx = observed
+        frame = objects(50_000, (1, contact_x + gap, 0.0, vx, 4.8))
+    assert sel.update(50_000, frame, None, None, 6.0) is None
+    assert sel.target_id is None
+
+
+@pytest.mark.parametrize("sigma_vx", [0.0, SIGMA_VX])
+def test_follow_stops_and_resumes_with_velocity_noise_and_missed_frames(sigma_vx):
+    acc, act = Acc(16.67), LongitudinalActuator(2.37)
+    sel = LeadSelector(WIDTH, WHEELBASE)
+    rng = Random(1)
+    dt = PERIOD_US * 1e-6
+    gap = 11.16
+    assert sel.update(0, objects(0, (1, gap + FRONT + 2.4, 0.0, 1.0, 4.8)), None, None, act.speed)
+    for i in range(1, 481):
+        t = i * PERIOD_US
+        v_lead = 0.0 if i <= 320 else min(4.0, (i - 320) * dt)
+        frame = objects(t, (1, gap + FRONT + 2.4, 0.0, v_lead + rng.gauss(0.0, sigma_vx), 4.8))
+        if i % 40 == 10:
+            frame = objects(t)
+        elif i % 40 == 11:
+            frame = None
+        lead = sel.update(t, frame, None, None, act.speed)
+        acc.on_lateral_limits(limits(500.0, 0.0, t=t), t)
+        plan = acc.step(t, act.speed, lead)
+        assert plan.mode == LongitudinalMode.FOLLOW and plan.target_id == sel.target_id == 1
+        act.command(t, acc.command)
+        for k in range(25):
+            v = act.step(t + k * 1000, 1e-3)
+            gap += (v_lead - v) * 1e-3
+        assert gap > 0.0
+        if i == 320:
+            assert act.speed < 0.2
+            assert gap == pytest.approx(STANDSTILL_GAP_M, abs=0.6)
+    assert act.speed > 2.0
 
 
 def test_follow_settles_on_the_time_gap_behind_a_slower_car():

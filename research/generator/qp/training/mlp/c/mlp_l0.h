@@ -10,7 +10,8 @@
 #include "mlp_features.h"
 #include "mlp_infer.h"
 
-/* Bố cục TR_PROBLEM của teacher: start (d, d', d'', heading), d_target, 7 khối N, ay_limit, jerk_limit. */
+/* Bố cục TR_PROBLEM của teacher: start (d, d', d'', heading), d_target, 8 khối N, ay_limit, jerk_limit,
+ * recentering, follow, from_old. */
 static void mlp_l0_unpack(const double *p, pp_qp_problem_t *pb)
 {
     const size_t n = PP_QP_N;
@@ -28,9 +29,13 @@ static void mlp_l0_unpack(const double *p, pp_qp_problem_t *pb)
         pb->d_min[k] = p[5U + (4U * n) + k];
         pb->d_old[k] = p[5U + (5U * n) + k];
         pb->has_old[k] = p[5U + (6U * n) + k] > 0.5;
+        pb->ax[k] = p[5U + (7U * n) + k];
     }
-    pb->ay_limit = p[5U + (7U * n)];
-    pb->jerk_limit = p[6U + (7U * n)];
+    pb->ay_limit = p[5U + (8U * n)];
+    pb->jerk_limit = p[6U + (8U * n)];
+    pb->recentering = p[7U + (8U * n)] > 0.5;
+    pb->follow = p[8U + (8U * n)] > 0.5;
+    pb->from_old = p[9U + (8U * n)] > 0.5;
 }
 
 static void mlp_l0_features_match_python(void)
@@ -88,7 +93,7 @@ static void mlp_l0_out_of_domain_rejected(void)
     PP_CHECK(mlp_jerk(&MLP_MODEL, x, jerk, &ops) == MLP_NOT_FINITE);
     /* Biên 5 σ: ngay trong biên vẫn dùng được. */
     (void)memcpy(x, &fix_x[0], sizeof(x));
-    x[9] = (double)MLP_MODEL.mean[9] + (4.99 * (double)MLP_MODEL.sigma[9]);
+    x[MLP_FEAT_V0] = (double)MLP_MODEL.mean[MLP_FEAT_V0] + (4.99 * (double)MLP_MODEL.sigma[MLP_FEAT_V0]);
     PP_CHECK(mlp_jerk(&MLP_MODEL, x, jerk, &ops) == MLP_OK);
 }
 

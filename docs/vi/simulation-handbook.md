@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `SIM-HB` |
-| Phiên bản | 1.4 |
+| Phiên bản | 1.9 |
 | Trạng thái | v1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-01 |
+| Cập nhật | 2026-12-03 |
 
 ## 1. Purpose and scope {#hb-scope}
 
@@ -81,7 +81,7 @@ Nguồn chi tiết của từng tham số nằm ở cột Nguồn tham số củ
 | Nhiễu camera, ObjectList, tốc độ, góc lái, v_y | nhóm tự thống nhất | Chưa có số đo camera thật (PP-ASM-020) |
 | Điều kiện kịch bản LKA, ELK | Euro NCAP LSS Test Protocol v4.3, EU 2021/646 Annex I Part 2, UN R79 Annex 8, UN R171 Annex 4 | Bản đã tải ở `docs/reference/standards/` |
 | Hành vi ACC chạy thử | ISO 15622:2018 | Phần còn lại: nhóm tự thống nhất |
-| Calibration của planner | `planner/calibration/calibration.yaml`, sha256 ghi trong manifest | |
+| Calibration | Bên chấm đọc tham số mà requirement trỏ tới từ `calibration.yaml` có mã khớp mã calibration trong `pp_version()` của thư viện đang chấm; build ngoài repo khai báo tệp qua `PP_CALIBRATION`. Planner không khai báo mã (planner giả) dùng bộ của Quintic. Tham số calibration trong kịch bản (`value_between`, F21 e) đọc lúc nạp kịch bản, trước khi biết planner, nên dùng `PP_CALIBRATION` hoặc bộ của Quintic. Manifest ghi SHA-256 của `calibration.yaml` của cả hai bản | |
 | Kịch bản, đường, lỗi | `benchmark/` (OpenSCENARIO 1.3.1, OpenDRIVE 1.8.1), sha256 ghi trong manifest | |
 
 Tham số không có nguồn ngoài nhóm: độ cứng lốp, I_z, tỉ số lái, trễ chấp hành, hằng số EPS, tầm nhìn camera 0 đến 80 m, mọi tham số của stand-in. Quét nhiều mức khi có thể (Q1 đến Q4) và ghi ở mục 16.
@@ -226,7 +226,7 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Tạo lane model mà planner nhận, kể cả lỗi |
-| Giả định | Hình học làn trong tầm nhìn đưa về `base_link`, khớp đa thức bậc 3 cho từng vạch và mép đường; tầm nhìn danh định 0 đến 80 m, riêng từng vạch; trễ chụp đến gửi 100 ms; báo σ_c0 = 0,03 m, σ_c1 = 0,002 (mức F01 a); vạch vắng báo LOST. Mốc không nhiễu có ở mọi kịch bản |
+| Giả định | Hình học làn trong tầm nhìn đưa về `base_link`, khớp đa thức bậc 3 cho từng vạch và mép đường; tầm nhìn danh định 0 đến 80 m, riêng từng vạch; mỗi phía báo vạch sơn gần làn mình nhất theo hình học, không theo số hiệu làn: biên không sơn (đoạn vát của lối ra) hoặc làn rộng 0 thì vạch sơn kế tiếp ra ngoài được báo; camera bám một vạch liền, chỗ vạch nhảy ngang thì đoạn phía trước là vạch khác; trễ chụp đến gửi 100 ms; báo σ_c0 = 0,03 m, σ_c1 = 0,002 (mức F01 a); vạch vắng báo LOST. Mốc không nhiễu có ở mọi kịch bản |
 | Nguồn tham số | nhóm tự thống nhất, chờ số đo camera thật (PP-ASM-020). Điểm đầu 0 m là giả định lạc quan vì nắp capo che đường gần xe. Trễ 100 ms dưới mức xấu nhất 120 ms của PP-ASM-001; mức khác quét ở Q1 |
 | Miền dùng | Đường là tập con OpenDRIVE (mục 8); không có chói nắng, vạch mờ theo ảnh hay lỗi nhận dạng theo nội dung ảnh |
 | Verification | `tests/sim/test_sensors.py`, `tests/sim/test_road.py`, `tests/sim/test_lane_widening.py`; kiểm bên chấm bằng ca F01 đến F06 |
@@ -295,6 +295,8 @@ Mỗi model có đủ sáu ý theo `SIM-REQ-120`. Trạng thái validation của
 | Mục đích | Ca ego đi thẳng qua ngã tư (S44) |
 | Mô hình | Đường sinh từ `sim/world/junction_gen.py`; camera phát hiện vạch và gờ của cả bốn nhánh, ghép thành lane model; xe, người đi bộ theo kịch bản; đèn chỉ để log và hiển thị |
 | Mức lỗi | Mất phát hiện, nhiễu nhánh ngang, nhận nhầm vạch dừng, vạch qua đường, gờ cong; vạch cong theo gờ hoặc dải phân cách. Mọi mức: nhóm tự thống nhất |
+| Vạch cong dần | `sim/sensors/line_sweep.py`: từ T-4 tới hết hộp giao lộ, thay L1, R1 bằng hình số hóa từ ảnh mentor (T-3 đến T+0, nội suy giữa các bước), đặt tại vị trí thật của vạch; L2, R2 và hai mép mất. Điểm có nhiễu ngang theo pixel, fit bậc ba, phương sai lấy từ phép fit. Vạch mất được dự đoán tối đa `hold_s` và độ tin cậy giảm dần. Chế độ này dừng khi trục sau ra khỏi làn hoặc camera báo đổi làn. Nhiễu có luồng ngẫu nhiên riêng và không phụ thuộc vị trí xe. `sweep_bent = false` dùng cho lượt đối chứng của PP-SWR-072: vạch giữ thẳng, lúc thấy và lúc mất không đổi. Số không có trong ảnh: nhóm tự thống nhất |
+| Giới hạn của vạch cong dần | Số đo từ ảnh chỉ gần đúng; T-3 đến T-1 có vẻ là nét vẽ tay. Ở T+0 cả cung có bán kính khoảng 44 m, nhưng phép fit bậc ba có chỗ cong nhất chỉ khoảng 10 m, ở đầu vạch gần xe. Không mô hình hóa che khuất và nhiễu dọc trên đoạn này |
 | Giới hạn | Che khuất 2D; người đi bộ vào ObjectList là vật thể nhỏ loại khác; xe đạp là xe hai bánh; bên chấm dùng mép đường của nhánh vào cho cả vùng giữa |
 | Verification | `tests/sim/test_junction.py`, `tests/eval/test_s44.py` |
 | Validation | Chưa validation: không có log camera thật ở giao lộ |
@@ -338,7 +340,7 @@ Hai việc đã làm ở mục 13 và 14 (hội tụ bộ giải, độ nhạy t
 | Hạng mục (Annex 5 §3.6.2) | Bằng chứng | Kết quả |
 |---|---|---|
 | Unit test của simulator, bên chấm, lõi thực thi, workbench | `python -m pytest` | 548 test trong 53 file, đạt hết (cả trên clone sạch) |
-| Unit test của planner | `ctest --test-dir build/planner` | 17/17 đạt |
+| Unit test của planner | `ctest --test-dir <build>` | Mọi test của bản build đạt. Gói Quintic có 3 test và gói QP có 4 test |
 | Ca giải tích | `test_steady_state_yaw_rate`: r = v·δ / (L + K·v²) và a_y = v·r | Khớp trong sai số tương đối 1e-3 (r) và 2e-3 (a_y) |
 | Hội tụ bộ giải | Mục 13 | Bậc 4,0 ở tốc độ quay và a_y |
 | Ranh giới giữa các package | `tests/test_import_rules.py` | Đạt |
@@ -529,3 +531,8 @@ Yêu cầu của chính công cụ kiểm thử, không phải của planner. S�
 | 1.2 | 2026-11-27 | Thêm mô hình điều phối nhập làn và giảm tốc trong SIL theo PP-TS-035. |
 | 1.3 | 2026-11-30 | Thêm mô hình giao lộ cho S44 |
 | 1.4 | 2026-12-01 | Thêm nhiễu phép fit `fit_noise` cho S45 (PP-PR-120) |
+| 1.5 | 2026-12-01 | Mục 9.11: thêm mô hình vạch cong dần T-3 đến T+0 cho S44 (PP-PR-130) |
+| 1.6 | 2026-12-01 | Mục 9.11: nhiễu của vạch cong dùng luồng riêng; thêm lượt đối chứng của PP-SWR-072 (PP-PR-130) |
+| 1.7 | 2026-12-02 | Mục 9.6: camera báo vạch sơn gần nhất theo hình học, không theo số hiệu làn, để dựng S46 (PP-TS-037) |
+| 1.8 | 2026-12-03 | Ghi nguồn calibration của bên chấm và cách kiểm unit theo bản build. |
+| 1.9 | 2026-12-03 | Mục 5: bên chấm đọc calibration của bản đang chấm theo mã trong `pp_version()` (PP-ADR-023) |

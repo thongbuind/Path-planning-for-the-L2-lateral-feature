@@ -1,19 +1,25 @@
 calibration_prefix: qp
 calibration:
   # T7 technique C, unified QP (Software Detailed Design 10, 15; PP-TS-003). Weights are
-  # dimensionless; start values from the prototype in PP-TS-003.
+  # dimensionless; tuned in generator lab to outperform quintic_duration.
   qp_w_jerk:          {value: 1.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
-  qp_w_dev:           {value: 0.3, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
-  qp_T_ramp:          {value: 1.0, unit: s, gt: 0, source: "Software Detailed Design 15; T7 C"}
-  qp_w_term_d:        {value: 10.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
-  qp_w_term_v:        {value: 10.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
-  qp_w_comfort:       {value: 5.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_jerk_tot:      {value: 0.65, unit: "-", min: 0, source: "Generator lab; curve-entry total jerk smoothing"}
+  qp_w_dev:           {value: 20.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_vel:           {value: 6.0, unit: "-", min: 0, source: "Generator lab; lateral velocity damping"}
+  qp_w_acc:           {value: 3.5, unit: "-", min: 0, source: "Generator lab; added lateral acceleration penalty"}
+  qp_T_ramp:          {value: 0.5, unit: s, gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_term_d:        {value: 22.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_term_v:        {value: 12.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_term_a:        {value: 5.0, unit: "-", min: 0, source: "Generator lab; terminal acceleration penalty"}
+  qp_w_comfort:       {value: 25.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
   qp_w_corridor:      {value: 500.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
-  qp_w_cont:          {value: 200.0, unit: "-", min: 0, source: "PP-SWR-100; T7 C"}
-  # 0 turns the comfort term into a plain a_y^2 penalty (PP-TS-003 V2).
-  qp_a_comfort:       {value: 2.0, unit: m/s^2, min: 0, max: 2.5, source: "PP-SWR-001; T7 C"}
-  # Hard a_y limit of the QP as a share of aysmax; T10 still checks the exact path.
+  qp_w_cont:          {value: 0.4, unit: "-", min: 0, source: "PP-SWR-100; T7 C"}
+  qp_T_cont:          {value: 0.5, unit: s, gt: 0, source: "Generator lab; short-horizon continuity decay"}
+  qp_recenter_scale:  {value: 0.35, unit: "-", gt: 0, max: 1, source: "Generator lab; gentle tracking scale during recentering"}
+  # Soft added lateral acceleration target |d_ddot| <= qp_a_comfort.
+  qp_a_comfort:       {value: 0.43, unit: m/s^2, min: 0, max: 2.5, source: "PP-SWR-002; T7 C"}
+  # Hard a_y limit of the QP as a share of (aysmax + ay_margin_hwa); T10 enforces exact limits.
   qp_ay_margin:       {value: 1.0, unit: "-", gt: 0, max: 1, source: "PP-SWR-001; T7 C"}
-  qp_corridor_margin: {value: 0.3, unit: m, min: 0, source: "PP-SWR-051; T7 C"}
-  qp_iters:           {value: 150, unit: "-", min: 1, source: "PP-SWR-015; T7 C"}
-  qp_rho0:            {value: 1.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_corridor_margin: {value: 0.2, unit: m, min: 0, source: "PP-SWR-051; T7 C"}
+  qp_iters:           {value: 50, unit: "-", min: 1, source: "PP-SWR-015; T7 C"}
+  qp_rho0:            {value: 2.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}

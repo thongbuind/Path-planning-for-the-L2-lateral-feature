@@ -11,19 +11,18 @@
 #include "pp_path.h"
 
 #define PP_QP_N (PP_TRAJECTORY_POINTS - 1U)
+#define PP_QP_BLOCKS (3U)
+#define PP_QP_VARS (PP_QP_BLOCKS * PP_QP_N)
 #define PP_QP_ROWS (8U * PP_QP_N)
 
 typedef struct {
-    double ma[PP_QP_N][PP_QP_N];
-    double md[PP_QP_N][PP_QP_N];
-    double mv[PP_QP_N];
-    double p[PP_QP_N][PP_QP_N];
-    double l[PP_QP_N][PP_QP_N];
-    double x[3U * PP_QP_N];
+    double x[PP_QP_VARS];
     double z[PP_QP_ROWS];
     double y[PP_QP_ROWS];
     double rho;
     double d_target;
+    double residual;
+    double slack;
     bool warm;
     uint32_t iterations;  /* Số vòng ADMM của lần giải gần nhất. */
 } pp_qp_ws_t;
@@ -33,6 +32,7 @@ typedef struct {
     pp_lateral_state_t start;
     double d_target;
     double v[PP_QP_N];
+    double ax[PP_QP_N];
     double kappa[PP_QP_N];
     double d_max[PP_QP_N];  /* Hành lang [m], dương về trái. */
     double d_min[PP_QP_N];
@@ -41,6 +41,9 @@ typedef struct {
     double ay_limit;
     double jerk_limit;
     double dkappa[PP_QP_N];
+    bool recentering;
+    bool follow;
+    bool from_old;
 } pp_qp_problem_t;
 
 void pp_qp_reset(pp_qp_ws_t *ws);
@@ -50,11 +53,20 @@ bool pp_generate_qp(pp_qp_ws_t *ws, const pp_calibration_t *cal, const pp_qp_pro
                     pp_lateral_path_t *out);
 
 /* Như pp_generate_qp, nhưng khi seed khác NULL thì jerk xuất phát của ADMM là seed[0..PP_QP_N-1] thay
- * cho warm start; biến nới và biến đối ngẫu giữ theo warm start. Dùng cho generator nghiên cứu. */
+ * cho warm start và biến nới được tính nhất quán theo seed. Dùng cho generator nghiên cứu. */
 bool pp_generate_qp_seeded(pp_qp_ws_t *ws, const pp_calibration_t *cal, const pp_qp_problem_t *pb,
                            const double seed[PP_QP_N], pp_lateral_path_t *out);
 
+/* So sánh hàm mục tiêu QP + phạt vi phạm ràng buộc cứng giữa seed mới và ws->x (đã dịch).
+ * Trả true nếu seed tốt hơn (hoặc ws chưa warm). */
+bool pp_qp_prefer_seed(const pp_qp_ws_t *ws, const pp_calibration_t *cal, const pp_qp_problem_t *pb,
+                       const double seed[PP_QP_N]);
+
 /* Residual nguyên thủy tương đối và tổng trị tuyệt đối biến nới của lần giải gần nhất. */
 void pp_qp_stats(const pp_qp_ws_t *ws, double *residual, double *slack);
+
+/* Kiểm nghiệm của ws (residual đối ngẫu tương đối và vi phạm hàng cứng a_y, jerk theo bounds() của qp.c). */
+void pp_qp_check(const pp_qp_ws_t *ws, const pp_calibration_t *cal, const pp_qp_problem_t *pb,
+                 double d_target_before, bool warm_before, double *dual, double *viol_ay, double *viol_jerk);
 
 #endif

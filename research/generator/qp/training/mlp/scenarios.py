@@ -16,7 +16,7 @@ import numpy as np
 
 from common import OUT, ROOT, sha256_json  # noqa: F401  (ROOT nạp sys.path)
 
-FAMILIES = ("straight_offset", "single_curve", "s_curve", "curvature_chain", "truck_offset")
+FAMILIES = ("straight_offset", "single_curve", "s_curve", "curvature_chain", "truck_offset", "follow_lead")
 NOISE = {  # Không trùng mức F01 a/b/c (0,03/0,045/0,075).
     "N0": None,
     "N1": (0.02, 0.0012),
@@ -24,19 +24,20 @@ NOISE = {  # Không trùng mức F01 a/b/c (0,03/0,045/0,075).
     "N3": (0.06, 0.004),
 }
 NOISE_NAMES = tuple(NOISE)
-# Ô validation: họ i ↔ cấu hình nhiễu (i mod 4); họ thứ 5 lấy N1 để mọi cấu hình đều có ở validation.
-VALIDATION_CELLS = {(f, NOISE_NAMES[i % 4]) for i, f in enumerate(FAMILIES[:4])} | {(FAMILIES[4], "N2")}
-IN_PROFILES = ("VP-0", "VP-1", "VP-2")
+# Ô validation: 6 họ × 4 mức nhiễu, bảo đảm mọi họ và mọi mức nhiễu đều có mặt ở validation.
+VALIDATION_CELLS = {(f, NOISE_NAMES[i % 4]) for i, f in enumerate(FAMILIES)}
+IN_PROFILES = ("VP-0", "VP-1", "VP-2", "VP-3", "VP-5")
 OOD_PROFILES = ("VP-3", "VP-5")
 SEED_IN = 100
 SEED_OOD = 5000
 MASTER_SEED = 100
 DURATION_S = 20.0
-R_MIN, R_MAX = 180.0, 3000.0
+R_MIN, R_MAX = 80.0, 3000.0
 
 
-def _radius(rng) -> float:
-    return float(math.exp(rng.uniform(math.log(R_MIN), math.log(R_MAX))))
+def _radius(rng, v: float) -> float:
+    r_lo = max(R_MIN, (v * v) / 3.2)
+    return float(math.exp(rng.uniform(math.log(r_lo), math.log(R_MAX))))
 
 
 def _geometry(family: str, rng, v: float, lane: float) -> tuple[list, dict]:
@@ -46,17 +47,17 @@ def _geometry(family: str, rng, v: float, lane: float) -> tuple[list, dict]:
     sign = 1.0 if rng.random() < 0.5 else -1.0
     if family == "straight_offset":
         segs = [("straight", need + 200.0, 0.0)]
-        extra["start_offset_m"] = float(sign * rng.uniform(0.1, 0.7))
-        extra["start_heading_rad"] = float(math.radians(rng.uniform(-2.0, 2.0)))
+        extra["start_offset_m"] = float(sign * rng.uniform(0.1, 0.85))
+        extra["start_heading_rad"] = float(math.radians(rng.uniform(-3.0, 3.0)))
         extra["hold_until_hwa"] = bool(rng.random() < 0.7)
     elif family == "single_curve":
-        k = sign / _radius(rng)
+        k = sign / _radius(rng, v)
         lead = rng.uniform(60.0, 220.0)
         clo = rng.uniform(30.0, 160.0)
         segs = [("straight", lead, 0.0), ("clothoid", clo, k), ("arc", rng.uniform(80.0, 400.0), k),
                 ("clothoid", rng.uniform(30.0, 160.0), 1e-12), ("straight", need, 0.0)]
     elif family == "s_curve":
-        k1, k2 = sign / _radius(rng), -sign / _radius(rng)
+        k1, k2 = sign / _radius(rng, v), -sign / _radius(rng, v)
         segs = [("straight", rng.uniform(60.0, 200.0), 0.0), ("clothoid", rng.uniform(15.0, 120.0), k1),
                 ("arc", rng.uniform(5.0, 250.0), k1), ("clothoid", rng.uniform(10.0, 80.0), 1e-12),
                 ("clothoid", rng.uniform(15.0, 120.0), k2), ("arc", rng.uniform(5.0, 250.0), k2),
@@ -64,22 +65,36 @@ def _geometry(family: str, rng, v: float, lane: float) -> tuple[list, dict]:
     elif family == "curvature_chain":
         segs = [("straight", rng.uniform(40.0, 150.0), 0.0)]
         k = 0.0
+        k_lim = min(1.0 / R_MIN, 3.2 / max(v * v, 25.0))
         for _ in range(int(rng.integers(4, 8))):
-            k = float(np.clip(k + rng.normal(0.0, 1.0 / 600.0), -1.0 / R_MIN, 1.0 / R_MIN))
+            k = float(np.clip(k + rng.normal(0.0, 1.0 / 500.0), -k_lim, k_lim))
             segs.append(("clothoid", rng.uniform(30.0, 150.0), k if abs(k) > 1e-9 else 1e-12))
             if rng.random() < 0.5:
                 segs.append(("arc", rng.uniform(20.0, 200.0), segs[-1][2]))
         segs += [("clothoid", rng.uniform(40.0, 120.0), 1e-12), ("straight", need, 0.0)]
     elif family == "truck_offset":
-        k = 0.0 if rng.random() < 0.5 else sign / rng.uniform(600.0, R_MAX)
+        k = 0.0 if rng.random() < 0.5 else sign / max(_radius(rng, v), 400.0)
         segs = [("straight", rng.uniform(60.0, 200.0), 0.0)]
         if k:
             segs += [("clothoid", rng.uniform(60.0, 150.0), k), ("arc", need, k)]
         else:
             segs += [("straight", need, 0.0)]
         side = 1.0 if rng.random() < 0.5 else -1.0
-        extra["truck"] = dict(s0=float(rng.uniform(40.0, 110.0)), d=float(side * (lane + rng.uniform(-0.35, 0.1))),
-                              slower=float(rng.uniform(1.0, 9.0)), width=float(rng.uniform(2.3, 2.55)))
+        extra["truck"] = dict(s0=float(rng.uniform(35.0, 120.0)), d=float(side * (lane + rng.uniform(-0.4, 0.15))),
+                              slower=float(rng.uniform(0.5, min(9.0, max(1.5, v - 3.0)))),
+                              width=float(rng.uniform(2.3, 2.55)))
+    elif family == "follow_lead":
+        k = 0.0 if rng.random() < 0.5 else sign / rng.uniform(450.0, R_MAX)
+        segs = [("straight", rng.uniform(50.0, 140.0), 0.0)]
+        if k:
+            segs += [("clothoid", rng.uniform(50.0, 120.0), k), ("arc", need, k)]
+        else:
+            segs += [("straight", need, 0.0)]
+        extra["lead"] = dict(s0=float(rng.uniform(24.0, 42.0)), d=float(rng.uniform(-0.2, 0.2)),
+                             slower=float(rng.uniform(-0.5, min(2.0, max(0.5, v - 4.0)))))
+        t1 = float(rng.uniform(5.0, 8.0))
+        d1 = float(rng.uniform(1.6, 2.8))
+        extra["lose_all"] = [[t1, d1], [t1 + d1 + float(rng.uniform(2.5, 4.5)), float(rng.uniform(1.5, 2.5))]]
     else:
         raise ValueError(family)
     return [(kind, float(length), float(kappa)) for kind, length, kappa in segs], extra
@@ -87,19 +102,29 @@ def _geometry(family: str, rng, v: float, lane: float) -> tuple[list, dict]:
 
 def sample(index: int, rng, family: str, noise: str, split: str, ood: str | None = None) -> dict:
     if ood == "speed":
-        v_kmh, profile = rng.uniform(110.0, 130.0), str(rng.choice(IN_PROFILES))
+        v_kmh, profile = rng.uniform(140.0, 155.0), str(rng.choice(IN_PROFILES))
     elif ood == "profile":
-        v_kmh, profile = rng.uniform(40.0, 100.0), str(rng.choice(OOD_PROFILES))
+        v_kmh, profile = rng.uniform(25.0, 120.0), str(rng.choice(OOD_PROFILES))
+    elif family == "follow_lead":
+        # pp_follow_candidate chỉ cho phép FOLLOW khi v < 60 km/h (PP_FOLLOW_SPEED_MAX_MPS).
+        v_kmh, profile = rng.uniform(25.0, 56.0), str(rng.choice(IN_PROFILES))
     else:
-        v_kmh, profile = rng.uniform(40.0, 100.0), str(rng.choice(IN_PROFILES))
+        v_kmh, profile = rng.uniform(20.0, 135.0), str(rng.choice(IN_PROFILES))
     v = v_kmh / 3.6
-    lane = float(rng.uniform(2.75, 5.0))
+    lane = float(rng.uniform(2.65, 5.2))
     segs, extra = _geometry(family, rng, v, lane)
-    acc = str(rng.choice(["off", "on", "ignore_limits"], p=[0.5, 0.3, 0.2]))
+    if family == "follow_lead":
+        acc = "on"
+        acc_set = float(v)
+    else:
+        acc = str(rng.choice(["off", "on", "ignore_limits"], p=[0.4, 0.4, 0.2]))
+        acc_set = float(np.clip(v + rng.uniform(-7.0, 7.0), 5.5, 37.5)) if acc == "on" and rng.random() < 0.7 else None
+    if ood == "profile" and family != "follow_lead":
+        extra["start_offset_m"] = float((1.0 if rng.random() < 0.5 else -1.0) * rng.uniform(0.95, 1.2))
     loop = "open" if rng.random() < 0.2 else "closed"
     # Tài xế override ngắn (1–2 lần, 0,3–1,2 s): chu kỳ start_from_car, không có path cũ, rồi bắt lại path.
     overrides = []
-    if rng.random() < 0.5:
+    if family != "follow_lead" and rng.random() < 0.5:
         t = rng.uniform(4.0, 9.0)
         for _ in range(int(rng.integers(1, 3))):
             dur = rng.uniform(0.3, 1.2)
@@ -108,8 +133,8 @@ def sample(index: int, rng, family: str, noise: str, split: str, ood: str | None
         overrides = [o for o in overrides if o[0] + o[1] < DURATION_S - 2.0]
     seed = (SEED_OOD if ood else SEED_IN) + index
     return dict(id=f"{'ood' if ood else 'g'}{index:04d}", family=family, noise=noise, split=split, ood=ood,
-                seed=int(seed), speed_mps=float(v), profile=profile, lane_width=lane, acc=acc, loop=loop,
-                segments=segs, overrides=overrides, **extra)
+                seed=int(seed), speed_mps=float(v), profile=profile, lane_width=lane, acc=acc,
+                acc_set_mps=acc_set, loop=loop, segments=segs, overrides=overrides, **extra)
 
 
 def to_scenario(spec: dict):
@@ -117,15 +142,21 @@ def to_scenario(spec: dict):
     from sim.scenario import Scenario
     from sim.world.road import Segment
     from sim.world.traffic import TrafficSpec
-    faults = ()
+    faults = []
     if NOISE[spec["noise"]] is not None:
         c0, c1 = NOISE[spec["noise"]]
-        faults = (LaneFault(kind="noise", sigma_c0=c0, sigma_c1=c1),)
+        faults.append(LaneFault(kind="noise", sigma_c0=c0, sigma_c1=c1))
+    for t0, dur in spec.get("lose_all", ()):
+        faults.append(LaneFault(kind="lose_all", start_s=t0, duration_s=dur))
     traffic = ()
     if "truck" in spec:
         t = spec["truck"]
-        traffic = (TrafficSpec(id=1, s0=t["s0"], d=t["d"], speed=spec["speed_mps"] - t["slower"], length=12.0,
-                               width=t["width"], kind="TRUCK"),)
+        traffic = (TrafficSpec(id=1, s0=t["s0"], d=t["d"], speed=max(1.0, spec["speed_mps"] - t["slower"]),
+                               length=12.0, width=t["width"], kind="TRUCK"),)
+    elif "lead" in spec:
+        t = spec["lead"]
+        traffic = (TrafficSpec(id=1, s0=t["s0"], d=t["d"], speed=max(2.0, spec["speed_mps"] - t["slower"]),
+                               length=4.8, width=1.9, kind="CAR"),)
     events = []
     if spec.get("overrides"):
         from interfaces import CancelReason, ElkReason, FunctionRequest, RequestState, Side
@@ -135,12 +166,14 @@ def to_scenario(spec: dict):
         for t, dur in spec["overrides"]:
             events.append(RequestEvent(round(t * 1e6), (hwa, off, off), True))
             events.append(RequestEvent(round((t + dur) * 1e6), (hwa, off, off), False))
-    return Scenario(name=f"mlp-{spec['id']}", request_events=tuple(events), segments=tuple(Segment(k, l, c) for k, l, c in spec["segments"]),
+    return Scenario(name=f"mlp-{spec['id']}", request_events=tuple(events),
+                    segments=tuple(Segment(k, l, c) for k, l, c in spec["segments"]),
                     lane_width=spec["lane_width"], speed_mps=spec["speed_mps"], profile=spec["profile"],
                     duration_s=DURATION_S, start_offset_m=spec.get("start_offset_m", 0.0),
                     start_heading_rad=spec.get("start_heading_rad", 0.0),
-                    hold_until_hwa=spec.get("hold_until_hwa", False), acc=spec["acc"], loop=spec["loop"],
-                    lane_faults=faults, traffic=traffic, object_list_on_empty_road=True,
+                    hold_until_hwa=spec.get("hold_until_hwa", False), acc=spec["acc"],
+                    acc_set_mps=spec.get("acc_set_mps"), loop=spec["loop"],
+                    lane_faults=tuple(faults), traffic=traffic, object_list_on_empty_road=True,
                     notes={"expected_outcome": "drive"})
 
 

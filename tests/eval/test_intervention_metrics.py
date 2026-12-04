@@ -364,6 +364,31 @@ def test_other_car_gap_is_scored_while_no_impact_is_information():
     assert json.loads(json.dumps(result.to_dict()))["info"]["no_impact"]
 
 
+def test_rear_end_contact_without_intervention_is_a_system_failure():
+    from eval.live import done_message
+
+    lead = TrafficSpec(1, 20.3, 0.0, 0.0)
+    log = _log(requested=NONE, active=NONE, traffic=(lead,), speed_mps=10.0)
+    result = evaluate(log)
+    assert result.info["no_impact"] is False
+    assert result.system == [{
+        "requirement": "SIM-VEHICLE-CONTACT",
+        "text": "Thân xe thử chạm phương tiện khác",
+        "first_fail_s": pytest.approx(0.4),
+    }]
+    assert not _criteria(result, 88)
+    assert done_message(result)["res"]["system"] == result.system
+
+    log.scenario = replace(log.scenario, traffic=(replace(lead, speed=10.0),))
+    clean = evaluate(log)
+    assert clean.info["no_impact"] is True and not clean.system
+    assert clean.passed == result.passed
+
+    log.scenario = replace(log.scenario, loop="open", traffic=(lead,))
+    open_loop = evaluate(log)
+    assert "no_impact" not in open_loop.info and not open_loop.system
+
+
 def test_other_car_gap_is_not_scored_while_the_car_is_behind():
     result = evaluate(_log("ELK", requested=ELK, active=ELK, reason=ElkReason.OVERTAKING,
                            traffic=(TrafficSpec(1, 11.45 - 20.0, 1.95, 20.0),)))

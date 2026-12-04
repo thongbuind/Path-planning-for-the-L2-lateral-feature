@@ -1,0 +1,8 @@
+# Combined faults (Software Qualification Test Specification 6.2): case "mưa giông ngập nước".
+# Heavy tropical rain with 30 m visibility (F28 g), puddle/truck spray hiding right ego line (F04 b),
+# wet road mu = 0.5, camera latency 150 ms, object perception noise x 1.5. Fixed code: never renumbered.
+id: G02
+title: Mưa giông ngập nước
+hosts: [[S3, a], [S37, b]]
+faults: [[F28, g], [F04, b]]
+sim: {road_mu: 0.5, camera_latency_ms: 150.0, perception_noise_scale: 1.5}

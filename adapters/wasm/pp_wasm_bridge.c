@@ -13,13 +13,25 @@
 
 #include "pp_planner.h"
 
+void *pp_wasm_alloc(size_t size);
+void pp_wasm_free(void *ptr);
+void pp_wasm_sizes(uint32_t out[7]);
+size_t pp_wasm_lcc_state_size(void);
+uint8_t pp_wasm_lcc_init(void *state, size_t state_size, const pp_vehicle_config_t *cfg);
+void pp_wasm_lcc_step(void *state, const pp_lcc_inputs_t *in, uint32_t ctx, pp_lcc_outputs_t *out);
+const char *pp_wasm_lcc_version(void);
+size_t pp_wasm_lkaelk_state_size(void);
+uint8_t pp_wasm_lkaelk_init(void *state, size_t state_size, const pp_vehicle_config_t *cfg);
+void pp_wasm_lkaelk_step(void *state, const pp_lka_elk_inputs_t *in, uint32_t ctx, pp_lka_elk_outputs_t *out);
+const char *pp_wasm_lkaelk_version(void);
+
 #ifdef __EMSCRIPTEN__
 EM_JS(void, pp_wasm_ego_motion_cb, (uint32_t ctx, const void *req, void *resp), {
     if (typeof Module.onEgoMotion !== "function") {
         throw new Error("Module.onEgoMotion is not set");
     }
     Module.onEgoMotion(ctx, req, resp);
-});
+})
 #else
 static void pp_wasm_ego_motion_cb(uint32_t ctx, const void *req, void *resp) {
     (void)ctx;

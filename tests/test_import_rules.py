@@ -6,15 +6,17 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
+PLANNER_PACKAGES = {"planner", "planner_old", "planner_ver_Quintic", "planner_ver_QP"}
+
 FORBIDDEN = {
-    "interfaces": {"planner", "adapters", "sim", "benchmark", "eval"},
-    "adapters": {"planner", "sim", "benchmark", "eval"},
-    "sim": {"planner", "adapters", "benchmark", "eval", "execution", "workbench"},
-    "eval": {"planner", "workbench"},
+    "interfaces": PLANNER_PACKAGES | {"adapters", "sim", "benchmark", "eval"},
+    "adapters": PLANNER_PACKAGES | {"sim", "benchmark", "eval"},
+    "sim": PLANNER_PACKAGES | {"adapters", "benchmark", "eval", "execution", "workbench"},
+    "eval": PLANNER_PACKAGES | {"workbench"},
     # Worker của mỗi SUT được cấu hình qua lệnh gọi; execution và workbench không import planner
     # (SIM-REQ-140, 141).
-    "execution": {"interfaces", "planner", "adapters", "sim", "benchmark", "eval", "workbench"},
-    "workbench": {"interfaces", "planner", "adapters", "sim", "benchmark", "eval"},
+    "execution": {"interfaces", "adapters", "sim", "benchmark", "eval", "workbench"} | PLANNER_PACKAGES,
+    "workbench": {"interfaces", "adapters", "sim", "benchmark", "eval"} | PLANNER_PACKAGES,
 }
 
 
@@ -32,7 +34,7 @@ def _imports(path: Path):
             yield node.module.split(".")[0]
 
 
-CODE_PACKAGES = {"interfaces", "planner", "adapters", "sim", "eval", "benchmark", "execution", "workbench"}
+CODE_PACKAGES = {"interfaces", "adapters", "sim", "eval", "benchmark", "execution", "workbench"} | PLANNER_PACKAGES
 
 
 def test_web_reads_no_source_code():
@@ -49,7 +51,10 @@ def test_python_import_rules(package):
     assert not bad, "\n".join(bad)
 
 
-PLANNER_C = sorted((ROOT / "planner" / "src").rglob("*.[ch]"))
+PLANNER_C = (
+    sorted((ROOT / "planner_ver_Quintic" / "src").rglob("*.[ch]"))
+    + sorted((ROOT / "planner_ver_QP" / "src").rglob("*.[ch]"))
+)
 ALLOWED_SYSTEM_HEADERS = {"stdbool.h", "stdint.h", "stddef.h", "string.h", "math.h", "float.h"}
 # PP-ADR-013: không heap, I/O, đồng hồ hệ điều hành hoặc biến môi trường.
 FORBIDDEN_CALLS = re.compile(
@@ -57,14 +62,15 @@ FORBIDDEN_CALLS = re.compile(
     r"time|clock|clock_gettime|gettimeofday|getenv|exit|abort)\s*\(")
 
 
-@pytest.mark.parametrize("path", PLANNER_C, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", PLANNER_C, ids=lambda p: str(p.relative_to(ROOT)))
 def test_planner_c_is_integration_ready(path):
     text = path.read_text(encoding="utf-8")
     code = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
     for header in re.findall(r'#include\s*<([^>]+)>', code):
         assert header in ALLOWED_SYSTEM_HEADERS, f"{path.name}: <{header}>"
-    src = ROOT / "planner" / "src"
+    src = ROOT / path.relative_to(ROOT).parts[0] / "src"
+    subdirs = [src, src / "core", src / "geometry", src / "lcc", src / "lkaelk", src / "generator"]
     for header in re.findall(r'#include\s*"([^"]+)"', code):
-        own_unit = (src / header).is_file() or (path.parent / header).is_file()
+        own_unit = (path.parent / header).is_file() or any((d / header).is_file() for d in subdirs)
         assert header.startswith("pp_") or own_unit, f"{path.name}: \"{header}\""
     assert not FORBIDDEN_CALLS.search(code), f"{path.name}: {FORBIDDEN_CALLS.search(code).group(0)}"

@@ -6,7 +6,8 @@ const BUILD_TAG = new URL(self.location.href).searchParams.get('v') || '';
 const withTag = (url) => (BUILD_TAG ? url + '?v=' + encodeURIComponent(BUILD_TAG) : url);
 
 let pyodide = null;
-let ppMod = null;
+let ppModQ = null;
+let ppModQp = null;
 let pyFns = null;
 let readyPromise = null;
 
@@ -102,13 +103,18 @@ async function initRuntime() {
   if (readyPromise) return readyPromise;
   readyPromise = (async () => {
     const wasmDir = new URL('../wasm/', self.location.href);
-    postStatus('loading', 'Đang tải Python runtime (Pyodide) và C planner WASM…');
+    postStatus('loading', 'Đang tải Python runtime (Pyodide) và 2 planner WASM (Quintic & QP)…');
 
-    importScripts(PYODIDE_BASE + 'pyodide.js', withTag(new URL('pp_planner.js', wasmDir).href));
+    importScripts(
+      PYODIDE_BASE + 'pyodide.js',
+      withTag(new URL('pp_planner_quintic.js', wasmDir).href),
+      withTag(new URL('pp_planner_qp.js', wasmDir).href),
+    );
 
-    const [py, mod, bundleBuf] = await Promise.all([
+    const [py, modQ, modQp, bundleBuf] = await Promise.all([
       loadPyodide({ indexURL: PYODIDE_BASE, packages: ['numpy', 'pyyaml'] }),
-      createPpPlanner({ locateFile: (f) => withTag(new URL(f, wasmDir).href) }),
+      createPpPlannerQuintic({ locateFile: (f) => withTag(new URL(f, wasmDir).href) }),
+      createPpPlannerQp({ locateFile: (f) => withTag(new URL(f, wasmDir).href) }),
       fetch(withTag(new URL('py-bundle.zip', wasmDir).href)).then((r) => {
         if (!r.ok) throw new Error('Không tải được py-bundle.zip (HTTP ' + r.status + ')');
         return r.arrayBuffer();
@@ -116,11 +122,13 @@ async function initRuntime() {
     ]);
 
     pyodide = py;
-    ppMod = mod;
+    ppModQ = modQ;
+    ppModQp = modQp;
 
-    postStatus('loading', 'Đang khởi tạo simulator và planner WASM…');
+    postStatus('loading', 'Đang khởi tạo simulator và 2 planner WASM…');
     pyodide.unpackArchive(bundleBuf, 'zip', { extractDir: '/app' });
-    pyodide.registerJsModule('pp_wasm_js', createWasmBackend(ppMod));
+    pyodide.registerJsModule('pp_wasm_quintic_js', createWasmBackend(ppModQ));
+    pyodide.registerJsModule('pp_wasm_qp_js', createWasmBackend(ppModQp));
 
     const ppVersion = pyodide.runPython(`
 import json, sys
@@ -128,9 +136,10 @@ if '/app' not in sys.path:
     sys.path.insert(0, '/app')
 from eval.browser_live import install_scipy_shim, catalog as build_catalog, BrowserRunSession
 install_scipy_shim()
-import pp_wasm_js
+import pp_wasm_quintic_js, pp_wasm_qp_js
 from adapters.sil.wasm_planner import WasmPlannerLibraries
-_WASM_PLANNER = WasmPlannerLibraries(pp_wasm_js)
+_WASM_PLANNER_QUINTIC = WasmPlannerLibraries(pp_wasm_quintic_js)
+_WASM_PLANNER_QP = WasmPlannerLibraries(pp_wasm_qp_js)
 _SESSIONS = {}
 
 # Nạp sẵn các module mô phỏng và đánh giá ngay khi khởi động ngầm để bấm Chạy là chạy ngay.
@@ -138,11 +147,11 @@ from eval import case as _pre_case, differential as _pre_diff, live as _pre_live
 from sim import harness as _pre_harness  # noqa: F401
 
 def _build_catalog():
-    return json.dumps(build_catalog(_WASM_PLANNER), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return json.dumps(build_catalog(_WASM_PLANNER_QUINTIC, _WASM_PLANNER_QP), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 def _start_session(run_id, cfg_json):
     cfg = json.loads(cfg_json)
-    s = BrowserRunSession(cfg, _WASM_PLANNER, run_id)
+    s = BrowserRunSession(cfg, _WASM_PLANNER_QUINTIC, run_id, planner_qp=_WASM_PLANNER_QP)
     _SESSIONS[run_id] = s
     return json.dumps(s.init_msg, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
@@ -166,7 +175,7 @@ def _finish_session(run_id):
 def _drop_session(run_id):
     _SESSIONS.pop(run_id, None)
 
-_WASM_PLANNER.version()
+f"Quintic: {_WASM_PLANNER_QUINTIC.version()} || QP (MLP): {_WASM_PLANNER_QP.version()}"
 `);
     pyFns = {
       catalog: pyodide.globals.get('_build_catalog'),

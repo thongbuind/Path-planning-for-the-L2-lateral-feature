@@ -28,21 +28,29 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+          # Generator lab builds the pinned planner from Git history.
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - name: Install Python dependencies
         run: python -m pip install -r requirements.txt
+      - name: Check generated interface bindings
+        run: python -m interfaces.gen --check
       - name: Fetch ASAM schemas (checked against sources.json)
         run: |
           python -m eval.fetch_schemas > fetch.log 2>&1 || { echo "::error::$(tail -n 6 fetch.log | tr '\n' ' ')"; exit 1; }
-      - name: Build planner
+      - name: Build planners (Quintic & QP)
         run: |
-          cmake -S planner -B build/planner -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python)"
-          cmake --build build/planner
-      - name: C unit tests of the planner
-        run: ctest --test-dir build/planner --output-on-failure
+          for ver in Quintic QP; do
+            cmake -S "planner_ver_${ver}" -B "build/planner_ver_${ver}" -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python)"
+            cmake --build "build/planner_ver_${ver}" --parallel 2
+          done
+      - name: C unit tests of the planners
+        run: |
+          ctest --test-dir build/planner_ver_Quintic --output-on-failure
+          ctest --test-dir build/planner_ver_QP --output-on-failure
       - name: Build and test the two generator lab candidates and the training teacher
         run: |
           for candidate in quintic_duration qp_jerk_admm_mlp_warmstart; do
@@ -59,7 +67,9 @@ jobs:
       - name: Unit and integration tests
         run: python -m pytest -q
       - name: Conformance B0
-        run: python -m eval.conformance
+        run: |
+          python -m eval.conformance --planner build/planner_ver_Quintic
+          python -m eval.conformance --planner build/planner_ver_QP
       - name: Golden set, determinism within this machine
         run: |
           python -m eval.golden record --jobs 2 --paths runner,suite,live
@@ -68,12 +78,121 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.selfcheck }}
         run: python -m eval.selfcheck --jobs 2
       - name: Checksums of the planner libraries
-        run: (cd build/planner && sha256sum libpp_lcc.so libpp_lkaelk.so | tee SHA256SUMS)
+        run: |
+          (cd build/planner_ver_Quintic && sha256sum libpp_lcc.so libpp_lkaelk.so | tee SHA256SUMS)
+          (cd build/planner_ver_QP && sha256sum libpp_lcc.so libpp_lkaelk.so | tee SHA256SUMS)
       - name: Keep the Linux planner libraries
         uses: actions/upload-artifact@v4
         with:
           name: planner-libraries
           path: |
-            build/planner/libpp_lcc.so
-            build/planner/libpp_lkaelk.so
-            build/planner/SHA256SUMS
+            build/planner_ver_Quintic/libpp_lcc.so
+            build/planner_ver_Quintic/libpp_lkaelk.so
+            build/planner_ver_Quintic/SHA256SUMS
+            build/planner_ver_QP/libpp_lcc.so
+            build/planner_ver_QP/libpp_lkaelk.so
+            build/planner_ver_QP/SHA256SUMS
+
+  planner-refactor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [Quintic, QP]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt lizard==1.26.1
+          sudo apt-get update
+          sudo apt-get install -y cppcheck clang llvm
+      - name: Build the standalone planner
+        env:
+          PLANNER_VERSION: ${{ matrix.version }}
+        run: |
+          cmake -S "planner_ver_${PLANNER_VERSION}" -B build/planner-release -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=/usr/bin/clang -DCMAKE_C_FLAGS=-Werror -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DPP_LAYOUT_PROBE_SOURCE="$PWD/tests/interfaces/pp_layout_probe.c" -DPython3_EXECUTABLE="$(which python)"
+          cmake --build build/planner-release --parallel 2
+          ctest --test-dir build/planner-release --no-tests=error --output-on-failure
+      - name: ABI layout and documentation traceability
+        env:
+          PP_LAYOUT_PROBE: build/planner-release/libpp_layout_probe.so
+        run: |
+          python -m pytest -q tests/interfaces/test_layout.py
+          python tools/trace.py --quiet
+      - name: Static analysis
+        env:
+          PLANNER_VERSION: ${{ matrix.version }}
+        run: |
+          cppcheck --std=c11 --enable=warning,style,performance,portability --inline-suppr \
+            --suppress=missingIncludeSystem --error-exitcode=1 \
+            --project=build/planner-release/compile_commands.json --file-filter='*/src/*'
+          python tools/check_planner_quality.py complexity "planner_ver_${PLANNER_VERSION}/src" \
+            build/planner-release/compile_commands.json build/planner-release/complexity.csv
+      - name: Structural coverage gate
+        env:
+          PLANNER_VERSION: ${{ matrix.version }}
+        run: |
+          cmake -S "planner_ver_${PLANNER_VERSION}" -B build/planner-coverage -DCMAKE_C_COMPILER=/usr/bin/clang \
+            -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_FLAGS=-fprofile-instr-generate -fcoverage-mapping" \
+            -DPython3_EXECUTABLE="$(which python)"
+          cmake --build build/planner-coverage --parallel 2
+          LLVM_PROFILE_FILE="$PWD/build/planner-coverage/%p-%m.profraw" \
+            ctest --test-dir build/planner-coverage --no-tests=error --output-on-failure
+          /usr/bin/llvm-profdata merge -sparse build/planner-coverage/*.profraw -o build/planner-coverage/merged.profdata
+          coverage_args=(build/planner-coverage/test_core_contract
+            -object build/planner-coverage/libpp_lcc.so -object build/planner-coverage/libpp_lkaelk.so
+            -instr-profile build/planner-coverage/merged.profdata "$PWD/planner_ver_${PLANNER_VERSION}/src")
+          /usr/bin/llvm-cov report "${coverage_args[@]}" > build/planner-release/coverage.txt
+          /usr/bin/llvm-cov export -summary-only "${coverage_args[@]}" > build/planner-release/coverage.json
+          python tools/check_planner_quality.py coverage "planner_ver_${PLANNER_VERSION}/src" \
+            build/planner-release/coverage.json
+      - name: SIL conformance
+        run: python -m eval.conformance --require-integrable --planner build/planner-release --out build/planner-release/conformance
+      - name: Golden set, determinism within this machine
+        run: |
+          python -m eval.golden run --jobs 2 --paths runner --planner build/planner-release --name release-first
+          python -m eval.golden diff --jobs 1 --paths runner --planner build/planner-release --against build/golden/release-first.json --name release-repeat
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+      - name: Build the standalone WebAssembly adapter
+        env:
+          PLANNER_VERSION: ${{ matrix.version }}
+        run: |
+          package="$PWD/build/wasm-package"
+          mkdir -p "$package/interfaces" "$package/adapters"
+          cp -R "planner_ver_${PLANNER_VERSION}/." "$package/"
+          cp -R interfaces/c "$package/interfaces/"
+          cp -R adapters/wasm "$package/adapters/"
+          emcmake cmake -S "$package" -B build/planner-release-wasm -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS=-Werror -DPython3_EXECUTABLE="$(which python)"
+          cmake --build build/planner-release-wasm --parallel 2
+          node - "$PWD/build/planner-release-wasm/pp_planner_${PLANNER_VERSION,,}.js" <<'JS'
+          require(process.argv[2])().then(module => {
+            for (const family of ['lcc', 'lkaelk']) {
+              if (module['_pp_wasm_' + family + '_state_size']() <= 0) {
+                throw new Error(family + ': invalid state size');
+              }
+            }
+          }).catch(error => { console.error(error); process.exitCode = 1; });
+          JS
+      - name: Keep planner quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-quality-${{ matrix.version }}
+          path: |
+            build/planner-release/complexity.csv
+            build/planner-release/coverage.txt
+            build/planner-release/coverage.json
+            build/planner-release/conformance/
+            build/golden/release-*.json

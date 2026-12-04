@@ -29,6 +29,7 @@ from interfaces import (
     EgoMotionResponse,
     FunctionRequest,
     FunctionRequests,
+    LaneLine,
     LaneModel,
     LateralLimits,
     LineStatus,
@@ -122,6 +123,9 @@ class PlannerCycle:
     compute_ka_ns: int = 0
     lead_target: Received[LeadTarget] | None = None
     merge_plan: MergePlan | None = None
+    # Chỉ ca giao lộ: (L1, R1) planner nhận. Bên chấm điền bent_ego (vạch cong theo giao lộ, SRS mục 4).
+    ego_lines: tuple[LaneLine, LaneLine] | None = None
+    bent_ego: tuple[bool, bool] = (False, False)
 
 
 FUTURE_STAMP_TOLERANCE_US = 10_000
@@ -211,6 +215,9 @@ class RunLog:
     # Không phải trường dataclass (không vào behavior_checksum): phát hiện thô của camera giao lộ,
     # danh sách RawFrame; None khi không có giao lộ.
     raw_detections = None
+    # Không phải trường dataclass: chuỗi pp_version() của planner đang chấm (Interface Control Document),
+    # để bên chấm chọn đúng bộ calibration; None khi planner không khai báo.
+    planner_version = None
 
 
 def _lane_view_end(lane: LaneModel) -> float | None:
@@ -425,6 +432,8 @@ class Harness:
         )
         if scenario.junction is not None:
             self.log.raw_detections = []
+        version = getattr(planner_factory, "version", None)
+        self.log.planner_version = version() if callable(version) else None
         self.scheduler = self._build_scheduler()
 
 
@@ -531,7 +540,8 @@ class Harness:
                                       self.traffic.at(now_us * 1e-6))
             self.log.raw_detections.append(self.camera.last_frame)
         else:
-            msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us))
+            msg = self.camera.capture(now_us, pose, self.lane_faults.view_limits(now_us),
+                                      fit_checked=self.lane_faults.fit_checked(now_us))
         if self.camera.lane_index != before:
             self.log.lane_index_changes.append((now_us, self.camera.lane_index))
         faulted = self.lane_faults.apply(msg)
@@ -873,7 +883,10 @@ class Harness:
                                             times, boundaries, inputs.longitudinal_plan,
                                             lcc_out.trajectory, lcc_out.lcc_status, ka_out.trajectory,
                                             ka_out.intervention_status, compute_lcc_ns, compute_ka_ns,
-                                            inputs.lead_target, merge))
+                                            inputs.lead_target, merge,
+                                            inputs.lane_model.message.lines[1:3]
+                                            if self.scenario.junction is not None and inputs.lane_model is not None
+                                            else None))
         if self.scenario.loop == "open":
             self._open_loop_path(now_us)
         if self.observer is not None:

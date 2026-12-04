@@ -1,0 +1,90 @@
+# Calibration PP-ADR-012 cho planner_ver_QP (độc lập, đơn vị và giới hạn theo calibration gốc).
+
+parameters:
+  conf_ego:         {value: 0.6, unit: "-", min: 0, max: 1, source: "Software Requirements Specification 7"}
+  conf_edge:        {value: 0.7, unit: "-", min: 0, max: 1, source: "Software Requirements Specification 7; PP-SWR-047"}
+  conf_inferred:    {value: 0.8, unit: "-", gt_param: conf_ego, source: "Software Requirements Specification 7"}
+  T_coast:          {value: 1.0, unit: s, min: 0, max: 1, source: "Software Requirements Specification 7; PP-SWR-124"}
+  delta_ay:         {value: 0.2, unit: m/s^2, min: 0, source: "Software Requirements Specification 7; PP-SWR-007, 008"}
+  T_flag:           {value: 0.2, unit: s, gt: 0, source: "Software Requirements Specification 7; PP-SWR-007, 008"}
+  v_lat_end:        {value: 0.15, unit: m/s, min: 0, max: 0.15, source: "Software Requirements Specification 7; PP-SWR-032, 090; mentor"}
+  d_end:            {value: 0.10, unit: m, min: 0, max: 0.10, source: "Software Requirements Specification 7; PP-SWR-032, 084, 090; mentor"}
+  heading_end:      {value: 0.5, unit: deg, min: 0, source: "Software Requirements Specification 7; PP-SWR-032, 090"}
+  ay_add_end:       {value: 0.2, unit: m/s^2, min: 0, source: "Software Requirements Specification 7; PP-SWR-032, 090"}
+  T_end_hold:       {value: 0.5, unit: s, min: 0, source: "Software Requirements Specification 7; PP-SWR-032, 090"}
+  T_end_margin:     {value: 0.25, unit: s, min: 0, max: 0.4, source: "PP-SWR-032, 090; difference between the estimate and the true state; sweep P4"}
+  T_lka:            {value: 1.25, unit: s, gt: 0, source: "PP-TS-026 V4; limits of PP-SWR-110, 112, 114"}
+  T_elk:            {value: 0.75, unit: s, gt: 0, source: "PP-TS-026 V4; limits of PP-SWR-111, 113, 115"}
+  T_return:         {value: 4.0, unit: s, gt: 0, source: "PP-TS-026 V4; PP-SWR-094"}
+  T_return_object:  {value: 1.5, unit: s, gt: 0, source: "PP-TS-030 V2; đoạn về nhanh khi ELK vì xe làn bên; PP-SWR-088"}
+  d_return_object:  {value: 0.2, unit: m, min: 0, max: 0.5, source: "PP-TS-030 V2; điểm chuyển từ đoạn về nhanh sang đoạn về chậm; PP-SWR-094"}
+  intervention_T_step: {value: 0.25, unit: s, min: 0.1, max: 0.5, source: "Software Detailed Design 15; T7 A"}
+  intervention_T_max: {value: 10.0, unit: s, gt_param: intervention_T_step, source: "Software Detailed Design 15; T7 A (PP-TS-016)"}
+  ay_margin_hwa:    {value: 0.1, unit: m/s^2, min: 0, max: 0.3, source: "R79 5.6.2.1.1 (+0.3 m/s^2); PP-TS-020 V1a"}
+  ref_rate:         {value: 0.1, unit: m/s, min: 0, source: "PP-SWR-120"}
+  stitch_reset:     {value: 0.1, unit: m, min: 0, source: "PP-SWR-100; PP-TS-021"}
+  stitch_soft_min:  {value: 0.02, unit: m, min: 0, source: "nhóm tự thống nhất; PP-TS-021"}
+  k_jump:           {value: 3, unit: sigma, min: 0, source: "PP-SWR-121, 122"}
+  T_confirm:        {value: 1.0, unit: s, min: 0, source: "PP-SWR-060, 061"}
+  tau_mem:          {value: 2.0, unit: s, gt: 0, source: "Software Detailed Design 15; T2"}
+  sigma_mem0:       {value: 0.05, unit: m, min: 0.03, max: 0.1, source: "Software Detailed Design 15; T2"}
+  q_mem:            {value: 0.001, unit: m^2/s, min: 0.0002, max: 0.005, source: "Software Detailed Design 15; T2"}
+  q_kappa:          {value: 1.0e-9, unit: 1/m^3, min: 0, source: "Software Detailed Design 15; T5"}
+  sigma_r:          {value: 0.002, unit: rad/s, gt: 0, source: "Software Detailed Design 15; T5"}
+  cont_margin:      {value: 0.9, unit: "-", gt: 0, max: 1, source: "Software Detailed Design 15; T4"}
+  corridor_tau:     {value: 0.5, unit: s, min: 0, source: "nhóm tự thống nhất; PP-SWR-094, lane model noise during an intervention"}
+  corridor_toward:  {value: 0.15, unit: s, min: 0, source: "nhóm tự thống nhất; three camera frames, PP-SWR-094"}
+  corridor_tol:     {value: 0.15, unit: m, gt: 0, source: "nhóm tự thống nhất; PP-SWR-093, 094"}
+  split_width_m:     {value: 0.5, unit: m, gt: 0, source: "PP-RFD 10.3; ngưỡng khởi đầu"}
+  split_width_fraction: {value: 0.2, unit: "-", gt: 0, max: 1, source: "PP-RFD 10.3; ngưỡng khởi đầu"}
+  road_gate_sigma:   {value: 3.0, unit: sigma, gt: 0, source: "PP-TS-036; mức 3 sigma một phía, Wilson–Hilferty theo số chiều phép đo"}
+
+  # Điều phối LCC.
+  free_space_min:   {value: 0.1, unit: m, min: 0, source: "Software Requirements Specification 7; PP-SWR-051, 063"}
+  epsilon_ay:       {value: 0.2, unit: m/s^2, min: 0, max: 2.5, source: "Software Requirements Specification 7; R79 5.6.2.2.3"}
+  offset_max:       {value: 0.3, unit: m, min: 0, source: "PP-SWR-056; two big vehicles only"}
+  offset_truck:     {value: 0.10, unit: m, min: 0, max: 0.10, source: "PP-SWR-055, 066; mentor"}
+  gap_truck_min:    {value: 1.5, unit: m, gt: 0, source: "PP-SWR-055, 056"}
+  dlc_offset_min:   {value: 0.3, unit: m, min: 0, source: "PP-SWR-051"}
+  ttc_offset_start: {value: 3.0, unit: s, min: 0, source: "PP-SWR-058"}
+  t_offset_hold:    {value: 1.0, unit: s, min: 0, source: "Software Architectural Design 11"}
+  recenter_done:    {value: 0.1, unit: m, gt: 0, source: "nhóm tự thống nhất; PP-SWR-053; T7"}
+  follow_lat_max:   {value: 1.0, unit: m, gt: 0, source: "PP-SWR-170; mentor (tunable)"}
+  follow_vlat_max:  {value: 0.6, unit: m/s, gt: 0, source: "PP-SWR-170; mentor (tunable)"}
+  follow_dist_margin: {value: 0.5, unit: m, min: 0, max: 2, source: "PP-SWR-171, 172 (M5); error of the distance integrated from ego-motion; PP-PR-091"}
+  trail_n:          {value: 128, unit: "-", min: 16, max: 256, source: "Software Detailed Design 15; T12"}
+  trail_spacing:    {value: 0.5, unit: m, gt: 0, source: "Software Detailed Design 15; T12"}
+  trail_fit_max:    {value: 0.4, unit: m, gt: 0, source: "Software Detailed Design 15; T12"}
+  exist_min:        {value: 0.5, unit: "-", min: 0, max: 1, source: "nhóm tự thống nhất; ICD 5.9"}
+  T_amb:              {value: 0.5, unit: s, min: 0, max: 1, source: "PP-RFD 10.7; nhóm tự thống nhất, giá trị thử"}
+  ambiguous_view_min: {value: 10, unit: m, gt: 0, source: "PP-RFD 10.7; giá trị thử theo cận tầm nhìn benchmark PP-ASM-020"}
+
+  # T7 technique C, unified QP (Software Detailed Design 10, 15; PP-TS-003). Weights are
+  # dimensionless; tuned in generator lab to outperform quintic_duration.
+  qp_w_jerk:          {value: 1.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_jerk_tot:      {value: 0.65, unit: "-", min: 0, source: "Generator lab; curve-entry total jerk smoothing"}
+  qp_w_dev:           {value: 20.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_vel:           {value: 6.0, unit: "-", min: 0, source: "Generator lab; lateral velocity damping"}
+  qp_w_acc:           {value: 3.5, unit: "-", min: 0, source: "Generator lab; added lateral acceleration penalty"}
+  qp_T_ramp:          {value: 0.5, unit: s, gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_term_d:        {value: 22.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_term_v:        {value: 12.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_term_a:        {value: 5.0, unit: "-", min: 0, source: "Generator lab; terminal acceleration penalty"}
+  qp_w_comfort:       {value: 25.0, unit: "-", min: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_corridor:      {value: 500.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_w_cont:          {value: 0.4, unit: "-", min: 0, source: "PP-SWR-100; T7 C"}
+  qp_T_cont:          {value: 0.5, unit: s, gt: 0, source: "Generator lab; short-horizon continuity decay"}
+  qp_recenter_scale:  {value: 0.35, unit: "-", gt: 0, max: 1, source: "Generator lab; gentle tracking scale during recentering"}
+  # Soft added lateral acceleration target |d_ddot| <= qp_a_comfort.
+  qp_a_comfort:       {value: 0.43, unit: m/s^2, min: 0, max: 2.5, source: "PP-SWR-002; T7 C"}
+  # Share of the HWA a_y limit for the current cycle, with the margin removed when limited.
+  qp_ay_margin:       {value: 1.0, unit: "-", gt: 0, max: 1, source: "PP-SWR-001; T7 C"}
+  qp_corridor_margin: {value: 0.2, unit: m, min: 0, source: "PP-SWR-051; T7 C"}
+  qp_iters:           {value: 50, unit: "-", min: 1, max: 150, integer: true, source: "QP Lab v4; bounded ADMM work per cycle"}
+  qp_rho0:            {value: 2.0, unit: "-", gt: 0, source: "Software Detailed Design 15; T7 C"}
+  qp_recenter_comfort: {value: 0.35, unit: m/s^2, min: 0, max: 2.5, source: "QP Lab v4; recenter soft acceleration target"}
+  qp_jerk_share: {value: 0.9, unit: "-", gt: 0, max: 1, source: "QP Lab v4; internal jerk margin"}
+  qp_target_change: {value: 0.05, unit: m, gt: 0, source: "QP Lab v4; reset the dual seed when the target changes"}
+  qp_target_room: {value: 0.05, unit: m, min: 0, source: "QP Lab v4; corridor room around the target"}
+  qp_seed_violation_weight: {value: 1000.0, unit: "-", gt: 0, source: "QP Lab v4; scoring approximate initial points"}
+  qp_ood_sigma: {value: 5.0, unit: "-", gt: 0, source: "QP v4 Model Data Card; feature envelope in standard deviations"}
