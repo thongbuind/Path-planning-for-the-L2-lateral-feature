@@ -72,7 +72,7 @@
     h('div', { style: 'display:flex;flex-direction:column;gap:4px' },
       h('span', { class: 'wb-mono', style: 'font-size:12.5px;overflow-wrap:anywhere' }, s.id),
       s.target ? h('span', { class: 'wb-small' }, s.target + (s.finished ? ' · ' + s.finished.replace('T', ' ').slice(0, 16) : '')) : null,
-      kv('Kết luận', h('b', { class: s.verdict === 'Đạt' ? 'good' : 'bad' }, s.verdict || '—')),
+      kv('Kết luận', h('b', { class: s.verdict_passed ? 'good' : 'bad' }, s.verdict || '—')),
       kv('Lượt chạy', String(s.runs_total) + (s.planned != null && s.planned !== s.runs_total ? ' trên ' + s.planned + ' dự kiến' : '')),
       s.counts && s.counts.BLOCKER != null ? kv('Trượt BLOCKER · MAJOR · MINOR', [s.counts.BLOCKER, s.counts.MAJOR, s.counts.MINOR].join(' · ')) : null,
       s.counts && s.counts.failed_runs != null ? kv('Run có tiêu chí trượt', String(s.counts.failed_runs)) : null,

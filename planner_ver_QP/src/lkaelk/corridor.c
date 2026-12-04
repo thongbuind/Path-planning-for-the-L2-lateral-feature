@@ -37,9 +37,9 @@ static void correct(pp_corridor_t *c, const pp_reference_line_t *live, double al
     c->toward_s = toward_s;
 }
 
-static bool move_corridor(pp_corridor_t *c, const pp_motion_t *motion, bool started)
+static bool move_corridor(pp_corridor_t *c, const pp_motion_t *motion)
 {
-    if (!c->valid || started || (motion == NULL)) {
+    if (!c->valid || (motion == NULL)) {
         return false;
     }
     pp_cubic_t centre;
@@ -55,8 +55,33 @@ static bool move_corridor(pp_corridor_t *c, const pp_motion_t *motion, bool star
     return true;
 }
 
+const pp_reference_line_t *pp_corridor_begin(pp_corridor_t *c, const pp_reference_line_t *live)
+{
+    adopt(c, live);
+    return &c->ref;
+}
+
+static void correct_from_opposite(pp_corridor_t *c, const pp_reference_line_t *live,
+                                  double sign, double x, double alpha)
+{
+    pp_reference_line_t anchored = *live;
+    const double width_delta = live->width - c->ref.width;
+    anchored.centre.c[0] -= sign * 0.5 * width_delta * hypot(1.0, pp_cubic_slope(&live->centre, x));
+    anchored.width = c->ref.width;
+    correct(c, &anchored, alpha);
+}
+
+static bool away_shift_confirmed(pp_corridor_t *c, double confirm_s, double dt)
+{
+    /* Mép nguy hiểm báo xa hơn chỉ được chấp nhận sau T_confirm, kể cả khi vị trí dao động
+     * trong thời gian đợi. */
+    c->pending_s = c->pending ? (c->pending_s + dt) : 0.0;
+    c->pending = true;
+    return c->pending_s >= confirm_s;
+}
+
 static void handle_away_shift(pp_corridor_t *c, const pp_reference_line_t *live, pp_side_t side,
-                              double front_x, const pp_calibration_t *cal, double dt)
+                              double front_x, bool opposite_observed, const pp_calibration_t *cal, double dt)
 {
     const double sign = (side == PP_SIDE_LEFT) ? 1.0 : -1.0;
     const double x = pp_clamp(front_x, fmax(c->ref.view_start, live->view_start),
@@ -67,6 +92,12 @@ static void handle_away_shift(pp_corridor_t *c, const pp_reference_line_t *live,
     const double alpha = fmin(1.0, dt / fmax(dt, (double)cal->corridor_tau));
 
     c->toward_s = (away < -tol) ? (c->toward_s + dt) : 0.0;
+    /* A stable opposite boundary anchors the width. Confirm inward motion before
+     * narrowing so noise cannot shrink the corridor on successive frames. */
+    if (opposite_observed && opposite <= tol && c->toward_s < (double)cal->corridor_toward) {
+        correct_from_opposite(c, live, sign, x, alpha);
+        return;
+    }
     if (c->toward_s >= (double)cal->corridor_toward) {
         correct(c, live, fmin(1.0, 4.0 * alpha));
         return;
@@ -75,11 +106,7 @@ static void handle_away_shift(pp_corridor_t *c, const pp_reference_line_t *live,
         correct(c, live, alpha);
         return;
     }
-    /* Mép nguy hiểm báo xa hơn chỉ được chấp nhận sau T_confirm, kể cả khi vị trí dao động
-     * trong thời gian đợi. */
-    c->pending_s = c->pending ? (c->pending_s + dt) : 0.0;
-    c->pending = true;
-    if (c->pending_s < (double)cal->T_confirm) {
+    if (!away_shift_confirmed(c, (double)cal->T_confirm, dt)) {
         return;
     }
     if (opposite > tol) {
@@ -96,18 +123,18 @@ static void handle_away_shift(pp_corridor_t *c, const pp_reference_line_t *live,
 }
 
 const pp_reference_line_t *pp_corridor_update(pp_corridor_t *c, const pp_reference_line_t *live,
-                                              const pp_motion_t *motion, bool started,
-                                              pp_side_t side, double front_x,
+                                              const pp_motion_t *motion,
+                                              pp_side_t side, double front_x, bool opposite_observed,
                                               const pp_calibration_t *cal, double dt)
 {
-    if (!move_corridor(c, motion, started)) {
+    if (!move_corridor(c, motion)) {
         adopt(c, live);
         return &c->ref;
     }
     /* Khi không có frame làn mới, dịch corridor bằng ego-motion thay vì lấy lại dữ liệu nhớ T2. */
     c->ref.coasting = !live->valid || live->coasting;
     if (!c->ref.coasting) {
-        handle_away_shift(c, live, side, front_x, cal, dt);
+        handle_away_shift(c, live, side, front_x, opposite_observed, cal, dt);
     }
     if (!c->ref.sampled) {
         pp_ref_sample_cubic(&c->ref);

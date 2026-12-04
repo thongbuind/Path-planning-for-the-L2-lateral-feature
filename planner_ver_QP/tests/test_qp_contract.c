@@ -371,13 +371,13 @@ static void test_coast_release(pp_lcc_path_state_t *state)
             ? PP_REQUEST_STATE_REQUEST : PP_REQUEST_STATE_OFF;
         requests.requests[PP_FUNCTION_ELK].state = intervention == 2U
             ? PP_REQUEST_STATE_REQUEST : PP_REQUEST_STATE_OFF;
-        pp_lateral_target(&target_state, &in, &road, &source, false, &VEHICLE, &pp_calibration, &target);
+        pp_lateral_target(&target_state, &in, &road, &source, &VEHICLE, &pp_calibration, &target);
         PP_CHECK(target.hold && target.force_start);
         pp_lcc_plan(state, &cycle, &source, &target, &path);
         PP_CHECK(path.valid && fabs((double)path.points[0].pose.y) <= 0.05);
         requests = (pp_function_requests_t){0};
         ++in.t0_us;
-        pp_lateral_target(&target_state, &in, &road, &source, false, &VEHICLE, &pp_calibration, &target);
+        pp_lateral_target(&target_state, &in, &road, &source, &VEHICLE, &pp_calibration, &target);
         PP_CHECK(!target.hold && target.force_start);
         pp_lcc_plan(state, &cycle, &source, &target, &path);
         PP_CHECK(path.valid && state->continuity.previous.valid);

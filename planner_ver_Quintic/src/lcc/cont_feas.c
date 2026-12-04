@@ -11,7 +11,7 @@ void pp_lcc_constrain(pp_cont_feas_state_t *state, const pp_source_state_t *sour
         (void)pp_constrain_path(path->points, &path->samples,
             target->hold || coasting ? NULL : old, &limits, &config->vehicle, config->cal,
             pp_continuity_limit(&source->ref, in->reported_view_end),
-            coasting ? 0.0 : target->reserve_speed, target->support);
+            target->support);
         pp_limit_flag_update(&state->limit, target->ay_need, PP_AYSMAX, config->cal, in->dt);
         path->valid = pp_source_accept_follow(source_state, source, path->points,
                                               config->cal, &config->vehicle);

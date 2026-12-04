@@ -43,6 +43,7 @@ typedef struct {
     const pp_received_function_requests_t *function_requests;
     const pp_received_longitudinal_plan_t *longitudinal_plan;
     double yaw_bias;
+    bool allow_standstill;
 } pp_common_inputs_t;
 
 typedef struct {
@@ -65,7 +66,8 @@ typedef struct {
     pp_lane_at_t0_t lane;
     bool lane_ok;
     double reported_view_end;
-    bool forward;
+    bool forward;  /* Forward operation, including standstill if enabled. */
+    bool standstill;
     bool chassis_valid;
     bool moved;
     pp_motion_t since_last;

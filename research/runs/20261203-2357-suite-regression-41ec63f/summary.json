@@ -1,0 +1,12 @@
+{
+  "planned": 1908,
+  "executed": 1908,
+  "failed": 60,
+  "failed_out_of_scope": 101,
+  "errors": 0,
+  "execution_faults": 0,
+  "not_judged": 1,
+  "system_failed": 21,
+  "partial": false,
+  "verdict": "Không đạt"
+}

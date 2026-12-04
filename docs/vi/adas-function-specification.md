@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `ADAS-FS` |
-| Phiên bản | 1.12 |
+| Phiên bản | 1.13 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-11-30 |
+| Cập nhật | 2026-12-04 |
 
 ## 1. Purpose and scope {#adas-scope}
 
@@ -171,7 +171,8 @@ Mỗi chu kỳ 25 ms, xét từng phía và từng chức năng. Gửi REQUEST k
 | Tốc độ xuống dưới 65 km/h giữa lúc can thiệp | Giữ REQUEST tới COMPLETED, không kích hoạt lần mới |
 | Mất một vạch giữa lúc can thiệp, vạch còn lại đủ tin | Giữ REQUEST; planner dùng vạch còn lại cộng bề rộng nhớ được |
 | Mất hai vạch làn mình giữa lúc can thiệp, còn biên khác đủ tin | Hủy can thiệp dựa trên vạch. ELK mép đường tiếp tục nếu còn đủ điều kiện biên theo mục 7 |
-| Không còn biên đủ tin giữa lúc can thiệp | Giữ REQUEST; planner bám path cũ tối đa `T_coast` rồi báo path không hợp lệ (PP-SWR-124) |
+| Không còn biên đủ tin giữa lúc can thiệp | Giữ REQUEST trong khi planner còn bám path cũ hợp lệ, tối đa `T_coast` (PP-SWR-124) |
+| `InterventionStatus.path_valid = false` trong khi LKA hoặc ELK ở REQUEST | Rút REQUEST với UNAVAILABLE. Khi path khả dụng, xét lại điều kiện kích hoạt và nguy cơ trước khi gửi REQUEST mới (PP-SWR-043, 045, 143) |
 | LCC planner báo `lcc_mode = FOLLOW` | Giữ LCC ở REQUEST, bỏ qua điều kiện tầm nhìn (mục 7); cảnh báo bám xe (mục 10) |
 | LCC planner rời FOLLOW mà vẫn mất vạch | Chờ planner: hết `T_coast` thì `path_valid = false`; yêu cầu tài xế cầm lái (mục 10) |
 
@@ -231,7 +232,7 @@ Số thứ tự trùng với mục Edge cases của Software Architectural Desig
 | 8 | c0 jump làm DLC nhảy | Khối tự kiểm tính nhất quán của biên, riêng với planner, và đánh dấu frame nhảy: không kích hoạt, không hủy dựa trên frame đó; dùng DLC mới khi frame sau xác nhận; quá 0,5 s không xác nhận thì UNAVAILABLE |
 | 9 | Vật thể ảo | Lọc bằng `exist_min` và `n_track` |
 | 10 | Xe ngược chiều nhưng xe mình không trôi | Không gửi ELK |
-| 11 | Mất hai vạch làn mình giữa lúc can thiệp | Còn biên khác đủ tin: hủy LKA, ELK, LCC tiếp tục. Không còn biên: giữ REQUEST; khi `path_valid = false` thì yêu cầu tài xế cầm lái |
+| 11 | Mất hai vạch làn mình giữa lúc can thiệp | Còn biên khác đủ tin: hủy LKA, ELK, LCC tiếp tục. Không còn biên: giữ REQUEST khi path còn hợp lệ. Khi `path_valid = false`, rút REQUEST và yêu cầu tài xế cầm lái |
 | 12 | ESC can thiệp trong lúc LKA hoặc ELK can thiệp | Gửi OFF, nhường ESC |
 | 13 | Tốc độ dưới 65 km/h giữa lúc can thiệp | Giữ yêu cầu tới COMPLETED |
 | 13b | Tắc đường 0–60 km/h | LKA, ELK UNAVAILABLE; LCC vẫn chạy nếu đang bật |
@@ -349,3 +350,4 @@ Phần lớn nhiễu đến từ c1 nhân tốc độ. Với `k_sigma` = 2, ban 
 | 1.9–1.10 | 2026-11-18 | Tách hai planner và arbitrator của công ty theo yêu cầu mentor; cập nhật bám xe trước, xử lý biên nhảy và ý định tài xế (PP-ASM-022, PP-PR-063). |
 | 1.11 | 2026-11-26 | Mục 13: `t_view_hwa` từ 1,0 lên 1,5 s: ở 40 m LCC chỉ lái tới 96 km/h thay vì 144 km/h (PP-TS-034). Mục 7: tầm nhìn tính trên hai biên làn đang dùng, để LCC trở lại được khi tâm làn suy ra từ biên ngoài |
 | 1.12 | 2026-11-30 | Mục 7: điều kiện vào LCC khi mất cả hai vạch làn mình, viết từ hazard và LaneModel, độc lập với thiết kế planner (E1 đến E8; `hwa_edge_width_tol`, `t_entry_wait` ở mục 13). Mục 11.1: yêu cầu hết làn ở cấp hệ thống ADAS-LE-001 đến 005 (PP-PR-099, PP-TS-035) |
+| 1.13 | 2026-12-04 | Mục 9 và 11: rút yêu cầu LKA/ELK khi path mất và xét lại nguy cơ lúc khôi phục (PP-PR-111). |

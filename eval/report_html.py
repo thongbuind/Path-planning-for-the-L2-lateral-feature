@@ -503,7 +503,11 @@ def kpi(label, value, detail, cls=""):
 
 
 VERDICT = {conclusion.BLOCKED: ("KHÔNG ĐẠT", "v-fail"), conclusion.NOT_APPROVED: ("KHÔNG ĐẠT QUY ĐỊNH", "v-major"),
-           conclusion.NO_BLOCKER: ("ĐẠT", "v-ok")}
+           conclusion.NO_BLOCKER: ("ĐẠT", "v-ok"), conclusion.INCONCLUSIVE: ("KHÔNG KẾT LUẬN ĐƯỢC", "")}
+
+VERDICT_DETAIL = {conclusion.BLOCKED: "có trượt BLOCKER", conclusion.NOT_APPROVED: "có trượt MAJOR",
+                  conclusion.NO_BLOCKER: "trong phạm vi đã thử",
+                  conclusion.INCONCLUSIVE: "có lỗi bên chấm hoặc thiếu lượt chạy"}
 
 
 def names_from_sqts(lang="vi"):
@@ -700,21 +704,28 @@ def run_levels(r):
     return [{"requirement": f["requirement"], "level": f["level"]} for f in inside], not_judged
 
 
-def aspect_stats(records):
+def run_passed(record):
+    failed, unchecked = run_levels(record)
+    return not (failed or unchecked or record.get("error"))
+
+
+def aspect_stats(records, *, incomplete=False):
     runs = len(records)
     cases = len({r["case"] for r in records})
     failed_req = Counter()
     levels = set()
-    passed = 0
+    passed = failed = 0
     for r in records:
         inside, _ = run_levels(r)
-        passed += not inside
+        passed += run_passed(r)
+        failed += bool(inside)
+        incomplete |= bool(r.get("error"))
         for f in inside:
             failed_req[f["requirement"]] += 1
             levels.add(f["level"])
-    verdict = (conclusion.BLOCKED if severity.BLOCKER in levels else conclusion.NOT_APPROVED if severity.MAJOR in levels
-               else conclusion.NO_BLOCKER)
-    return {"runs": runs, "cases": cases, "passed": passed, "failed_req": failed_req, "verdict": verdict}
+    verdict = conclusion.verdict_for(levels, incomplete=incomplete or not records)
+    return {"runs": runs, "cases": cases, "passed": passed, "failed": failed,
+            "failed_req": failed_req, "verdict": verdict}
 
 
 def info(r, key):
@@ -740,7 +751,10 @@ class Report:
         self.details_name = "report-details.html"
         self.generated = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).isoformat(timespec="seconds")
         self.run_id = str(data["manifest"].get("run_id") or (data["folder"].parent.name + "/" + data["folder"].name))
-        self.planned = len(data["generation"].get("runs", [])) or len(data["records"])
+        self.planned = data["manifest"].get("summary", {}).get("planned",
+                        len(data["generation"].get("runs", [])) or len(data["records"]))
+        self.incomplete = len(data["records"]) < self.planned
+        self.unassigned_errors = any(r.get("error") and not r.get("aspects") for r in data["records"])
         self.by_aspect = defaultdict(list)
         for r in data["records"]:
             for a in r.get("aspects", []):
@@ -781,20 +795,22 @@ class Report:
 
     def overview(self):
         recs = self.d["records"]
-        passed = sum(not (failed or unchecked) for failed, unchecked in map(run_levels, recs))
+        stats = aspect_stats(recs, incomplete=self.incomplete)
+        b0 = self.d["b0"]
+        verdict = conclusion.BLOCKED if b0 and b0["blocked"] else stats["verdict"]
+        status, _ = VERDICT[verdict]
         d = self.d["generation"].get("definition", {})
         summary = self.tr("{scenarios} tình huống lái · {faults} loại lỗi · {profiles} mẫu xe",
                           scenarios=len(d.get("scenarios", [])),
                           faults=len(d.get("faults", [])) + len(d.get("combinations", [])),
                           profiles=len(d.get("profiles", [])))
         intro = (f'<div class="overview-intro"><div><b>{self.tr("Path planner · HWA / LKA / ELK · Vòng kín SIL")}</b>'
-                 f'<p>{summary}</p></div><div><b>{fmt_n(passed, lang=self.lang)} / {fmt_n(len(recs), lang=self.lang)}</b>'
+                 f'<p>{summary} · <b>{self.tr(status)}</b></p></div><div><b>{fmt_n(stats["passed"], lang=self.lang)} / {fmt_n(len(recs), lang=self.lang)}</b>'
                  f'<br>{self.tr("lần chạy đạt / tổng số lần chạy")}</div></div>')
         system_runs = sum(bool((r.get("result") or {}).get("system")) for r in recs)
         if system_runs:
             intro += (f'<div class="definitions"><b>{self.tr("Trượt cấp hệ thống")}:</b> '
                       f'{self.tr("{n} lần chạy; không tính vào kết luận của planner", n=fmt_n(system_runs, lang=self.lang))}</div>')
-        b0 = self.d["b0"]
         note = self.tr("Chưa chạy")
         if b0 is not None:
             checks = Counter(c["status"] for c in b0["checks"])
@@ -807,7 +823,7 @@ class Report:
         for k, title, focus, what in ASPECTS:
             focus, what = self.tr(focus), self.tr(what)
             sub = self.by_aspect.get(k, [])
-            passed = sum(not (failed or unchecked) for failed, unchecked in map(run_levels, sub))
+            passed = sum(map(run_passed, sub))
             rate = f'{vn(passed / len(sub) * 100, 1, lang=self.lang)} %' if sub else "—"
             kind, _ = SCORING[k]
             tiles.append(f'<a class="card overview-tile" href="#{k}"><div class="tile-top"><b>{k} · {E(title)}</b>{chip(kind, self.lang)}</div>'
@@ -917,11 +933,12 @@ class Report:
         code_label = code_label or self.tr("Tình huống")
         group_label = group_label or self.tr("Chức năng")
         groups = [self.tr(group) for group in groups]
-        fam = defaultdict(lambda: [0, 0])
+        fam = defaultdict(lambda: [0, 0, 0])
         for r in recs:
             key = (group_of(r), r["_family"])
             fam[key][1] += 1
             fam[key][0] += bool(run_levels(r)[0])
+            fam[key][2] += run_passed(r)
         groups = list(groups) + sorted({g for g, _ in fam} - set(groups))
         order = [(g, f) for g in groups for f in sorted((f for gg, f in fam if gg == g), key=lambda f: (-fam[(g, f)][0], f))]
         fam = {f: v for (g, f), v in fam.items()} if len({f for _, f in order}) == len(order) else {f"{g}|{f}": v for (g, f), v in fam.items()}
@@ -943,11 +960,10 @@ class Report:
             if last is not None and g != last:
                 x += gap
             starts.setdefault(g, x)
-            bad, n = val(g, f)
+            bad, n, ok = val(g, f)
             cx = x + bw / 2
             fs = min(8.5, bw / 2.3)
-            if success_view:
-                ok = n - bad
+            if success_view and (ok or bad):
                 h_ok, h_bad = ph * ok / vmax, ph * bad / vmax
                 base = PT + ph
                 h_g, h_r = (max(h_ok, 2) if ok else 0), (max(h_bad, 2) if bad else 0)
@@ -973,7 +989,7 @@ class Report:
                 h = max(ph * bad / vmax, 2)
                 out.append(bar_v(x + bw * .18, PT + ph, bw * .64, h, CRIT))
                 out.append(text(cx, PT + ph - h - 3, fmt_n(bad, lang=self.lang), 8.5, "middle", INK, 700))
-            else:
+            elif ok == n:
                 out.append(f'<circle cx="{cx:.1f}" cy="{PT + ph - 6:.1f}" r="5" fill="{GOOD}"/>'
                            f'<path d="M{cx - 2.3:.1f},{PT + ph - 6:.1f} l1.6,1.7 l3,-3.4" stroke="#fff" stroke-width="1.4" fill="none"/>')
             out.append(text(cx, PT + ph + 12, f, fs, "middle", INK, 650))
@@ -1101,7 +1117,7 @@ class Report:
                       [card(self.tr("Không có ca"), self.tr("Bộ {suite} không có ca trong lần chạy này.", suite=k))])
             return
         used = {"S": set(), "R": set(), "V": set()}
-        st = aspect_stats(recs)
+        st = aspect_stats(recs, incomplete=self.incomplete or self.unassigned_errors)
         label, cls = VERDICT[st["verdict"]]
         label = self.tr(label)
         failing_fams = {r["_family"] for r in recs if run_levels(r)[0]}
@@ -1110,13 +1126,15 @@ class Report:
             levels[severity.level(q) if q.startswith("PP-SWR") else severity.BLOCKER] += 1
         n_fam = len({r['_family'] for r in recs})
         success_view = k in ("B1", "B3")
-        shown_runs = st['passed'] if success_view else st['runs'] - st['passed']
+        shown_runs = st['passed'] if success_view else st['failed']
         runs_label = self.tr("Lần chạy thành công" if success_view else "Lần chạy trượt")
         runs_kpi = kpi(runs_label, f"{fmt_n(shown_runs, lang=self.lang)} / {fmt_n(st['runs'], lang=self.lang)}",
                        self.tr("{percent} % số lần chạy", percent=vn(shown_runs / st['runs'] * 100, 1, lang=self.lang)))
-        fam_kpi = (kpi(self.tr("Tình huống thành công toàn bộ"), f"{n_fam - len(failing_fams)} / {n_fam}", "")
+        unpassed_fams = {r["_family"] for r in recs if not run_passed(r)}
+        fully_passed = "—" if self.incomplete or self.unassigned_errors else f"{n_fam - len(unpassed_fams)} / {n_fam}"
+        fam_kpi = (kpi(self.tr("Tình huống thành công toàn bộ"), fully_passed, "")
                    if success_view else kpi(where_kpi, f"{len(failing_fams)} / {n_fam}", self.tr("có ít nhất một lần chạy trượt")))
-        head = [kpi(self.tr("Requirement nội bộ"), label, self.tr("có trượt BLOCKER") if cls == "v-fail" else self.tr("có trượt MAJOR") if cls == "v-major" else self.tr("trong phạm vi đã thử"), cls),
+        head = [kpi(self.tr("Requirement nội bộ"), label, self.tr(VERDICT_DETAIL[st["verdict"]]), cls),
                 runs_kpi, fam_kpi,
                 kpi(self.tr("Requirement trượt"), str(len(st["failed_req"])), ", ".join(f"{levels[lv]} {lv}" for lv in LEVEL_COLOR if levels[lv]) or self.tr("không có"))]
         cards = [self.where_card(recs, used, success_view=success_view, **where), self.what_card(recs, used), self.margin_card(k, used)]
@@ -1134,11 +1152,11 @@ class Report:
         status = []
         for t, rs in zip(tests, runs):
             fails = Counter(f["requirement"] for r in rs for f in run_levels(r)[0])
-            ok = sum(not run_levels(r)[0] for r in rs)
+            ok = sum(map(run_passed, rs))
             levels = {severity.level(q) if q.startswith("PP-SWR") else severity.BLOCKER for q in fails}
-            state = "none" if not rs else "pass" if ok == len(rs) else "fail"
+            state = "none" if not rs else "fail" if fails else "pass" if ok == len(rs) else "incomplete"
             status.append((t, rs, ok, fails, state, levels))
-        sym = {"pass": ("ok", "✓"), "fail": ("ko", "✕"), "none": ("nk", "–")}
+        sym = {"pass": ("ok", "✓"), "fail": ("ko", "✕"), "none": ("nk", "–"), "incomplete": ("nk", "–")}
         rows = []
         for t, rs, ok, fails, state, levels in status:
             cls, mark = sym[state]
@@ -1182,7 +1200,7 @@ class Report:
             self.page(f"B2 · {title}", self.suite_subtitle(focus, what), "grid-template-columns:1fr",
                       [card(self.tr("Không có ca"), self.tr("Bộ {suite} không có ca trong lần chạy này.", suite="B2"))])
             return
-        st = aspect_stats(recs)
+        st = aspect_stats(recs, incomplete=self.incomplete or self.unassigned_errors)
         label, cls = VERDICT[st["verdict"]]
         label = self.tr(label)
         ncap = compare.ncap_points({"cases": self.d["cases"], "records": {(r["case"], r["seed"]): r for r in recs}})
@@ -1194,36 +1212,37 @@ class Report:
                            (self.tr("{count} dòng chưa có lần chạy; ", count=missing) if missing else "") + self.tr("LSS v4.3 · SA v10.4.1 · mô phỏng"))
         passed_tests = sum(x[4] == "pass" for x in status)
         ran_tests = sum(x[4] != "none" for x in status)
-        head = [kpi(self.tr("Requirement nội bộ"), label, self.tr("có trượt BLOCKER") if cls == "v-fail" else self.tr("có trượt MAJOR") if cls == "v-major" else self.tr("trong phạm vi đã thử"), cls),
+        head = [kpi(self.tr("Requirement nội bộ"), label, self.tr(VERDICT_DETAIL[st["verdict"]]), cls),
                 kpi(self.tr("Bài thử đạt"), f"{passed_tests} / {len(tests)}", self.tr("{count} bài thử chưa có lần chạy", count=len(tests) - ran_tests)),
                 ncap_kpi,
-                kpi(self.tr("Lần chạy đạt"), f"{vn(st['passed'] / st['runs'] * 100, 1, lang=self.lang)} %", self.tr("{failed} / {runs} lần có trượt", failed=fmt_n(st['runs'] - st['passed'], lang=self.lang), runs=fmt_n(st['runs'], lang=self.lang)))]
+                kpi(self.tr("Lần chạy đạt"), f"{vn(st['passed'] / st['runs'] * 100, 1, lang=self.lang)} %", self.tr("{failed} / {runs} lần có trượt", failed=fmt_n(st['failed'], lang=self.lang), runs=fmt_n(st['runs'], lang=self.lang)))]
         docs = f'<div style="grid-column:1 / span 2;display:flex;flex-direction:column;gap:2.4mm">{doc_cards}</div>'
         self.page(f"B2 · {title}", self.tr("Đánh giá mô phỏng theo R79 (OJ 2025/3), R171 (01 series, OJ 2025/1899), EU 2021/646 · LSS v4.3 / SA v10.4.1"), "grid-template-columns:repeat(4,1fr);grid-template-rows:auto 1fr",
                   head + [docs, table])
 
     def suite_head(self, k):
         recs = self.by_aspect.get(k, [])
-        st = aspect_stats(recs)
+        st = aspect_stats(recs, incomplete=self.incomplete or self.unassigned_errors)
         label, cls = VERDICT[st['verdict']]
         label = self.tr(label)
         if not recs: label, cls = self.tr("CHƯA CHẠY"), ''
         return [kpi(self.tr("Kết luận trên phần đã chạy"), label, self.tr("theo requirement trong phạm vi"), cls),
                 kpi(self.tr("Lần chạy"), fmt_n(len(recs), lang=self.lang), self.tr("ca × seed; ca đã gồm mẫu xe")),
-                kpi(self.tr("Có requirement trượt"), fmt_n(st['runs'] - st['passed'], lang=self.lang), self.tr("số lần chạy")),
+                kpi(self.tr("Có requirement trượt"), fmt_n(st['failed'], lang=self.lang), self.tr("số lần chạy")),
                 kpi(self.tr("Requirement trượt"), str(len(st['failed_req'])), self.tr("mã duy nhất trong bộ"))]
 
     def b4_slide(self):
         recs = self.by_aspect.get('B4', [])
         n_ = lambda v: fmt_n(v, lang=self.lang)
         planned = {f: n for f, n in self.planned_by_family.items() if f.startswith(('F', 'G'))}
-        faults = {f: {'runs': 0, 'bad': 0, 'reqs': Counter()} for f in planned}
+        faults = {f: {'runs': 0, 'ok': 0, 'bad': 0, 'reqs': Counter()} for f in planned}
         controls = []
         for r in recs:
             f = r['_family']
             if f.startswith(('F', 'G')):
-                x = faults.setdefault(f, {'runs': 0, 'bad': 0, 'reqs': Counter()})
+                x = faults.setdefault(f, {'runs': 0, 'ok': 0, 'bad': 0, 'reqs': Counter()})
                 x['runs'] += 1
+                x['ok'] += run_passed(r)
                 failed = {q['requirement'] for q in run_levels(r)[0]}
                 if failed:
                     x['bad'] += 1
@@ -1235,7 +1254,8 @@ class Report:
         gkey = lambda g: group_order.index(g) if g in group_order else len(group_order)
         failing = sorted((f for f, x in faults.items() if x['bad']),
                          key=lambda f: (gkey(group_of(f)), -faults[f]['bad'] / max(faults[f]['runs'], 1), f))
-        clean = sorted((f for f, x in faults.items() if x['runs'] and not x['bad']), key=lambda f: (-faults[f]['runs'], f))
+        clean = sorted((f for f, x in faults.items() if x['runs'] and x['ok'] == x['runs']),
+                       key=lambda f: (-faults[f]['runs'], f))
         unrun = sorted(f for f, x in faults.items() if not x['runs'])
         total = Counter()
         for f in failing:
@@ -1254,7 +1274,7 @@ class Report:
             x, g = faults[f], group_of(f)
             plan = max(planned.get(f, 0), x['runs'])
             seg = lambda n, c: f'<i style="flex:{n};background:{c}"></i>' if n else ''
-            bar = f'<div class="fbar">{seg(x["runs"] - x["bad"], GOOD)}{seg(x["bad"], CRIT)}{seg(plan - x["runs"], MUTE)}</div>'
+            bar = f'<div class="fbar">{seg(x["ok"], GOOD)}{seg(x["bad"], CRIT)}{seg(plan - x["ok"] - x["bad"], MUTE)}</div>'
             cells = ''
             for q in top:
                 v = x['reqs'].get(q, 0)
@@ -1278,7 +1298,7 @@ class Report:
                f'<span><i class="sw" style="background:{MUTE}"></i> {E(self.tr("chưa chạy"))}</span>')
         hosts = [r for r in self.d['records'] if r['_case'].get('family') == 'S1' and r['_case'].get('anchor') in ('a', 'c')
                  and not r['_case'].get('inject')]
-        host_ok = sum(not run_levels(r)[0] for r in hosts)
+        host_ok = sum(map(run_passed, hosts))
         cap = [self.tr("Mỗi hàng một lỗi bơm vào input; ô số = số lần chạy trượt requirement đó. Chỉ gồm lỗi có trượt."),
                self.tr("Cột Khác đếm số requirement trượt ngoài các cột có mã.") if has_other else "",
                (self.tr("Host S1a, S1c không bơm lỗi: {ok} / {n} lần chạy đạt, nên trượt trên các host này do lỗi gây ra.", ok=host_ok, n=len(hosts))

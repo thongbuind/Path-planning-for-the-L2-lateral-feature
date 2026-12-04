@@ -1,5 +1,7 @@
 """Test hợp đồng: bên chấm đọc calibration của đúng bản build đang chấm (PP-ADR-023)."""
 
+import subprocess
+
 import pytest
 
 from eval import calibration
@@ -34,6 +36,32 @@ def test_build_whose_calibration_differs_is_scored_with_its_own_values(tmp_path,
 def test_unknown_calibration_is_an_error_not_a_guess():
     with pytest.raises(calibration.UnknownCalibration):
         calibration.file_for(_version("000000000000"))
+
+
+def test_scores_with_historical_calibration_only_when_digest_matches(tmp_path, monkeypatch):
+    commit = "a1b2c3d4e5f6"
+    old = tmp_path / "old.yaml"
+    old.write_bytes(calibration.CALIBRATION_FILE.read_bytes() + b"\n# old build\n")
+    cal_id = calibration.calibration_id(old)
+    data = old.read_bytes()
+    calls = []
+
+    def git_show(args, *, cwd, capture_output, check):
+        calls.append(args[2])
+        assert args[:2] == ["git", "show"] and cwd == calibration.ROOT
+        if args[2] != f"{commit}:planner/calibration/calibration.yaml":
+            raise subprocess.CalledProcessError(128, args)
+        return subprocess.CompletedProcess(args, 0, stdout=data)
+
+    monkeypatch.setattr(calibration.subprocess, "run", git_show)
+    version = _version(cal_id).replace("commit abc", f"commit {commit}-dirty")
+    expected = calibration.requirement_parameters(old)
+    assert calibration.for_version(version) == expected
+    assert calls == [f"{commit}:{path}" for path in calibration._HISTORICAL_PATHS]
+    assert calibration.for_version(version.replace("t7 x", "t7 y")) == expected
+    assert len(calls) == len(calibration._HISTORICAL_PATHS)
+    with pytest.raises(calibration.UnknownCalibration, match="PP_CALIBRATION"):
+        calibration.for_version(version.replace(cal_id, "000000000000"))
 
 
 def test_mixed_calibration_sets_are_an_error():

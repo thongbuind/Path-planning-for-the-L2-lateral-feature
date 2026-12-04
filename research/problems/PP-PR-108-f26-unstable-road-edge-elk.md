@@ -39,3 +39,7 @@ Chưa làm. Bước kiểm: MCAP của `F26-f-S20e` VP-1: mép LaneModel, mép p
 | Run ID | Kết quả |
 |---|---|
 | [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | 094: 12 lượt; 032: 9; 090: 2 |
+
+## Cập nhật 2026-12-04
+
+[Hồi quy Quintic](../runs/20261203-2357-suite-regression-41ec63f/report.md) và [hồi quy QP](../runs/20261204-0029-suite-regression-41ec63f/report.md) có F26 b và h trượt 094. T9 nay giữ bề rộng từ hành lang đã bù ego-motion khi biên đối diện đo được và còn khớp. Dịch mép vào chỉ làm hẹp hành lang sau khi xác nhận theo `corridor_toward`. Test hợp đồng kiểm mép dạt ra trong khi biên đối diện ổn định. Kiểm lại 032, 085, 086, 090 và 094 trên F26. Chờ hồi quy chính thức.

@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SDD` |
-| Phiên bản | 1.43 |
+| Phiên bản | 1.45 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-03 |
+| Cập nhật | 2026-12-04 |
 
 ## 1. Purpose and scope {#dd-scope}
 
@@ -35,7 +35,7 @@ Chu kỳ dùng hệ `base_link` tại `t0`. Trong Frenet, `s` dọc reference v�
 |---|---|---|---|---|
 | T1 Kiểm input và bù trễ | `core/input.c`, `input_check.c`, `latency.c` | ABI, callback ego-motion → input frame ở `t0` | Message và counter, timeout theo ICD. Đầu mỗi tick | PP-SWR-012, 126–134, 143 |
 | T2 Liên kết vạch | `core/association.c` | Lane model ở `t0` → vai trò, offset, bề rộng, split | Track và width memory, `conf_ego`, `conf_inferred`, `k_jump`, `T_confirm`. Sau T1 | PP-SWR-050, 060, 061, 121–123, 147 |
-| T3 Tạo mục tiêu reference | `lcc/lateral_target.c` | Reference đã ước lượng, requests, profile tốc độ và giới hạn trước → mục tiêu ngang, giữ lái, recentering và hỗ trợ vào cua | State recenter, override và tốc độ dự trữ, `recenter_done`. Sau chọn nguồn LCC | PP-SWR-006, 038, 041, 120, 150 |
+| T3 Tạo mục tiêu reference | `lcc/lateral_target.c` | Reference đã ước lượng, requests và profile tốc độ → mục tiêu ngang, giữ lái, recentering và hỗ trợ vào cua | State recenter và override, `recenter_done`. Sau chọn nguồn LCC | PP-SWR-006, 038, 041, 120, 150 |
 | T4 Stitching | `core/stitching.c`, `path_control.c` | Path trước đã dời và candidate → trạng thái đầu và path nối | Path đã phát thuộc instance, `stitch_soft_min`, `stitch_reset`, `cont_margin`. Trước và sau T7 | PP-SWR-040, 100–102 |
 | T5 Ước lượng đường | `core/road.c` | Ego-motion và biên đã liên kết → reference, trạng thái dự báo và yaw bias | Pose, 34 ô độ cong cách 4 m, hiệp phương sai, bộ đếm mất vạch. `road_gate_sigma`, `sigma_mem0`, `T_coast` | PP-SWR-051, 060, 124, 125, 136, 147 |
 | T6 Trạng thái ngang | `geometry/lateral_state.c`, `core/path_control.c` | Reference, chassis và path trước → trạng thái đầu Frenet | Theo tick khi tạo candidate. Dùng tham số stitching của T4 | PP-SWR-040, 100–102 |
@@ -50,11 +50,14 @@ Chu kỳ dùng hệ `base_link` tại `t0`. Trong Frenet, `s` dọc reference v�
 
 | Bước | Việc |
 |---|---|
-| 1 | Input check: khung CAN do lớp nhận kiểm (bỏ CRC sai, counter lặp; ghi nhận mất khi counter nhảy). Message pub/sub: kiểm counter theo Interface Control Document mục 4; message được nhận thay message đang giữ, message bị bỏ hoặc có `valid = false` thì giữ message cũ như mất message. Quá timeout hoặc tuổi > 250 ms hoặc stamp ở tương lai > 10 ms: input không hợp lệ. Tuổi > 170 ms: ghi log (PP-SWR-131 đến 134). LongitudinalPlan có một điểm `v` hoặc `a` ngoài dải của Interface Control Document 5.7, kể cả NaN và vô cực: bỏ cả message, T11 dùng tốc độ hiện tại và gia tốc 0 (PP-SWR-154, 156) |
+| 1 | Input check: khung CAN do lớp nhận kiểm (bỏ CRC sai, counter lặp; ghi nhận mất khi counter nhảy). Message pub/sub: kiểm counter theo Interface Control Document mục 4; message được nhận thay message đang giữ, message bị bỏ hoặc có `valid = false` thì giữ message cũ như mất message. LeadTarget đúng thứ tự với `valid = false` thay frame cũ và thu hồi target để T12 rời FOLLOW. Quá timeout hoặc tuổi > 250 ms hoặc stamp ở tương lai > 10 ms: input không hợp lệ. Tuổi > 170 ms: ghi log (PP-SWR-131 đến 134). LongitudinalPlan có một điểm `v` hoặc `a` ngoài dải của Interface Control Document 5.7, kể cả NaN và vô cực: bỏ cả message, T11 dùng tốc độ hiện tại và gia tốc 0 (PP-SWR-154, 156) |
 | 2 | Lấy LaneModel mới nhất, stamp t_c. Truy vấn ego-motion (t_c, t0). Không hợp lệ: `path_valid = false` (PP-SWR-143) |
 | 3 | Với mỗi vạch và mép đường: lấy mẫu y(x) mỗi 1 m trong tầm nhìn; đổi mẫu sang `base_link` tại t0 bằng p_mới = R(−Δψ)·(p_cũ − [Δx, Δy]); khớp lại đa thức bậc 3 bằng bình phương tối thiểu; dời tầm nhìn đi Δx |
 | 4 | Giữa hai frame camera, lặp bước 2–3 với frame mới nhất; không giữ đa thức đã dời từ chu kỳ trước (PP-SWR-128) |
 | 5 | Stamp của IMU lùi đi `imu_filter_delay` lúc nhận. Giá trị đo một lần trên xe: độ trễ làm tương quan chéo giữa yaw rate thô và đã lọc lớn nhất, quét 0–200 ms |
+| 6 | LCC chấp nhận `STANDSTILL` khi tốc độ bằng 0 và vẫn kiểm các input điều kiện dựng path. LKA/ELK chỉ xử lý hướng FORWARD như trước. REVERSE đặt lại nguồn ngang (PP-SWR-054, 073) |
+
+T1 lấy trạng thái đứng yên từ `ESC_Speed.Direction` theo Interface Control Document mục 5.3. Khi LCC xử lý STANDSTILL, tốc độ đo là 0. LKA/ELK yêu cầu FORWARD.
 
 ## 5. T2 Liên kết vạch {#dd-t2}
 
@@ -85,7 +88,8 @@ Chỉ LCC planner. Điều kiện vào và duy trì ở Software Requirements Sp
 
 - Lấy mục tiêu ngang theo nguồn LCC và offset của T8. Với FOLLOW, mục tiêu nằm trên reference của T12.
 - Khi tài xế ghi đè hoặc LKA/ELK ở REQUEST, giữ theo trạng thái ngang của xe. Trong lúc giữ và tick nhả giữ, đặt `force_start`. Duy trì recentering tới khi đạt `recenter_done`.
-- `reserve_speed` dự trữ tốc độ khi profile bám xe thấp hơn `unimpeded_speed`. `support_curve` tính trợ giúp theo độ cong và authority. `ramp_support_backward` truyền giới hạn trợ giúp lùi về trước điểm vào cua (PP-SWR-006).
+- Khi ego đứng yên và kế hoạch dọc không tiến trong toàn horizon, T7 phát path giữ nguyên pose tại xe và tiếp nối profile góc lái còn hiệu lực. T11 giữ gia tốc dọc theo kế hoạch và T4 khởi tạo từ xe ở tick bắt đầu di chuyển.
+- `support_curve` tính trợ giúp theo độ cong và authority. `ramp_support_backward` truyền giới hạn trợ giúp lùi về trước điểm vào cua (PP-SWR-006).
 
 ## 7. T4 Stitching và continuity {#dd-t4}
 
@@ -186,7 +190,7 @@ Chỉ LKA/ELK planner. Việc chọn giữa hai planner thuộc arbitrator của
 | 4 | Chọn ELK > LKA trong các REQUEST đủ điều kiện. LKA, ELK cần biên đủ tin theo PP-SWR-047. Lần mới của LKA, ELK vạch cần vạch làn mình phía `side` đủ tin, không bị T2 loại, trên reference line không coast và không suy ra (PP-SWR-092). Lần mới cần v_y hợp lệ. Lần đang chạy tiếp tục lấy mẫu quintic nếu chỉ mất v_y (PP-SWR-046). Hủy khi không còn đủ điều kiện. Không có mốc cắt thời lượng |
 | 5 | Khi hoàn tất hoặc hủy, chọn chức năng kế tiếp ngay trong cùng chu kỳ. Nếu không còn ứng viên, báo NONE và `Trajectory.header.valid = false` (PP-SWR-180). ELK mép đường vẫn xét hành lang theo biên trực tiếp ở tick nhận OFF. Trộn T4 theo PP-SWR-031, 036, 037 |
 | 6 | Khi path không hợp lệ, báo NONE. Chặn các REQUEST can thiệp đang giữ cho tới khi rời REQUEST rồi yêu cầu lại (PP-SWR-043, 045) |
-| 7 | Hành lang can thiệp: lúc lần can thiệp bắt đầu, chốt reference line (tâm, bề rộng, hai biên) làm hành lang; mỗi chu kỳ dời hành lang bằng ego-motion. Biên phía nguy hiểm mới lệch hành lang không quá `corridor_tol`: hành lang tiến về reference line chu kỳ đó với hằng số thời gian `corridor_tau`. Dịch vào phía xe quá `corridor_tol` và giữ liên tục `corridor_toward`: tiến nhanh gấp bốn. Dịch ra xa thì giữ hành lang cũ tới khi biên vẫn ở ngoài suốt `T_confirm`; khi đó, nếu biên đối diện cũng đổi thì hành lang tiến về reference line với `corridor_tau`, nếu không thì dịch tới biên mới với tốc độ `ref_rate`. Chu kỳ có biên đang chờ xác nhận không tính vào điều kiện kết thúc: bộ đếm `T_end_hold` đặt lại (PP-SWR-093, 094; PP-ADR-019). Lane model báo đổi làn thì hủy can thiệp |
+| 7 | Hành lang can thiệp: lúc lần can thiệp bắt đầu, chốt reference line (tâm, bề rộng, hai biên) làm hành lang; mỗi chu kỳ dời hành lang bằng ego-motion. Biên phía nguy hiểm mới lệch hành lang không quá `corridor_tol`: hành lang tiến về reference line chu kỳ đó với hằng số thời gian `corridor_tau`. Dịch vào phía xe quá `corridor_tol` và giữ liên tục `corridor_toward`: tiến nhanh gấp bốn. Dịch ra xa thì giữ hành lang cũ tới khi biên vẫn ở ngoài suốt `T_confirm`; khi đó, nếu biên đối diện cũng đổi thì hành lang tiến về reference line với `corridor_tau`, nếu không thì dịch tới biên mới với tốc độ `ref_rate`. Chu kỳ có biên đang chờ xác nhận không tính vào điều kiện kết thúc: bộ đếm `T_end_hold` đặt lại (PP-SWR-093, 094; PP-ADR-019). Với ELK mép đường, khi biên đối diện được đo và còn khớp hành lang, giữ bề rộng theo biên đối diện. Chỉ giảm bề rộng khi mép đi vào được xác nhận liên tục trong `corridor_toward`. Lane model báo đổi làn thì hủy can thiệp |
 
 Kết quả khớp bảng intervention state ở Software Architectural Design mục 5.1; unit test kiểm từng ô của bảng đó.
 
@@ -205,7 +209,7 @@ Kết quả khớp bảng intervention state ở Software Architectural Design m
 - Với LCC, giới hạn a_y ở bước 2 là aysmax + `ay_margin_hwa` (PP-SWR-001, PP-TS-020). Cờ ở bước 3 và `v_max` ở bước 4 vẫn tính theo aysmax.
 - Bước 3 và 4 dùng độ cong lớn hơn giữa reference line của camera và của T5: cờ và `v_max` báo trước cho khối dọc, nên lấy phía an toàn. Path vẫn bám độ cong của T5.
 
-T10 áp giới hạn vật lý trên path cuối. LCC dùng phần dự trữ và trợ giúp vào cua do T3 tính theo PP-SWR-006.
+T10 áp giới hạn vật lý tại từng điểm trên path cuối theo tốc độ của điểm đó. LCC dùng trợ giúp vào cua do T3 tính theo PP-SWR-006.
 
 ## 14. T11 Output {#dd-t11}
 
@@ -290,3 +294,5 @@ Giới hạn của T12: `trail_n`·`trail_spacing` ≥ 50 m, bằng khoảng cá
 | 1.41 | 2026-12-03 | Đặc tả T1–T12, ước lượng đường, Quintic và QP với MLP warm start. |
 | 1.42 | 2026-12-03 | Mục 3.1 và T7: module theo từng bản, Quintic và QP là hai planner tách biệt (PP-ADR-023) |
 | 1.43 | 2026-12-03 | T5 áp điều kiện khởi tạo lại trước khi cập nhật phép đo sau khi prior hết hạn (PP-PR-135). |
+| 1.44 | 2026-12-04 | T1 xử lý LCC khi đứng yên và thu hồi LeadTarget. T3 chặn tốc độ dự trữ theo mức tăng trong một chu kỳ. T9 dùng biên đối diện để ổn định hành lang ELK mép đường (PP-PR-104, 108, 138, 140). |
+| 1.45 | 2026-12-04 | T1 xác định trạng thái đứng yên theo Direction (PP-PR-138). T3 và T10 dùng profile dọc hiện hành để tính trợ giúp và giới hạn độ cong (PP-PR-140). |

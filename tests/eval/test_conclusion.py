@@ -1,5 +1,9 @@
+import json
 import math
+import sys
 from dataclasses import dataclass
+
+import pytest
 
 from eval import conclusion, metrics
 
@@ -44,6 +48,69 @@ def test_case_issues_execution_and_not_judged():
     assert len(c["not_judged"]) == 2
     text = "\n".join(conclusion.markdown(c, "lib"))
     assert text.startswith("# Kết luận: Không đạt\n") and "## Trượt BLOCKER" in text and "## Ca không được chấm" in text
+
+
+@pytest.mark.parametrize(("records", "planned", "errors", "missing"), [
+    ([{"case": "S2a", "seed": 1, "error": "UnknownCalibration"}], 1, 1, 0),
+    ([_run(), {"case": "S2a", "seed": 1, "error": "UnknownCalibration"}], 2, 1, 0),
+    ([_run()], 2, 0, 1),
+    ([], 0, 0, 0),
+])
+def test_incomplete_suite_does_not_pass(records, planned, errors, missing):
+    c = conclusion.conclude(records, planned_runs=planned)
+    assert (c["verdict"], c["errors"], c["missing_runs"]) == (conclusion.INCONCLUSIVE, errors, missing)
+    assert c["counts"] == {"BLOCKER": 0, "MAJOR": 0, "MINOR": 0}
+
+
+@pytest.mark.parametrize(("args", "worker_results", "errors", "missing", "exit_code"), [
+    ([], [{"case": "S1a", "seed": 1, "error": "UnknownCalibration"}] * 2, 2, 0, 1),
+    (["--max-runs", "1"], [_run(failed=[], failed_out_of_scope=[])], 0, 1, 0),
+    ([], [_run(failed=[], failed_out_of_scope=[])], 0, 1, 1),
+])
+def test_suite_writes_inconclusive_verdict(tmp_path, monkeypatch, args, worker_results, errors, missing, exit_code):
+    from eval import presentation, suite
+
+    out = tmp_path / "suite"
+    runs = [{"case": "S1a", "seed": seed} for seed in (1, 2)]
+    source = {"suite": "regression", "runs": runs, "inputs": {}, "definition": {}}
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(source), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["suite", str(manifest), "--out", str(out), "--skip-b0", *args])
+    monkeypatch.setattr(suite, "verify_manifest", lambda _: (source, {"S1a": {}}))
+    monkeypatch.setattr(suite.planner_choice, "from_args", lambda _: None)
+    monkeypatch.setattr(suite.provenance, "make", lambda *_: {})
+    version = "pp_lcc 1.0.0 commit e8867b3 calibration 8f2aa8b2cc99"
+    monkeypatch.setattr(suite.provenance, "library_infos",
+                        lambda *a, **kw: [{"family": "lcc", "pp_version": version, "sha256": "a" * 64}])
+    calibration_reads = []
+
+    def resolve(version):
+        calibration_reads.append(version)
+        return {"free_space_min": 0.1}
+
+    def isolated(tasks, jobs):
+        assert calibration_reads == [version]
+        for task in tasks:
+            assert task[-1] == suite.ScoringCalibration(version, {"free_space_min": 0.1}, None)
+        return iter(worker_results)
+
+    monkeypatch.setattr(suite.calibration, "for_version", resolve)
+    monkeypatch.setattr(suite, "results", isolated)
+    monkeypatch.setattr(presentation, "suite_sections", lambda *a: [])
+
+    if exit_code:
+        with pytest.raises(SystemExit) as ex:
+            suite.main()
+        assert ex.value.code == exit_code
+    else:
+        suite.main()
+    recorded = json.loads((out / "conclusion.json").read_text())
+    summary = json.loads((out / "summary.json").read_text())
+    assert recorded["errors"] == summary["errors"] == errors
+    assert recorded["missing_runs"] == missing
+    assert summary["partial"] is bool(missing)
+    assert recorded["verdict"] == summary["verdict"] == conclusion.INCONCLUSIVE
+    assert (out / "report.md").read_text().startswith(f"# Kết luận: {conclusion.INCONCLUSIVE}\n")
 
 
 def test_b0_blocks_and_sets_the_integrable_flag():

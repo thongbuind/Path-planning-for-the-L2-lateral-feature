@@ -43,9 +43,10 @@ static void hold_inputs(pp_input_state_t *state, const pp_common_inputs_t *in)
     if ((in->lead_target != NULL)
         && pp_counter_accept(&h->lead_target_check, in->lead_target->present, in->lead_target->rx_us,
                              in->lead_target->message.header.counter,
-                             in->lead_target->message.header.valid, PP_LEAD_TARGET_MAX_DELTA_COUNTER,
+                             true, PP_LEAD_TARGET_MAX_DELTA_COUNTER,
                              timed_out(&h->lead_target.present, h->lead_target.rx_us, t0,
                                        PP_LEAD_TARGET_TIMEOUT_US))) {
+        /* An ordered invalid LeadTarget revokes the previously held target (PP-SWR-176). */
         h->lead_target = *in->lead_target;
     }
 }
@@ -249,19 +250,23 @@ static void debias_motion(pp_motion_t *motion, uint64_t capture_us, uint64_t t0_
     }
 }
 
-static void prepare_chassis(pp_input_frame_t *out)
+static void prepare_chassis(pp_input_frame_t *out, bool allow_standstill)
 {
     const pp_usable_inputs_t *in = &out->usable;
     pp_lane_empty(&out->lane);
     out->reported_view_end = INFINITY;
-    out->forward = (in->speed != NULL) && (in->speed->direction == PP_DIRECTION_FORWARD)
-                   && (in->speed->speed_mps >= 0.0F);
-    out->chassis_valid = out->forward && (in->imu != NULL) && (in->steering != NULL);
+    if (in->speed == NULL) {
+        return;
+    }
+    out->standstill = in->speed->direction == PP_DIRECTION_STANDSTILL;
+    const bool forward = (in->speed->direction == PP_DIRECTION_FORWARD) && (in->speed->speed_mps >= 0.0F);
+    out->forward = forward || (allow_standstill && out->standstill);
     if (!out->forward) {
         return;
     }
 
-    out->v = (double)in->speed->speed_mps;
+    out->chassis_valid = (in->imu != NULL) && (in->steering != NULL);
+    out->v = out->standstill ? 0.0 : (double)in->speed->speed_mps;
     out->v_y = (in->vehicle_state != NULL) ? (double)in->vehicle_state->lateral_velocity : 0.0;
     out->yaw_rate = (in->imu != NULL) ? (double)in->imu->yaw_rate_rps : 0.0;
 }
@@ -304,7 +309,7 @@ void pp_input_step(pp_input_state_t *state, const pp_common_inputs_t *common,
     check_control_inputs(&state->held, common->t0_us, &out->usable);
     check_requests_timeout(state, common->t0_us, &out->usable);
     out->moved = cycle_motion(state, common->t0_us, ego_motion, context, &out->since_last);
-    prepare_chassis(out);
+    prepare_chassis(out, common->allow_standstill);
     if (out->forward) {
         prepare_geometry(common, ego_motion, context, out);
     }

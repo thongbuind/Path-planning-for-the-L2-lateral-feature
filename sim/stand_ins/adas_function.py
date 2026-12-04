@@ -264,6 +264,11 @@ class AdasFunction:
         elif req.side in deliberate and not object_elk:
             cancel = CancelReason.INDICATOR if req.side in self._last_indicator and (
                 now_us - self._last_indicator[req.side] < self.cal.t_indicator * _US_PER_S) else CancelReason.DRIVER_OVERRIDE
+        elif not inputs.feedback.path_valid:
+            # PP-SWR-045 requires a fresh request after an invalid path.
+            state.request = None
+            self._confirmations.pop(req.side, None)
+            return _request(RequestState.UNAVAILABLE, req.side, cancel=CancelReason.FAULT)
         elif inputs.motion is not None and inputs.motion.speed_mps > _SPEED_MAX:
             cancel = CancelReason.SPEED
         elif now_us < self._lane_change_until or (not suspect and not markings and alternate_boundary

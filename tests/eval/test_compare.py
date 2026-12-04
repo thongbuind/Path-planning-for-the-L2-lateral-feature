@@ -23,12 +23,12 @@ def _record(cid, seed, profile, targets=(), failed=(), passed=(), info=None):
                        "targets": [{"id": i, "metric": m, "value": v, "unit": ""} for i, m, v in targets]}}
 
 
-def _folder(tmp_path, name, cases, records, b0=None, generation="g1"):
+def _folder(tmp_path, name, cases, records, b0=None, generation="g1", *, planned=None):
     folder = tmp_path / name
     folder.mkdir()
     (folder / "manifest.json").write_text(json.dumps({
         "libraries": [{"pp_version": name, "sha256": "0" * 64}], "generation": {"sha256": generation},
-        "summary": {"partial": False}}))
+        "summary": {"partial": False, "planned": planned}}))
     (folder / "generation.json").write_text(json.dumps({"cases": cases}))
     (folder / "results.jsonl").write_text("\n".join(json.dumps(r) for r in records))
     if b0 is not None:
@@ -62,6 +62,22 @@ def test_fewer_blocker_requirements_rank_higher_within_blocked(tmp_path):
     one = _folder(tmp_path, "one", CASES, _runs(lambda i, p: 0.1, failed=["PP-SWR-100"]))
     two = _folder(tmp_path, "two", CASES, _runs(lambda i, p: 0.1, failed=["PP-SWR-100", "PP-SWR-001"]))
     assert compare.compare([two, one])["order"] == ["one", "two"]
+
+
+def test_compare_rejects_evaluator_errors(tmp_path):
+    case = CASES[0]
+    errored = _folder(tmp_path, "errored", [case], [{"case": case["id"], "seed": 1, "error": "UnknownCalibration"}])
+    with pytest.raises(SystemExit, match="evaluator errors"):
+        compare.compare([errored])
+
+
+@pytest.mark.parametrize("failed", [(), ("PP-SWR-100",)])
+def test_compare_rejects_matching_suites_that_both_miss_planned_runs(tmp_path, failed):
+    records = _runs(lambda i, p: 0.1, failed=failed)
+    a = _folder(tmp_path, "a", CASES, records, planned=len(records) + 1)
+    b = _folder(tmp_path, "b", CASES, records, planned=len(records) + 1)
+    with pytest.raises(SystemExit, match="missing results"):
+        compare.compare([a, b])
 
 
 def test_noisy_difference_is_a_tie_and_direction_follows_better_when():

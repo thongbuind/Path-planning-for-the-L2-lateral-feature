@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SAD` |
-| Phiên bản | 1.22 |
+| Phiên bản | 1.23 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-03 |
+| Cập nhật | 2026-12-04 |
 
 ## 1. Purpose and scope {#design-scope}
 
@@ -46,7 +46,7 @@ Cả hai nhận LaneModel, CAN, VehicleStateEstimate, EgoMotionQuery, FunctionRe
 | Liên kết vạch | Danh tính biên, jump, alias, split, bề rộng quan sát và offset của biên ngoài | `pp_associate` xuất `pp_association_t` |
 | Ước lượng đường | Pose tương đối, độ cong theo ô, hiệp phương sai, yaw bias và phạm vi đã quan sát | `pp_road_step` xuất `pp_road_estimate_t` |
 | Chọn nguồn LCC | LANE, INFERRED, FOLLOW, COAST, NONE và thời hạn suy giảm. FOLLOW giữ trail và tâm làn gốc | `pp_source_choose` và `pp_source_commit` |
-| Mục tiêu ngang LCC | Offset, trạng thái giữ lái, recentering, tốc độ dự trữ và giới hạn vào cua | `pp_lateral_target` |
+| Mục tiêu ngang LCC | Offset, trạng thái giữ lái, recentering và trợ giúp vào cua | `pp_lateral_target` |
 | Tạo và chấp nhận path LCC | Candidate, path đã phát, cờ giới hạn của bản hiện tại. Bản QP giữ thêm solver state và warm start | `pp_lcc_plan` do từng bản cung cấp |
 | LKA/ELK | Request đã chốt, phase, corridor, profile can thiệp và path đã phát của instance | `pp_choose_intervention`, `pp_intervention_begin`, `pp_intervention_sample` |
 | Output | Stamp, counter và các trường ABI của từng output | `pp_publish_trajectory` và hàm publish của planner |
@@ -98,7 +98,6 @@ Tổng xấu nhất từ camera tới bánh xe (dòng 1 đến 8, chưa kể dò
 | Yaw bias của bộ ước lượng | Input, chuẩn bị trạng thái ngang | Bù hướng chuyển động và yaw rate |
 | Geometry track, width memory, state và hiệp phương sai | Liên kết vạch và ước lượng đường tương ứng | Dự báo, so phép đo và xử lý mất vạch |
 | Path đã công bố của chính instance | Chọn nguồn, stitching, corridor | COAST, continuity và xác nhận kết thúc can thiệp |
-| Cờ giới hạn của path LCC đã chấp nhận | Mục tiêu ngang | Điều chỉnh phần dự trữ vào cua |
 | LongitudinalPlan từ khối dọc | LCC và LKA/ELK, qua ABI | Lấy profile tốc độ. LCC dùng thêm ID xe dẫn để xác nhận FOLLOW |
 
 Mỗi instance tự đưa path của chu kỳ trước về `t0`. Kết quả chấp nhận candidate cập nhật path đã phát của instance. LateralLimits đi qua khối dọc trước khi LongitudinalPlan mới được dùng ở tick kế tiếp.
@@ -491,3 +490,4 @@ T = 2 s vượt jerk 5 m/s³; T = 4 s đưa xe ra gần vạch hơn (còn 0,10�
 | 1.20 | 2026-12-01 | Chống c2 sai ở xa bằng ước lượng chung đường (PP-ADR-022) |
 | 1.21 | 2026-12-03 | Đặc tả quyền sở hữu state, reference line, hai phiên bản build và calibration. |
 | 1.22 | 2026-12-03 | Mục 3 và 9.1: Quintic và QP là hai planner tách biệt, không mã dùng chung (PP-ADR-023) |
+| 1.23 | 2026-12-04 | Bỏ đọc lại cờ giới hạn LCC tại khối mục tiêu ngang (PP-PR-140). |

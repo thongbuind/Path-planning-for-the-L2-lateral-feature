@@ -222,28 +222,25 @@ static void test_lateral_target_transitions(void)
     pp_ref_sample_cubic(&source.ref);
     pp_road_estimate_t road = {.ref = source.ref};
     pp_lateral_target_t out;
-    pp_lateral_target(&state, &in, &road, &source, false, &VEHICLE, &pp_calibration, &out);
+    pp_lateral_target(&state, &in, &road, &source, &VEHICLE, &pp_calibration, &out);
     PP_CHECK(out.hold && out.force_start && out.recentering);
     PP_CHECK_NEAR(out.d_target, -0.4, 1e-3);
 
     requests.driver_override = false;
     in.v = 23.0;
-    pp_lateral_target(&state, &in, &road, &source, true, &VEHICLE, &pp_calibration, &out);
+    pp_lateral_target(&state, &in, &road, &source, &VEHICLE, &pp_calibration, &out);
     PP_CHECK(!out.hold && out.force_start && out.recentering);
-    PP_CHECK_NEAR(out.reserve_speed, 25.0, 1e-12);
     pp_lateral_target_limits(&source, &out);
     PP_CHECK(out.ay_need > PP_AYSMAX && out.curve.v_max < in.v);
     PP_CHECK(out.support[0] > 0.0);
 
-    plan.target_id = 0U;
-    pp_lateral_target(&state, &in, &road, &source, false, &VEHICLE, &pp_calibration, &out);
-    PP_CHECK(!out.force_start && out.reserve_speed == 0.0);
-    PP_CHECK(state.unimpeded_speed < 25.0 && state.unimpeded_speed > in.v);
+    pp_lateral_target(&state, &in, &road, &source, &VEHICLE, &pp_calibration, &out);
+    PP_CHECK(!out.force_start);
     requests.requests[PP_FUNCTION_ELK].state = PP_REQUEST_STATE_REQUEST;
-    pp_lateral_target(&state, &in, &road, &source, false, &VEHICLE, &pp_calibration, &out);
+    pp_lateral_target(&state, &in, &road, &source, &VEHICLE, &pp_calibration, &out);
     PP_CHECK(out.hold && out.force_start);
     in.forward = false;
-    pp_lateral_target(&state, &in, &road, &source, false, &VEHICLE, &pp_calibration, &out);
+    pp_lateral_target(&state, &in, &road, &source, &VEHICLE, &pp_calibration, &out);
     PP_CHECK(!state.driving && !state.held && !out.hold);
 }
 
@@ -329,7 +326,58 @@ static void lead_and_plan(pp_lcc_inputs_t *in, uint8_t cycle, uint32_t id)
     }
 }
 
-static void test_follow_to_coast(void *lcc)
+static void stopped_ego_motion(void *context, const pp_ego_motion_request_t *req,
+                                pp_ego_motion_response_t *out)
+{
+    (void)context;
+    (void)req;
+    *out = (pp_ego_motion_response_t){.valid = true};
+}
+
+/* Hợp đồng: Direction xác định standstill, kể cả khi tốc độ CAN khác 0. */
+static void test_standstill(void *lcc)
+{
+    pp_lcc_outputs_t out;
+    pp_lcc_inputs_t in = lcc_input(0U, 0.25F, true);
+    pp_lcc_step(lcc, &in, stopped_ego_motion, NULL, &out);
+    PP_CHECK(out.lcc_status.path_valid);
+    const double shift = (double)PP_PLANNER_PERIOD_US / PP_US_PER_S / PP_GRID_STEP_S;
+    const double expected_kappa = ((1.0 - shift) * out.trajectory.points[0].curvature)
+                                  + (shift * out.trajectory.points[1].curvature);
+    in = lcc_input(1U, 0.3F, true);
+    in.speed.message.speed_mps = 0.01F / 3.6F;
+    in.speed.message.direction = PP_DIRECTION_STANDSTILL;
+    pp_lcc_step(lcc, &in, stopped_ego_motion, NULL, &out);
+    PP_CHECK(out.lcc_status.path_valid && out.lcc_status.lcc_mode == PP_LCC_MODE_LANE);
+    PP_CHECK_NEAR(out.trajectory.points[0].curvature, expected_kappa, 0.0003);
+    for (size_t k = 0U; k < PP_TRAJECTORY_POINTS; ++k) {
+        const pp_trajectory_point_t *point = &out.trajectory.points[k];
+        PP_CHECK(point->pose.x == 0.0F && point->pose.y == 0.0F && point->pose.yaw == 0.0F);
+        PP_CHECK(point->longitudinal_velocity_mps == 0.0F && point->lateral_velocity_mps == 0.0F);
+    }
+    in = lcc_input(2U, 0.3F, true);
+    in.speed.message.direction = PP_DIRECTION_STANDSTILL;
+    in.speed.message.speed_mps = 0.01F / 3.6F;
+    lead_and_plan(&in, 2U, 0U);
+    for (size_t k = 0U; k < PP_LONGITUDINAL_PLAN_POINTS; ++k) {
+        in.longitudinal_plan.message.points[k].v = 0.1F * (float)k;
+        in.longitudinal_plan.message.points[k].a = 1.0F;
+    }
+    pp_lcc_step(lcc, &in, stopped_ego_motion, NULL, &out);
+    PP_CHECK(out.lcc_status.path_valid && out.lcc_status.lcc_mode == PP_LCC_MODE_LANE);
+    PP_CHECK_NEAR(out.trajectory.points[0].longitudinal_velocity_mps, 0.0, 1e-6);
+    PP_CHECK(out.trajectory.points[PP_TRAJECTORY_POINTS - 1U].pose.x > 0.0F);
+
+    in = lcc_input(3U, 0.0F, true);
+    pp_lcc_step(lcc, &in, stopped_ego_motion, NULL, &out);
+    PP_CHECK(out.lcc_status.path_valid && out.lcc_status.lcc_mode == PP_LCC_MODE_LANE);
+    in = lcc_input(4U, 0.0F, true);
+    in.speed.message.direction = PP_DIRECTION_REVERSE;
+    pp_lcc_step(lcc, &in, stopped_ego_motion, NULL, &out);
+    PP_CHECK(!out.lcc_status.path_valid && out.lcc_status.lcc_mode == PP_LCC_MODE_NONE);
+}
+
+static void test_follow_to_coast(void *lcc, bool lost_target)
 {
     pp_lcc_outputs_t out;
     for (uint8_t cycle = 0U; cycle < 40U; ++cycle) {
@@ -344,7 +392,10 @@ static void test_follow_to_coast(void *lcc)
     PP_CHECK(out.trajectory.header.valid && out.lcc_status.lcc_mode == PP_LCC_MODE_FOLLOW);
 
     in = lcc_input(41U, 0.0F, false);
-    lead_and_plan(&in, 41U, 8U);
+    lead_and_plan(&in, 41U, lost_target ? 7U : 8U);
+    if (lost_target) {
+        in.lead_target.message.header.valid = false;
+    }
     pp_lcc_step(lcc, &in, ego_motion, NULL, &out);
     PP_CHECK(out.trajectory.header.valid && out.lcc_status.lcc_mode == PP_LCC_MODE_COAST);
     PP_CHECK_NEAR(out.lcc_status.follow_distance, 0.0, 1e-6);
@@ -584,7 +635,11 @@ int main(void)
         PP_CHECK(pp_lkaelk_init(lka, pp_lkaelk_state_size(), &VEHICLE) == PP_INIT_RESULT_OK);
         test_ambiguity(lcc, lka);
         PP_CHECK(pp_lcc_init(lcc, pp_lcc_state_size(), &VEHICLE) == PP_INIT_RESULT_OK);
-        test_follow_to_coast(lcc);
+        test_follow_to_coast(lcc, false);
+        PP_CHECK(pp_lcc_init(lcc, pp_lcc_state_size(), &VEHICLE) == PP_INIT_RESULT_OK);
+        test_follow_to_coast(lcc, true);
+        PP_CHECK(pp_lcc_init(lcc, pp_lcc_state_size(), &VEHICLE) == PP_INIT_RESULT_OK);
+        test_standstill(lcc);
         PP_CHECK(pp_lcc_init(lcc, pp_lcc_state_size(), &VEHICLE) == PP_INIT_RESULT_OK);
         test_dual_jump_coasts(lcc);
         PP_CHECK(pp_lcc_init(lcc, pp_lcc_state_size(), &VEHICLE) == PP_INIT_RESULT_OK);

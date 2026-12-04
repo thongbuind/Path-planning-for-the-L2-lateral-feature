@@ -57,12 +57,23 @@ static bool accept_path(const pp_lcc_cycle_t *cycle, const pp_source_t *source,
     const pp_old_path_t *blend = coasting && !target->force_start ? NULL : old;
     *result = pp_constrain_path(path->points, &path->samples, blend, limits,
                             &cfg->vehicle, cfg->cal,
-                            x_limit, coasting ? 0.0 : target->reserve_speed, target->support);
+                            x_limit, target->support);
     /* Ưu tiên biên vật lý khi phép chiếu khả thi và continuity xung đột. */
     return physical_limits(path, limits, &cfg->vehicle)
            && within_handover_limit(target, source, path)
            && (old == NULL || pp_stitch_within(old, x_limit, path->points))
            && pp_source_accept_follow(cycle->source_state, source, path->points, cfg->cal, &cfg->vehicle);
+}
+
+static bool generate_candidate(pp_qp_generator_t *generator, const pp_lcc_cycle_t *cycle,
+                               const pp_source_t *source, const pp_lateral_target_t *target,
+                               const pp_function_limits_t *limits, pp_lcc_path_t *path)
+{
+    if (target->stationary) {
+        pp_lcc_stationary_path(cycle->old, target, cycle->config->vehicle.wheelbase, path);
+        return true;
+    }
+    return pp_qp_candidate(generator, cycle, source, target, limits, path) != PP_QP_NUMERIC_FAILURE;
 }
 
 static bool plan_coast(pp_qp_generator_t *generator, const pp_lcc_cycle_t *cycle,
@@ -71,6 +82,10 @@ static bool plan_coast(pp_qp_generator_t *generator, const pp_lcc_cycle_t *cycle
 {
     if (!source->ref.valid) {
         return false;
+    }
+    if (target->stationary) {
+        pp_lcc_stationary_path(cycle->old, target, cycle->config->vehicle.wheelbase, path);
+        return true;
     }
     if (!target->force_start) {
         if (!cycle->old->valid) {
@@ -108,14 +123,13 @@ void pp_lcc_plan(pp_lcc_path_state_t *state, const pp_lcc_cycle_t *cycle,
     bool accept_trial = false;
     pp_constraint_result_t result = PP_PATH_UNCHANGED;
     if (source->ref.valid && source->mode != PP_LCC_MODE_COAST) {
-        const pp_qp_status_t status = pp_qp_candidate(&state->generator, cycle, source, target, &limits, path);
-        accept_trial = status != PP_QP_NUMERIC_FAILURE
-                       && accept_path(cycle, source, target, &limits, path, &result);
-        if (!accept_trial && source->mode == PP_LCC_MODE_FOLLOW) {
+        path->valid = generate_candidate(&state->generator, cycle, source, target, &limits, path)
+                      && accept_path(cycle, source, target, &limits, path, &result);
+        accept_trial = path->valid && !target->stationary;
+        if (!path->valid && source->mode == PP_LCC_MODE_FOLLOW) {
             pp_source_fallback(source);
         }
     }
-    path->valid = accept_trial;
     if (source->mode == PP_LCC_MODE_COAST) {
         path->valid = plan_coast(&state->generator, cycle, source, target, &limits, path)
                       && accept_path(cycle, source, target, &limits, path, &result);

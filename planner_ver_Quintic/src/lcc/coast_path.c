@@ -2,6 +2,25 @@
 
 #include <math.h>
 
+#include "output.h"
+
+void pp_lcc_stationary_path(const pp_old_path_t *old, const pp_lateral_target_t *target,
+                            double wheelbase, pp_lcc_path_t *path)
+{
+    if (old->valid) {
+        /* Reuse the steering profile already in effect to avoid a step at standstill. */
+        pp_lcc_coast_path(old, target, wheelbase, path);
+    } else {
+        pp_output_empty_points(path->points);
+    }
+    for (size_t k = 0U; k < PP_TRAJECTORY_POINTS; ++k) {
+        path->points[k].pose = (pp_pose2d_t){0};
+        path->points[k].lateral_velocity_mps = 0.0F;
+        path->points[k].acceleration_mps2 = (float)target->speed.a[k];
+    }
+    path->valid = true;
+}
+
 void pp_lcc_coast_path(const pp_old_path_t *old, const pp_lateral_target_t *target,
                         double wheelbase, pp_lcc_path_t *out)
 {

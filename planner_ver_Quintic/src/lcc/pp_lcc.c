@@ -85,7 +85,7 @@ static void cycle(pp_lcc_state_t *s, const pp_common_inputs_t *common, pp_ego_mo
     pp_road_step(&s->road, &in, &association, cal, &road);
     pp_previous_at_t0(&s->path.continuity.previous, &in, road.bias, &old);
     pp_source_choose(&s->source, &in, &association, &road, &old, cal, vehicle, &source);
-    pp_lateral_target(&s->target, &in, &road, &source, s->path.continuity.limit.reached,
+    pp_lateral_target(&s->target, &in, &road, &source,
                       vehicle, cal, &target);
     const pp_lcc_cycle_t cycle_inputs = {
         .source_state = &s->source, .in = &in, .old = &old, .config = &s->core,
@@ -111,7 +111,7 @@ void pp_lcc_step(void *state, const pp_lcc_inputs_t *inputs, pp_ego_motion_fn eg
     }
     if (s->core.initialized) {
         const pp_common_inputs_t common = {
-            .t0_us = inputs->t0_us, .lane_model = &inputs->lane_model,
+            .t0_us = inputs->t0_us, .lane_model = &inputs->lane_model, .allow_standstill = true,
             .object_list = &inputs->object_list, .lead_target = &inputs->lead_target,
             .imu = &inputs->imu, .steering = &inputs->steering, .speed = &inputs->speed,
             .vehicle_state = &inputs->vehicle_state, .function_requests = &inputs->function_requests,

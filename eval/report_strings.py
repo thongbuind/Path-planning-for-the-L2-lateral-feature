@@ -93,6 +93,8 @@ _ENGLISH = {
     "CHỈ ĐO HIỆU NĂNG": "PERFORMANCE ONLY",
     "KHÔNG ĐẠT": "FAIL",
     "KHÔNG ĐẠT QUY ĐỊNH": "REGULATORY FAILURE",
+    "KHÔNG KẾT LUẬN ĐƯỢC": "INCONCLUSIVE",
+    "có lỗi bên chấm hoặc thiếu lượt chạy": "evaluator errors or missing runs",
     "ĐẠT": "PASS",
     "Ghép lỗi": "Combined faults",
     "Chi tiết": "Details",

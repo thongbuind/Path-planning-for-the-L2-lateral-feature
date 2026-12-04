@@ -195,6 +195,13 @@ static bool near_ambiguity(const pp_association_t *a, const pp_calibration_t *ca
     return a->ambiguous && (a->split_x < (double)cal->ambiguous_view_min);
 }
 
+static bool hold_reference(const pp_intervention_option_t *option, const pp_association_t *a,
+                           bool predicted, double front, const pp_calibration_t *cal)
+{
+    return predicted || option->ref->inferred || near_ambiguity(a, cal)
+        || (a->event != PP_LANE_EVENT_NONE && option->side == a->event_side && a->split_x <= front);
+}
+
 static void update_option(pp_intervention_state_t *state, pp_intervention_option_t *option,
                            const pp_input_frame_t *in, const pp_association_t *a, bool predicted,
                            const pp_vehicle_config_t *vehicle, const pp_calibration_t *cal)
@@ -202,12 +209,13 @@ static void update_option(pp_intervention_state_t *state, pp_intervention_option
     if (!option->active) {
         return;
     }
-    pp_reference_line_t unavailable = {0};
-    const bool hold = predicted || option->ref->inferred || near_ambiguity(a, cal)
-        || (a->event != PP_LANE_EVENT_NONE && option->side == a->event_side
-            && a->split_x <= (double)vehicle->wheelbase);
+    const pp_reference_line_t unavailable = {0};
+    const double front = (double)vehicle->wheelbase;
+    const bool hold = hold_reference(option, a, predicted, front, cal);
+    const size_t side = option->side == PP_SIDE_LEFT ? 0U : 1U;
+    const bool opposite_observed = option->edge && pp_associated_at(opposite_edge_boundary(a, side, front), front);
     option->corridor = pp_corridor_update(&state->corridor, hold ? &unavailable : option->ref,
-        in->moved ? &in->since_last : NULL, false, option->side, vehicle->wheelbase, cal, in->dt);
+        in->moved ? &in->since_last : NULL, option->side, front, opposite_observed, cal, in->dt);
 }
 
 static bool can_finish(const pp_intervention_option_t *option, const pp_input_frame_t *in,
@@ -307,8 +315,7 @@ static void choose_available(pp_intervention_state_t *state, const pp_input_fram
     out->request = state->selection.intervention[index];
     out->tlc = (double)req->requests[index + 1U].tlc;
     out->ref = out->selection.starting
-        ? pp_corridor_update(&state->corridor, selected->ref, NULL, true, selected->side,
-                              vehicle->wheelbase, cal, in->dt)
+        ? pp_corridor_begin(&state->corridor, selected->ref)
         : selected->corridor;
 }
 

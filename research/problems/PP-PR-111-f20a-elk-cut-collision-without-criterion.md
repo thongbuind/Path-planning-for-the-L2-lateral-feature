@@ -34,3 +34,7 @@ Chưa làm. Đề xuất cho lead: (1) quyết định có cần requirement ho�
 | Run ID | Kết quả |
 |---|---|
 | [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | 4 va chạm không có tiêu chí; 085 trượt 1 lượt |
+
+## Cập nhật 2026-12-04
+
+[Hồi quy Quintic](../runs/20261203-2357-suite-regression-41ec63f/report.md) và [hồi quy QP](../runs/20261204-0029-suite-regression-41ec63f/report.md) ghi hai lượt F20a va chạm qua SIM-VEHICLE-CONTACT. Cả hai mất đúng một chu kỳ path, rồi ELK vẫn bị khóa do REQUEST cũ còn giữ. Stand-in ADAS nay rút yêu cầu khi InterventionStatus báo path invalid. Lúc path hồi phục, các điều kiện kích hoạt được xét lại trước khi phát yêu cầu mới. Planner vẫn áp PP-SWR-043, 045 và 143. Chờ hồi quy chính thức trên các ca F20 ghép.

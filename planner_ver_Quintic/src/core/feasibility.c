@@ -84,7 +84,7 @@ bool pp_feasibility_limit(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
                           const pp_ref_samples_t *ref, const pp_function_limits_t *limits,
                           const pp_vehicle_config_t *vehicle)
 {
-    return pp_feasibility_limit_candidate(points, ref, limits, vehicle, 0.0, NULL);
+    return pp_feasibility_limit_candidate(points, ref, limits, vehicle, NULL);
 }
 
 typedef struct {
@@ -151,8 +151,7 @@ static void reachable_from_previous(const pp_feasible_band_t *band, size_t k, do
 
 static double preferred_curvature(const pp_trajectory_point_t *point, double ref_kappa,
                                    bool observed, const pp_function_limits_t *limits,
-                                   const pp_feasible_band_t *band, size_t k,
-                                   double cruise_speed, const double *support)
+                                   const pp_feasible_band_t *band, size_t k, const double *support)
 {
     const double wanted = (double)point->curvature;
     const double actual_v = (double)point->longitudinal_velocity_mps;
@@ -164,14 +163,12 @@ static double preferred_curvature(const pp_trajectory_point_t *point, double ref
     if (support != NULL) {
         apply_support_floor(support[k], v, &lo, &hi);
     }
-    const double reserve = k > 0U && cruise_speed > v
-        ? PP_LIMIT_SCALE * limits->ay_max / (cruise_speed * cruise_speed) : INFINITY;
-    return pp_clamp(pp_clamp(wanted, -reserve, reserve), lo, hi);
+    return pp_clamp(wanted, lo, hi);
 }
 
 bool pp_feasibility_limit_candidate(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
                           const pp_ref_samples_t *ref, const pp_function_limits_t *limits,
-                          const pp_vehicle_config_t *vehicle, double cruise_speed,
+                          const pp_vehicle_config_t *vehicle,
                           const double support[PP_TRAJECTORY_POINTS])
 {
     const double dt = PP_GRID_STEP_S;
@@ -188,7 +185,7 @@ bool pp_feasibility_limit_candidate(pp_trajectory_point_t points[PP_TRAJECTORY_P
             reachable_from_previous(&band, k, kappa[k - 1U], &lo, &hi);
         }
         const double wanted = preferred_curvature(&points[k], ref->kappa[k], ref->in_view[k],
-                                                   limits, &band, k, cruise_speed, support);
+                                                   limits, &band, k, support);
         kappa[k] = pp_clamp(wanted, lo, hi);
         if (fabs(kappa[k] - (double)points[k].curvature) > PP_CHANGED_KAPPA) {
             first_changed = (first_changed == PP_TRAJECTORY_POINTS) ? k : first_changed;

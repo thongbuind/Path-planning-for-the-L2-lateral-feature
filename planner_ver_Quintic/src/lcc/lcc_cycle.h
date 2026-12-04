@@ -20,6 +20,9 @@ typedef struct {
     uint64_t previous_stamp_us;
 } pp_lcc_cycle_t;
 
+void pp_lcc_stationary_path(const pp_old_path_t *old, const pp_lateral_target_t *target,
+                            double wheelbase, pp_lcc_path_t *path);
+
 void pp_lcc_coast_path(const pp_old_path_t *old, const pp_lateral_target_t *target,
                         double wheelbase, pp_lcc_path_t *out);
 

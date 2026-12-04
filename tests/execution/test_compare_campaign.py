@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from eval import conclusion
 from workbench import campaign, compare, evidence
 from workbench import server as W
 
@@ -199,6 +200,16 @@ def test_a_suite_comparison_classifies_every_requirement(suites):
     assert by_req["PP-SWR-030"]["new"] == 1 and by_req["PP-SWR-051"]["fixed"] == 1
     assert {f["id"] for f in out["by_family"]} == {"S1-a", "S1-b", "S4-a"}
     assert next(r for r in out["changes"] if r["kind"] == "new")["key"] == "S1-b-VP-0-bb|1"
+
+
+def test_suite_verdict_status_reaches_both_workbench_views(suites):
+    _suite(suites, "passed", [_rec("S1-a-VP-0-aa")], verdict=conclusion.NO_BLOCKER)
+    _suite(suites, "incomplete", [_rec("S1-a-VP-0-aa")], verdict=conclusion.INCONCLUSIVE)
+    assert evidence.suite("passed")["verdict_passed"] is True
+    assert evidence.suite("incomplete")["verdict_passed"] is False
+    result = compare.compare(compare.load_suite("passed"), compare.load_suite("incomplete"))
+    assert result["base"]["verdict_passed"] is True
+    assert result["cand"]["verdict_passed"] is False
 
 
 def test_the_environments_are_listed_before_the_result(suites):

@@ -63,26 +63,38 @@ static void test_corridor_hazard_edge(void)
     const double dt = 0.025;
     const pp_motion_t motion = {.dx = 0.25};
     pp_reference_line_t live = {.valid = true, .width = 3.5, .view_end = 60.0};
-    const pp_reference_line_t *ref = pp_corridor_update(&corridor, &live, NULL, true, PP_SIDE_LEFT, 3.0, &cal, dt);
+    const pp_reference_line_t *ref = pp_corridor_begin(&corridor, &live);
     PP_CHECK(ref->valid && ref->width == live.width);
     live.valid = false;
-    ref = pp_corridor_update(&corridor, &live, &motion, false, PP_SIDE_LEFT, 3.0, &cal, dt);
+    ref = pp_corridor_update(&corridor, &live, &motion, PP_SIDE_LEFT, 3.0, false, &cal, dt);
     PP_CHECK(ref->coasting && ref->valid && ref->view_end < live.view_end);
     live.valid = true;
     live.width = 4.5;
     live.centre.c[0] = 0.5;
-    ref = pp_corridor_update(&corridor, &live, &motion, false, PP_SIDE_LEFT, 3.0, &cal, dt);
+    ref = pp_corridor_update(&corridor, &live, &motion, PP_SIDE_LEFT, 3.0, false, &cal, dt);
     PP_CHECK(corridor.pending && ref->width == 3.5);
     for (size_t i = 0U; i < 6U; ++i) {
-        ref = pp_corridor_update(&corridor, &live, &motion, false, PP_SIDE_LEFT, 3.0, &cal, dt);
+        ref = pp_corridor_update(&corridor, &live, &motion, PP_SIDE_LEFT, 3.0, false, &cal, dt);
     }
     PP_CHECK(ref->width > 3.5 && ref->width < live.width);
     PP_CHECK_NEAR(ref->centre.c[0] - 0.5 * ref->width, -1.75, 1e-8);
     live.centre.c[0] = -1.0;
     for (size_t i = 0U; i < 8U; ++i) {
-        ref = pp_corridor_update(&corridor, &live, &motion, false, PP_SIDE_LEFT, 3.0, &cal, dt);
+        ref = pp_corridor_update(&corridor, &live, &motion, PP_SIDE_LEFT, 3.0, false, &cal, dt);
     }
     PP_CHECK(ref->centre.c[0] < 0.0 && !corridor.pending);
+
+    live.centre.c[0] = 0.0;
+    live.width = 3.5;
+    ref = pp_corridor_begin(&corridor, &live);
+    const double width = ref->width;
+    live.width = 4.5;
+    live.centre.c[0] = 0.5;
+    for (size_t i = 0U; i < 8U; ++i) {
+        ref = pp_corridor_update(&corridor, &live, &motion, PP_SIDE_LEFT, 3.0, true, &cal, dt);
+    }
+    PP_CHECK(ref->width == width && !corridor.pending);
+    PP_CHECK_NEAR(ref->centre.c[0], 0.0, 1e-8);
 }
 
 static void test_intervention_return(void)

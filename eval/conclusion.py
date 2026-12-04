@@ -5,6 +5,7 @@ from eval import credibility, severity
 BLOCKED = "Không đạt"
 NOT_APPROVED = "Không đạt quy định"
 NO_BLOCKER = "Đạt trong phạm vi đã thử"
+INCONCLUSIVE = "Không kết luận được"
 LEVELS = (severity.BLOCKER, severity.MAJOR, severity.MINOR)
 
 
@@ -79,7 +80,15 @@ def b0_failures(b0: dict) -> list[dict]:
             for c in b0["checks"] if c["status"] == "fail" and c["level"] in ("C1", "C2")]
 
 
-def conclude(runs: list[dict], b0: dict | None = None) -> dict:
+def verdict_for(levels: set[str], *, incomplete: bool) -> str:
+    if severity.BLOCKER in levels:
+        return BLOCKED
+    if severity.MAJOR in levels:
+        return NOT_APPROVED
+    return INCONCLUSIVE if incomplete else NO_BLOCKER
+
+
+def conclude(runs: list[dict], b0: dict | None = None, *, planned_runs: int | None = None) -> dict:
     failures = b0_failures(b0) if b0 else []
     outside, not_judged, system = [], [], []
     for run in runs:
@@ -88,15 +97,17 @@ def conclude(runs: list[dict], b0: dict | None = None) -> dict:
         failures += i
         outside += o
         not_judged += [{"case": run.get("case"), "seed": run.get("seed"), "text": t} for t in n]
-    levels = {f["level"] for f in failures}
-    verdict = (BLOCKED if severity.BLOCKER in levels else NOT_APPROVED if severity.MAJOR in levels
-               else NO_BLOCKER)
+    errors = sum(bool(r.get("error")) for r in runs)
+    missing = max(0, planned_runs - len(runs)) if planned_runs is not None else 0
+    incomplete = bool(errors or missing or (not runs and (planned_runs is not None or b0 is None)))
+    verdict = verdict_for({f["level"] for f in failures}, incomplete=incomplete)
     order = {lv: i for i, lv in enumerate(LEVELS)}
     failures.sort(key=lambda f: (order[f["level"]], f["requirement"], str(f["case"]), f["seed"] or 0))
     return {"verdict": verdict,
             "integrable": None if b0 is None else bool(b0["integrable"]),
             "b0_blocked": bool(b0 and b0["blocked"]),
             "runs": len(runs),
+            "errors": errors, "missing_runs": missing,
             "counts": {lv: sum(f["level"] == lv for f in failures) for lv in LEVELS},
             "over_sight_runs": sum(_over_sight(r) > 0 for r in runs),
             "failures": failures, "out_of_scope": outside, "not_judged": not_judged,
@@ -123,6 +134,8 @@ def markdown(c: dict, planner: str = "", simulator: str | None = None) -> list[s
               + (f"; {len(c['not_judged'])} ca không được chấm" if c["not_judged"] else ""),
               "- Kết luận chỉ đúng trong phạm vi đã thử, không phải bằng chứng an toàn "
               "(Software Qualification Test Specification 3)."]
+    if c.get("errors") or c.get("missing_runs"):
+        lines.append(f"- Lỗi bên chấm: {c['errors']} lần chạy. Chưa chạy: {c['missing_runs']} lần.")
     if c.get("system_failures"):
         lines.append(f"- Trượt cấp hệ thống: {len(c['system_failures'])} lỗi ở "
                      f"{c['system_failed_runs']} lần chạy; không tính vào kết luận của planner.")

@@ -14,30 +14,9 @@ static void update_hold(pp_lateral_target_state_t *state, const pp_function_requ
         state->intervention_last = req->requests[PP_FUNCTION_LKA].state == PP_REQUEST_STATE_REQUEST
                                    || req->requests[PP_FUNCTION_ELK].state == PP_REQUEST_STATE_REQUEST;
     }
-    out->hold = state->override_last || state->intervention_last;
+    out->hold = out->stationary || state->override_last || state->intervention_last;
     out->force_start = out->hold || state->held;
     state->held = out->hold;
-}
-
-static void update_reserve(pp_lateral_target_state_t *state, const pp_input_frame_t *in,
-                           const pp_calibration_t *cal, bool assist, bool limited,
-                           pp_lateral_target_t *out)
-{
-    const pp_longitudinal_plan_t *plan = in->usable.longitudinal_plan;
-    if (plan == NULL) {
-        state->unimpeded_speed = 0.0;
-    } else if (state->unimpeded_speed <= in->v) {
-        state->unimpeded_speed = in->v;
-    } else if (plan->target_id == 0U) {
-        state->unimpeded_speed += in->dt / (in->dt + (double)cal->tau_mem)
-                                  * (in->v - state->unimpeded_speed);
-    }
-    if (assist) {
-        out->reserve_speed = plan != NULL && plan->target_id != 0U ? state->unimpeded_speed : 0.0;
-        if (limited) {
-            out->reserve_speed = fmax(out->reserve_speed, out->speed.v[0]);
-        }
-    }
 }
 
 static void ramp_support_backward(double support[PP_TRAJECTORY_POINTS])
@@ -107,7 +86,7 @@ static void update_offset(pp_lateral_target_state_t *state, const pp_input_frame
 }
 
 void pp_lateral_target(pp_lateral_target_state_t *state, const pp_input_frame_t *in,
-                       const pp_road_estimate_t *road, const pp_source_t *source, bool limited,
+                       const pp_road_estimate_t *road, const pp_source_t *source,
                        const pp_vehicle_config_t *vehicle, const pp_calibration_t *cal,
                        pp_lateral_target_t *out)
 {
@@ -116,10 +95,10 @@ void pp_lateral_target(pp_lateral_target_state_t *state, const pp_input_frame_t 
         (void)memset(state, 0, sizeof(*state));
         return;
     }
-    update_hold(state, in->usable.function_requests, out);
     pp_speed_profile(in->usable.longitudinal_plan, in->t0_us, in->v, &out->speed);
+    out->stationary = in->standstill && (out->speed.s[PP_TRAJECTORY_POINTS - 1U] <= 0.0);
+    update_hold(state, in->usable.function_requests, out);
     const bool assist = source->requested && !out->hold && source->mode == PP_LCC_MODE_LANE;
-    update_reserve(state, in, cal, assist, limited, out);
     if (source->ref.valid) {
         update_offset(state, in, source, vehicle, cal, out);
     }

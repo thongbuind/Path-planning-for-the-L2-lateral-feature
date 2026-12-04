@@ -6,8 +6,9 @@ import json
 from pathlib import Path
 from shlex import join
 import sys
+from typing import NamedTuple
 
-from eval import aspects, conclusion, credibility, conformance, isolation, labels, loader, matrix, openx, planner_choice, provenance, report, run_artifacts
+from eval import aspects, calibration, conclusion, credibility, conformance, isolation, labels, loader, matrix, openx, planner_choice, provenance, report, run_artifacts
 
 RUN_TIMEOUT_S = 1800
 
@@ -55,7 +56,22 @@ def rerun_command(path, seed, planner) -> str:
     return join(command)
 
 
-def execute_case(case, directory, seed, planner, mcap_dir=None, mcap='failed'):
+class ScoringCalibration(NamedTuple):
+    version: str | None
+    parameters: dict[str, float] | None
+    error: str | None
+
+
+def scoring_calibration(libraries, only):
+    versions = [lib["pp_version"] for lib in libraries if only is None or lib["family"] == only]
+    version = " | ".join(versions) if versions and all(versions) else None
+    try:
+        return ScoringCalibration(version, calibration.for_version(version), None)
+    except Exception as exc:
+        return ScoringCalibration(version, None, f"{type(exc).__name__}: {exc}")
+
+
+def execute_case(case, directory, seed, planner, mcap_dir=None, mcap='failed', scoring=None):
     from eval import case as resolved, checksum, metrics
     from sim.harness import Harness
     from sim.logging import run_log
@@ -65,7 +81,9 @@ def execute_case(case, directory, seed, planner, mcap_dir=None, mcap='failed'):
         planner = replace(planner, only=case['planner_only'])
     log = Harness(scenario, planner, seed).run()
     identity = {'case_hash': resolved.case_hash(scenario), 'behavior_checksum': checksum.behavior_checksum(log)}
-    result = metrics.evaluate(log)
+    if scoring is not None and log.planner_version != scoring.version:
+        raise ValueError("planner version changed since resolving the suite calibration")
+    result = metrics.evaluate(log, None if scoring is None else scoring.parameters)
     from eval import differential
     result.criteria.extend(differential.criteria(scenario, log, planner, seed))
     family = case['family']
@@ -92,9 +110,11 @@ def execute_case(case, directory, seed, planner, mcap_dir=None, mcap='failed'):
     return record
 
 
-def run_safely(case, directory, run, planner, mcap_dir=None, mcap='failed'):
+def run_safely(case, directory, run, planner, mcap_dir=None, mcap='failed', scoring=None):
+    if scoring is not None and scoring.error is not None:
+        return {**run, 'error': scoring.error}
     try:
-        return execute_case(case, directory, run['seed'], planner, mcap_dir, mcap)
+        return execute_case(case, directory, run['seed'], planner, mcap_dir, mcap, scoring)
     except Exception as exc:
         return {**run, 'error': f'{type(exc).__name__}: {exc}'}
 
@@ -120,19 +140,22 @@ def case_aspects(case, directory):
     return aspects.members(case['family'], case['anchor'], case.get('methods', []), labels.of(scenario))
 
 
-def aspect_table(records, b0):
+def aspect_table(records, b0, *, missing_runs=0):
     lines = ['', '## Bộ theo khía cạnh', '', '| Bộ | Khía cạnh | Lần chạy | Kết luận | BLOCKER | MAJOR | MINOR |',
              '|---|---|---|---|---|---|---|']
     if b0 is not None:
         verdict = conclusion.BLOCKED if b0['blocked'] else 'Đạt C1, C2' + ('; Tích hợp được' if b0['integrable'] else '')
         lines.append(f'| B0 | Conformance | — | {verdict} | — | — | — |')
+    # Không quy được lỗi tải ca về một aspect khi lượt chạy chưa có nhãn.
+    incomplete = missing_runs or any(r.get('error') and not r.get('aspects') for r in records)
     for aspect, rule in aspects.definitions().items():
         subset = [r for r in records if aspect in r.get('aspects', [])]
-        if not subset:
+        if not subset and not incomplete:
             lines.append(f"| {aspect} | {rule['title']} | 0 | không có ca | — | — | — |")
             continue
         c = conclusion.conclude(subset)
-        lines.append(f"| {aspect} | {rule['title']} | {len(subset)} | {c['verdict']} | {c['counts']['BLOCKER']} | "
+        verdict = conclusion.INCONCLUSIVE if incomplete and c['verdict'] == conclusion.NO_BLOCKER else c['verdict']
+        lines.append(f"| {aspect} | {rule['title']} | {len(subset)} | {verdict} | {c['counts']['BLOCKER']} | "
                      f"{c['counts']['MAJOR']} | {c['counts']['MINOR']} |")
     return lines
 
@@ -146,9 +169,9 @@ def tree_change_note(manifest, end_git):
     return [f"- Cảnh báo: trạng thái git đổi trong lúc chạy, lúc bắt đầu {show(start)}, lúc ghi báo cáo {show(end_git)}."]
 
 
-def write_report(out, records, b0, planner_text, extra=(), manifest=None, end_git=None):
-    c = conclusion.conclude(records, b0)
-    extra = aspect_table(records, b0) + list(extra)
+def write_report(out, records, b0, planner_text, extra=(), manifest=None, end_git=None, *, planned_runs=None):
+    c = conclusion.conclude(records, b0, planned_runs=planned_runs)
+    extra = aspect_table(records, b0, missing_runs=c['missing_runs']) + list(extra)
     (out / 'conclusion.json').write_text(json.dumps(c, indent=1, ensure_ascii=False, default=report.jsonable) + '\n',
                                          encoding='utf-8')
     # Dòng simulator lấy từ manifest lúc bắt đầu, không đọc lại git lúc ghi báo cáo.
@@ -220,7 +243,8 @@ def main():
         if b0['blocked'] and args.continue_after_b0:
             print('B0: không đạt C1 hoặc C2; vẫn chạy mọi ca (--continue-after-b0)', flush=True)
         elif b0['blocked']:
-            c = write_report(out, [], b0, planner_text, manifest=manifest, end_git=provenance.git_state())
+            c = write_report(out, [], b0, planner_text, manifest=manifest, end_git=provenance.git_state(),
+                             planned_runs=selected)
             provenance.write({**manifest, 'summary': {'b0_blocked': True, 'verdict': c['verdict']}}, out)
             print('\n'.join(conclusion.markdown(c, planner_text)))
             raise SystemExit(1)
@@ -228,8 +252,12 @@ def main():
               'execution_faults': 0, 'not_judged': 0, 'system_failed': 0}
     result_path = out / 'results.jsonl'
     records = []
+    # Resolve once per planner selection in the parent, before spawning isolated workers.
+    selections = dict.fromkeys(cases[run['case']].get('planner_only') for run in runs)
+    scoring = {only: scoring_calibration(manifest['libraries'], only) for only in selections}
     with result_path.open('w', encoding='utf-8') as stream:
-        tasks = [(cases[run['case']], args.manifest.parent, run, planner, out / 'mcap', args.mcap) for run in runs]
+        tasks = [(cases[run['case']], args.manifest.parent, run, planner, out / 'mcap', args.mcap,
+                  scoring[cases[run['case']].get('planner_only')]) for run in runs]
         for run, result in zip(runs, results(tasks, args.jobs)):
             if 'execution' in result:
                 counts['execution_faults'] += 1
@@ -253,7 +281,7 @@ def main():
     c = write_report(out, records, b0, planner_text,
                      ['', '## Số lần chạy', '', '```json', json.dumps(counts, indent=1), '```']
                      + presentation.suite_sections(records, cases, out),
-                     manifest=manifest, end_git=provenance.git_state())
+                     manifest=manifest, end_git=provenance.git_state(), planned_runs=selected)
     counts['verdict'] = c['verdict']
     summary = out / 'summary.json'
     summary.write_text(json.dumps(counts, indent=2, ensure_ascii=False) + '\n')
@@ -275,7 +303,7 @@ def main():
             raise SystemExit(2) from exc
     print('\n'.join(conclusion.markdown(c, planner_text)[:6]))
     print(json.dumps(counts, ensure_ascii=False))
-    if counts['errors'] or counts['failed']:
+    if counts['errors'] or counts['failed'] or counts['executed'] != len(runs):
         raise SystemExit(1)
 
 

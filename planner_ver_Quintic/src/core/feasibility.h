@@ -47,7 +47,7 @@ bool pp_feasibility_limit(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
 
 bool pp_feasibility_limit_candidate(pp_trajectory_point_t points[PP_TRAJECTORY_POINTS],
                           const pp_ref_samples_t *ref, const pp_function_limits_t *limits,
-                          const pp_vehicle_config_t *vehicle, double cruise_speed,
+                          const pp_vehicle_config_t *vehicle,
                           const double support[PP_TRAJECTORY_POINTS]);
 
 typedef struct {

@@ -5,6 +5,8 @@ import re
 import threading
 from pathlib import Path
 
+from eval import conclusion
+
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "build" / "benchmark"
 GOLDEN = ROOT / "build" / "golden" / "baseline.json"
@@ -78,7 +80,9 @@ def _digest(path: Path) -> dict:
             first[rid] = {k: f.get(k) for k in ("requirement", "case", "profile", "seed", "first_fail_s",
                                                 "value", "limit", "text")}
             first[rid]["sg"] = row["sg"]
-    return {"verdict": c.get("verdict"), "integrable": c.get("integrable"), "b0_blocked": c.get("b0_blocked"),
+    verdict = c.get("verdict")
+    return {"verdict": verdict, "verdict_passed": verdict == conclusion.NO_BLOCKER,
+            "integrable": c.get("integrable"), "b0_blocked": c.get("b0_blocked"),
             "runs": c.get("runs"), "counts": c.get("counts"),
             "n_failures": len(failures), "n_out_of_scope": len(c.get("out_of_scope") or []),
             "not_judged": len(c.get("not_judged") or []),

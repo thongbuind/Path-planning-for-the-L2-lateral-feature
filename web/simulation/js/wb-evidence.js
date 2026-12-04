@@ -16,7 +16,7 @@
     const prev = list[list.findIndex((x) => x.id === id) + 1];
     const select = h('select', { class: 'wb-select', style: 'min-width:300px;font-family:var(--font-mono);font-size:13px', 'aria-label': 'Lần chạy', onchange: (e) => WB.go('#/suite/' + e.target.value) },
       ...list.map((x) => h('option', { value: x.id, selected: x.id === id }, x.id + (x.planner.commit ? ' · ' + x.planner.commit : ''))));
-    const pass = s.verdict === 'Đạt';
+    const pass = s.verdict_passed;
     const c = s.counts || {};
     const verdict = h('section', { class: 'wb-verdict' + (pass ? ' pass' : ''), 'aria-label': 'Kết luận của suite' },
       h('div', { class: 'big' }, ico(pass ? 'i-check' : 'i-x', pass ? 'ok-ico' : 'bad-ico'),

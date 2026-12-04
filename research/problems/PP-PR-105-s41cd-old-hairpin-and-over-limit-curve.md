@@ -32,3 +32,7 @@ Không sửa theo các ca này vì đã bỏ. Commit c7986d4 chuyển cua tay á
 | Run ID | Kết quả |
 |---|---|
 | [20261126-1612-suite-full-8151e17](../runs/20261126-1612-suite-full-8151e17/report.md) | S41 c, d: 051 trượt 12/12 lượt |
+
+## Cập nhật 2026-12-04
+
+S41 f trượt 051 ở cả Quintic và QP theo [hồi quy Quintic](../runs/20261203-2357-suite-regression-41ec63f/report.md) và [hồi quy QP](../runs/20261204-0029-suite-regression-41ec63f/report.md). Ở 50 km/h và R = 60 m, a_y cần 3,22 m/s². Ca cố ý bỏ qua giới hạn tốc độ của planner. Kiểm 005–007 khi quá giới hạn và giữ phép đo 051 ở đoạn trở lại vùng khả thi. Cần đánh giá path phục hồi từ vị trí và hướng thực sau khi bão hòa; giữ nguyên kịch bản và ngưỡng.

@@ -72,7 +72,7 @@ static void generate(pp_intervention_path_t *state, const pp_intervention_target
     if (out->valid) {
         out->limited = pp_constrain_path(out->points, &samples, target->selection.starting ? NULL : old,
             &limits, &cfg->vehicle, cfg->cal, pp_continuity_limit(target->ref, in->reported_view_end),
-            0.0, NULL) != PP_PATH_UNCHANGED;
+            NULL) != PP_PATH_UNCHANGED;
     }
 }
 

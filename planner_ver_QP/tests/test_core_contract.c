@@ -620,7 +620,7 @@ static void test_feasibility_support(void)
         ref.in_view[i] = i < 12U;
         support[i] = i == 0U ? -1.0 : 0.5;
     }
-    PP_CHECK(pp_feasibility_limit_candidate(points, &ref, &assist, &vehicle, 25.0, support));
+    PP_CHECK(pp_feasibility_limit_candidate(points, &ref, &assist, &vehicle, support));
     PP_CHECK(points[0].curvature < 0.0F && points[0].pose.y == 0.0F);
     pp_path_check_t check;
     pp_feasibility_check(points, &ref, &check);
@@ -633,6 +633,30 @@ static void test_feasibility_support(void)
     ref.kappa[0] = 0.2;
     PP_CHECK(pp_feasibility_limit(points, &ref, &elk, &vehicle));
     PP_CHECK_NEAR(points[0].curvature, 0.04, 1e-5);
+}
+
+/* Hợp đồng T10: giữ độ cong khả thi và giới hạn a_y khi profile dọc tăng tốc. */
+static void test_feasibility_uses_planned_speed(void)
+{
+    const pp_vehicle_config_t vehicle = {.wheelbase = 2.8F, .steering_ratio = 15.0F,
+        .max_wheel_angle = 0.4F, .max_steering_wheel_rate = 2.0F};
+    const pp_function_limits_t assist = {2.5, 5.0, 0.0, 1.5};
+    pp_trajectory_point_t points[PP_TRAJECTORY_POINTS] = {0};
+    pp_ref_samples_t ref = {0};
+    for (size_t k = 0U; k < PP_TRAJECTORY_POINTS; ++k) {
+        points[k].time_from_start = (float)((double)k * PP_GRID_STEP_S);
+        points[k].longitudinal_velocity_mps = 12.0F + (0.2F * (float)k);
+        points[k].curvature = 0.01F;
+        ref.kappa[k] = 0.01;
+        ref.in_view[k] = true;
+    }
+    const size_t last = PP_TRAJECTORY_POINTS - 1U;
+    PP_CHECK(pp_feasibility_limit(points, &ref, &assist, &vehicle));
+    PP_CHECK_NEAR(points[5].curvature, 0.01, 1e-6);
+    PP_CHECK(points[last].curvature < points[5].curvature);
+    pp_path_check_t check;
+    pp_feasibility_check(points, &ref, &check);
+    PP_CHECK(check.ay_max <= assist.ay_max && check.jerk_max <= assist.jerk_max);
 }
 
 static void test_continuity_limit(void)
@@ -675,7 +699,7 @@ static void test_safety_after_blend(void)
         old.y[i] = 0.5;
     }
     const pp_constraint_result_t result = pp_constrain_path(points, &samples, &old, &limits,
-                                                            &vehicle, &pp_calibration, INFINITY, 0.0, NULL);
+                                                            &vehicle, &pp_calibration, INFINITY, NULL);
     PP_CHECK(result == PP_PATH_CLIPPED_AFTER_BLEND);
     double previous_ay = 0.0;
     double previous_angle = 0.0;
@@ -944,6 +968,7 @@ int main(void)
     test_input_staleness_and_numbers();
     test_input_counter_recovery();
     test_feasibility_support();
+    test_feasibility_uses_planned_speed();
     test_common_and_single_jump();
     test_common_recovery();
     test_split();

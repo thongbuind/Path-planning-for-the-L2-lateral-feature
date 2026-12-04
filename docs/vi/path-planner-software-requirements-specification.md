@@ -3,11 +3,11 @@
 | Mục | Nội dung |
 |---|---|
 | Mã tài liệu | `PP-SRS` |
-| Phiên bản | 1.42 |
+| Phiên bản | 1.44 |
 | Trạng thái | BL1 |
 | Tác giả | thongbui |
 | Người review | thongbui |
-| Cập nhật | 2026-12-02 |
+| Cập nhật | 2026-12-04 |
 
 ## 1. Purpose and scope {#req-scope}
 
@@ -306,7 +306,7 @@ Nguồn của giới hạn quyền lái: R79 không giới hạn a_y của CSF. 
 | PP-SWR-127 | Khi message đến muộn hoặc sai thứ tự, path phải thoả PP-SWR-100 đến 102 | Test: F11 | Safety, SG-04 | nhóm tự thống nhất |
 | PP-SWR-128 | Trong khi camera gửi 20 Hz và planner chạy 40 Hz, path phải thoả PP-SWR-100 đến 102 ở mọi chu kỳ | Test: mọi kịch bản, F13 | Safety, SG-04 | nhóm tự thống nhất |
 | PP-SWR-129 | Nếu message pub/sub bị lặp, hoặc counter của nó tăng không quá MaxDeltaCounter của Interface Control Document mục 3 so với message nhận trước đó, thì output phải giống ca không lỗi cùng seed | Test: F15 (lặp, nhảy trong giới hạn) | Safety | AUTOSAR PRS E2E R22-11 [PRS_E2E_00591] (OK, OKSOMELOST) |
-| PP-SWR-130 | Nếu counter đứng yên hoặc tăng quá MaxDeltaCounter, message pub/sub có valid = false hoặc khung CAN có CRC sai, thì output phải giống ca mất message tương ứng | Test: F15 (nhảy quá giới hạn, đứng yên), F16 (a, c), F17 | Safety | AUTOSAR PRS E2E R22-11 [PRS_E2E_00591] (REPEATED, WRONGSEQUENCE); nhóm tự thống nhất |
+| PP-SWR-130 | Nếu counter đứng yên hoặc tăng quá MaxDeltaCounter, message pub/sub có valid = false (trừ LeadTarget nhận đúng thứ tự theo PP-SWR-176) hoặc khung CAN có CRC sai, thì output phải giống ca mất message tương ứng | Test: F15 (nhảy quá giới hạn, đứng yên), F16 (a, c), F17 | Safety | AUTOSAR PRS E2E R22-11 [PRS_E2E_00591] (REPEATED, WRONGSEQUENCE); nhóm tự thống nhất |
 | PP-SWR-131 | Nếu tuổi của lane model hoặc ObjectList vượt 250 ms, thì planner phải coi input đó không hợp lệ | Test: Q1 (300 ms) | Safety | nhóm tự thống nhất |
 | PP-SWR-132 | Nếu stamp của input ở tương lai quá 10 ms, thì planner phải coi input đó không hợp lệ | Test: F19 | Safety | nhóm tự thống nhất |
 | PP-SWR-133 | Trong khi tuổi của lane model hoặc ObjectList trong khoảng 170–250 ms, planner phải tiếp tục dùng input đó | Test: Q1 (200 ms) | Functional | nhóm tự thống nhất |
@@ -433,3 +433,5 @@ Không có ngưỡng đạt. Software Qualification Test Specification đo các 
 | 1.40 | 2026-12-01 | Đi thẳng qua giao lộ theo mentor: thêm PP-SWR-072, 073, 074, PP-ASM-030, hai định nghĩa và một dòng ODD. PP-SWR-124 nói rõ `T_coast` khi chỉ còn vạch cong theo giao lộ. PP-SWR-054 loại trừ điều kiện của PP-SWR-124, 142 đến 145 để hết mâu thuẫn (PP-PR-130) |
 | 1.41 | 2026-12-02 | Cột Kiểm chứng của PP-SWR-149: thêm F29 (a, b), camera báo cả đoạn vạch quay ngược trên S43; không đổi nội dung requirement (PP-PR-126) |
 | 1.42 | 2026-12-02 | Cột Kiểm chứng của PP-SWR-050, 051, 060, 067, 070: thêm S46 (một vạch làn mình tách khỏi làn) và S47 (làn mở rộng đều hai bên); không đổi nội dung requirement (PP-TS-037) |
+| 1.43 | 2026-12-04 | Làm rõ PP-SWR-130 áp dụng PP-SWR-176 khi LeadTarget đúng thứ tự báo mất mục tiêu (PP-PR-104). Ảnh hưởng đến kiểm đầu vào T1 và ca S30e, F25. |
+| 1.44 | 2026-12-04 | Viết ngoại lệ LeadTarget trong một câu của PP-SWR-130 (PP-PR-104). |
