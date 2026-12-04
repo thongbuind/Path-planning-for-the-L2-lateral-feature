@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+ROOT = HERE.parents[1]
 OUT = HERE / "data.js"
 RUNS = ROOT / "research/runs"
 
@@ -314,13 +314,147 @@ reg_mock = {
     },
 }
 
+# ---------- 4. Đối chiếu thật 41ec63f: regression-Quintic-41ec63f vs regression-QP-41ec63f ----------
+def build_reg41():
+    import statistics as _st
+    q_path = ROOT / "build/benchmark/regression-Quintic-41ec63f/suite/results.jsonl"
+    p_path = ROOT / "build/benchmark/regression-QP-41ec63f/suite/results.jsonl"
+    if not (q_path.exists() and p_path.exists()):
+        return None
+    q_map = {(r["case"], r["seed"]): r for r in map(json.loads, q_path.open(encoding="utf-8"))}
+    p_map = {(r["case"], r["seed"]): r for r in map(json.loads, p_path.open(encoding="utf-8"))}
+    common = sorted(set(q_map) & set(p_map))
+    lcc_reqs = {
+        "PP-SWR-001", "PP-SWR-002", "PP-SWR-003", "PP-SWR-004", "PP-SWR-005", "PP-SWR-006", "PP-SWR-007",
+        "PP-SWR-050", "PP-SWR-051", "PP-SWR-053", "PP-SWR-062", "PP-SWR-065", "PP-SWR-066", "PP-SWR-068",
+        "PP-SWR-069", "PP-SWR-070", "PP-SWR-100", "PP-SWR-101", "PP-SWR-102", "PP-SWR-116", "PP-SWR-117", "PP-SWR-172",
+    }
+
+    def gval(r, mid):
+        for c in r["result"]["criteria"]:
+            if c["id"] == mid and c.get("applicable") and c.get("value") is not None:
+                return c["value"]
+        for t in r["result"]["targets"]:
+            if t["id"] == mid and t.get("value") is not None:
+                return t["value"]
+        return None
+
+    def fails(r):
+        sc = set(r["scope"])
+        return [c["id"] for c in r["result"]["criteria"] if c.get("applicable") and c["id"] in sc and not c.get("passed")]
+
+    # B1 Nominal
+    b1_keys = [k for k in common if "B1" in q_map[k].get("aspects", [])]
+    b1_pts = []
+    q_b1_all = p_b1_all = q_b1_lcc = p_b1_lcc = 0
+    for k in b1_keys:
+        fq, fp = fails(q_map[k]), fails(p_map[k])
+        if fq: q_b1_all += 1
+        if fp: p_b1_all += 1
+        if any(x in lcc_reqs for x in fq): q_b1_lcc += 1
+        if any(x in lcc_reqs for x in fp): p_b1_lcc += 1
+        if q_map[k]["result"]["info"].get("lcc_driving_cycles", 0) > 0:
+            qa, qd = gval(q_map[k], "PP-SWR-068"), gval(q_map[k], "PP-SWR-050")
+            pa, pd = gval(p_map[k], "PP-SWR-068"), gval(p_map[k], "PP-SWR-050")
+            if None not in (qa, qd, pa, pd):
+                b1_pts.append([round(qa, 3), round(qd, 3), round(pa, 3), round(pd, 3)])
+    q_p95_off = round(sorted(x[1] for x in b1_pts)[int(0.95 * len(b1_pts))], 3)
+    p_p95_off = round(sorted(x[3] for x in b1_pts)[int(0.95 * len(b1_pts))], 3)
+
+    # Edge Cases (B3/B4/B5)
+    edge_keys = [k for k in common if any(a in q_map[k].get("aspects", []) for a in ("B3", "B4", "B5"))]
+    q_e_lcc = sum(1 for k in edge_keys if any(x in lcc_reqs for x in fails(q_map[k])))
+    p_e_lcc = sum(1 for k in edge_keys if any(x in lcc_reqs for x in fails(p_map[k])))
+
+    # Overview Win/Tie/Loss + Quantiles
+    specs = [
+        ("PP-SWR-003", "Jerk path HWA", 5.0, 0.02, True),
+        ("PP-SWR-068", "Gia tốc ngang a_y", 2.8, 0.01, True),
+        ("PP-SWR-069", "Jerk ngang xe", 3.0, 0.02, True),
+        ("PP-SWR-051", "DLC min (lấn vạch)", 0.8, 0.005, False),
+        ("PP-SWR-100", "Liên tục path", 1.0, 0.01, True),
+        ("PP-SWR-050", "Lệch tâm path", 0.5, 0.005, True),
+    ]
+    ov = []
+    for mid, label, lim, eps, sb in specs:
+        qv, pv = [], []
+        pw = tw = qw = 0
+        for k in common:
+            if q_map[k]["result"]["info"].get("lcc_driving_cycles", 0) == 0:
+                continue
+            a, b = gval(q_map[k], mid), gval(p_map[k], mid)
+            if a is None or b is None:
+                continue
+            qv.append(a); pv.append(b)
+            diff = (a - b) if sb else (b - a)
+            if diff > eps: pw += 1
+            elif diff < -eps: qw += 1
+            else: tw += 1
+        n = len(qv)
+        qs, ps = sorted(qv), sorted(pv)
+        ov.append({
+            "id": mid, "label": label, "limit": lim, "sb": sb, "n": n,
+            "pWin": round(pw / n, 4), "tie": round(tw / n, 4), "qWin": round(qw / n, 4),
+            "q": [round(qs[int(.25 * n)], 3), round(_st.median(qs), 3), round(qs[int(.75 * n)], 3), round(qs[int(.95 * n)], 3)],
+            "p": [round(ps[int(.25 * n)], 3), round(_st.median(ps), 3), round(ps[int(.75 * n)], 3), round(ps[int(.95 * n)], 3)],
+        })
+
+    # Timing KDE (18..36 log bins -> 140 normalized KDE points in [0.12..1.60 ms])
+    def get_t16(r, sub):
+        for t in r["result"]["targets"]:
+            if t["id"] == "PP-SWR-016" and sub in t["metric"] and t.get("value") is not None:
+                return t["value"]
+        return None
+    q_m = sorted(v for k in common if (v := get_t16(q_map[k], "trung bình")) is not None)
+    p_m = sorted(v for k in common if (v := get_t16(p_map[k], "trung bình")) is not None)
+    q_95 = sorted(v for k in common if (v := get_t16(q_map[k], "p95")) is not None)
+    p_95 = sorted(v for k in common if (v := get_t16(p_map[k], "p95")) is not None)
+    q_99 = sorted(v for k in common if (v := get_t16(q_map[k], "p99")) is not None)
+    p_99 = sorted(v for k in common if (v := get_t16(p_map[k], "p99")) is not None)
+
+    qh = [0] * 60; ph = [0] * 60
+    for k in common:
+        for i, c in enumerate(q_map[k]["result"]["info"].get("compute_hist") or []): qh[i] += c
+        for i, c in enumerate(p_map[k]["result"]["info"].get("compute_hist") or []): ph[i] += c
+
+    def kde_pts(hist, bw, n_pts=120):
+        samples = [(10 ** (-3 + 0.1 * (i + 0.5)), hist[i]) for i in range(18, 36) if hist[i] > 0]
+        samples = [(m, c) for m, c in samples if m <= 1.9]
+        ys = [0.12 + (1.6 - 0.12) * i / (n_pts - 1) for i in range(n_pts)]
+        dens = [sum(c * math.exp(-0.5 * ((y - m) / bw) ** 2) for m, c in samples) for y in ys]
+        mx = max(dens) or 1.0
+        return [[round(ys[i], 3), round(dens[i] / mx, 4) if dens[i] / mx > 0.006 else 0.0] for i in range(n_pts)]
+
+    return {
+        "nPairs": len(common),
+        "b1": {
+            "n": len(b1_keys), "qAllFail": q_b1_all, "pAllFail": p_b1_all,
+            "qLccFail": q_b1_lcc, "pLccFail": p_b1_lcc,
+            "qP95Off": q_p95_off, "pP95Off": p_p95_off,
+            "pts": b1_pts,
+        },
+        "edge": {
+            "n": len(edge_keys), "qLccFail": q_e_lcc, "pLccFail": p_e_lcc,
+        },
+        "overview": ov,
+        "timing": {
+            "cycles": sum(qh),
+            "qMed": round(_st.median(q_m), 2), "qP95": round(_st.median(q_95), 2), "qP99": round(_st.median(q_99), 2),
+            "pMed": round(_st.median(p_m), 2), "pP95": round(_st.median(p_95), 2), "pP99": round(_st.median(p_99), 2),
+            "qKde": kde_pts(qh, 0.072),
+            "pKde": kde_pts(ph, 0.085),
+        },
+    }
+
+reg41 = build_reg41()
+
 out = (
     "// Sinh bởi gen_data.py (cùng thư mục) từ các lần chạy chính thức: "
-    + FULL_ID + ", PP-TS-031, PP-TS-026, PP-TS-030 và chuỗi regression LKA/ELK.\n"
+    + FULL_ID + ", PP-TS-031, PP-TS-026, PP-TS-030, regression-41ec63f và chuỗi regression LKA/ELK.\n"
     "// Không sửa tay: đổi nguồn thì sinh lại.\n"
 )
 out += "const DATA = " + json.dumps(
-    {"full26": full26, "ts031": ts031, "elk": elk, "regMock": reg_mock},
+    {"full26": full26, "ts031": ts031, "elk": elk, "regMock": reg_mock, "reg41": reg41},
     ensure_ascii=False,
     separators=(",", ":"),
 ) + ";\n"
