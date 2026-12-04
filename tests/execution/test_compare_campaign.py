@@ -203,8 +203,12 @@ def test_a_suite_comparison_classifies_every_requirement(suites):
 
 
 def test_suite_verdict_status_reaches_both_workbench_views(suites):
-    _suite(suites, "passed", [_rec("S1-a-VP-0-aa")], verdict=conclusion.NO_BLOCKER)
+    _suite(suites, "legacy", [_rec("S1-a-VP-0-aa")], verdict=conclusion.NO_BLOCKER)
+    _suite(suites, "passed", [_rec("S1-a-VP-0-aa")], verdict="Scoped pass")
+    path = suites / "build" / "benchmark" / "passed" / "suite" / "conclusion.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "verdict_passed": True}))
     _suite(suites, "incomplete", [_rec("S1-a-VP-0-aa")], verdict=conclusion.INCONCLUSIVE)
+    assert evidence.suite("legacy")["verdict_passed"] is True
     assert evidence.suite("passed")["verdict_passed"] is True
     assert evidence.suite("incomplete")["verdict_passed"] is False
     result = compare.compare(compare.load_suite("passed"), compare.load_suite("incomplete"))

@@ -17,7 +17,8 @@ def _run(criteria=(), issues=(), scope=None, **extra):
 
 
 def test_levels_give_the_three_conclusions():
-    assert conclusion.conclude([_run()])["verdict"] == conclusion.NO_BLOCKER
+    passed = conclusion.conclude([_run()])
+    assert passed["verdict"] == conclusion.NO_BLOCKER and passed["verdict_passed"] is True
     c = conclusion.conclude([_run([("PP-SWR-100", 0.1, 3.2)])])
     assert c["verdict"] == conclusion.BLOCKED
     row = c["failures"][0]
@@ -110,6 +111,7 @@ def test_suite_writes_inconclusive_verdict(tmp_path, monkeypatch, args, worker_r
     assert recorded["missing_runs"] == missing
     assert summary["partial"] is bool(missing)
     assert recorded["verdict"] == summary["verdict"] == conclusion.INCONCLUSIVE
+    assert recorded["verdict_passed"] is False
     assert (out / "report.md").read_text().startswith(f"# Kết luận: {conclusion.INCONCLUSIVE}\n")
 
 

@@ -5,8 +5,6 @@ import re
 import threading
 from pathlib import Path
 
-from eval import conclusion
-
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "build" / "benchmark"
 GOLDEN = ROOT / "build" / "golden" / "baseline.json"
@@ -81,7 +79,9 @@ def _digest(path: Path) -> dict:
                                                 "value", "limit", "text")}
             first[rid]["sg"] = row["sg"]
     verdict = c.get("verdict")
-    return {"verdict": verdict, "verdict_passed": verdict == conclusion.NO_BLOCKER,
+    # Historic artifacts contain only the Vietnamese verdict label.
+    passed = c.get("verdict_passed", verdict == "Đạt trong phạm vi đã thử")
+    return {"verdict": verdict, "verdict_passed": passed is True,
             "integrable": c.get("integrable"), "b0_blocked": c.get("b0_blocked"),
             "runs": c.get("runs"), "counts": c.get("counts"),
             "n_failures": len(failures), "n_out_of_scope": len(c.get("out_of_scope") or []),

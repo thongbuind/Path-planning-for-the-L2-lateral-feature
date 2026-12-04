@@ -103,7 +103,7 @@ def conclude(runs: list[dict], b0: dict | None = None, *, planned_runs: int | No
     verdict = verdict_for({f["level"] for f in failures}, incomplete=incomplete)
     order = {lv: i for i, lv in enumerate(LEVELS)}
     failures.sort(key=lambda f: (order[f["level"]], f["requirement"], str(f["case"]), f["seed"] or 0))
-    return {"verdict": verdict,
+    return {"verdict": verdict, "verdict_passed": verdict == NO_BLOCKER,
             "integrable": None if b0 is None else bool(b0["integrable"]),
             "b0_blocked": bool(b0 and b0["blocked"]),
             "runs": len(runs),
